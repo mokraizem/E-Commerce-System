@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Steps 1 (Docker) and 2 (backend proof) are done. Step 3 (design system) is built in the light theme. The sign-in window, the two sign-in pages and the dark theme are designed and wait for Mohammed's approval.**
+Last updated: 2026-12-24. Status: **design approved, including the sign-in screens and the dark theme. Steps 1 to 4 (Docker, backend proof, design system, animation setup) are done. Step 5 (accounts, roles and sign-in) is next.**
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -217,7 +217,7 @@ Apple doesn't publish a web spacing scale or card radius. These values are **our
 | Glass edge | 1 px inner highlight on top, 1 px darker inner edge below |
 | Glass fill | Blur with a tinted fill. Solid fill when the visitor asks for less transparency |
 | Body text | 17 px, line height 1.47. Smallest text 12 px |
-| Colour | Light and dark themes. Colours are taken from the real products and brand in the approved design, each with a named purpose. No decorative gradients |
+| Colour | Light and dark themes, each pair kept in one token with `light-dark()` in `web/src/styles/tokens.css`. Colours are taken from the real products and brand in the approved design, each with a named purpose. No decorative gradients |
 
 - **Font:** **Schibsted Grotesk**, from the approved design. The Latin file is in `web/src/fonts`, so nothing loads from Google. More scripts are added when the languages are decided. Inter is ruled out as a default. Apple's font files and SF Symbols are not bundled, because their licences are meant for Apple platforms. Icons come from Lucide.
 - **Glass refraction:** true lens-like bending isn't reliable across browsers. Blur plus the edge treatment is the baseline, and bending is an optional extra where supported.
@@ -242,11 +242,11 @@ Version 1 was for a single store and was dropped when Mohammed set the marketpla
 - **Typeface:** Schibsted Grotesk.
 - **Glass:** only the floating navigation bar.
 - **Samples:** shops, products, people, prices and rates are placeholders.
-- **Waiting for approval,** top row of the canvas: the sign-in window, the sign-in page for buyers and vendors, the admin sign-in page, and the dark theme on home, product and bag.
+- **Approved on 2026-12-24,** top row of the canvas: the sign-in window, the sign-in page for buyers and vendors, the admin sign-in page, and the dark theme on home, product and bag.
   - Sign-in window: the things in the bag stand on its top edge. Drag it down, press outside or press Escape to close.
   - Sign-in page: the same two halves as registration. Point at or press a side to open it. Once someone types, the halves stop moving.
   - Admin sign-in: the closed market at night. Pointing at a stall lights it.
-  - Dark theme: the market in the evening. Deep petrol #12282D, raised surfaces #1F3B41, text #EEF4F3. Shops keep their own colours.
+  - Dark theme: the market in the evening. The site follows the system's theme, and a switch in the navigation bar overrides it. Deep petrol #12282D, raised surfaces #1F3B41, text #EEF4F3. Shops keep their own colours.
 - **Not shown yet:** add a product form, messages, favourites, the declined and paused states, email designs and the 404 page. Shown before they are coded.
 
 ## 5. The five libraries
@@ -267,6 +267,19 @@ Sizes are minified and gzipped, measured on 2026-12-24 from the pinned versions,
 2. **One owner per element.** Two libraries never animate the same property on the same element. If both are needed, use a wrapper.
 3. **Clean up on leave.** `useGSAP` for GSAP, and explicit teardown for Lenis, Anime.js and Three.js memory.
 4. **Animate only transform and opacity** wherever possible, because they don't trigger layout.
+
+### How it is set up
+
+| File in `web/src` | Job |
+|---|---|
+| `motion/smooth-scroll.tsx` | Lenis on GSAP's clock. With reduced motion Lenis is off and the browser scrolls by itself |
+| `motion/anime.ts` | Anime.js on GSAP's clock. Always import Anime.js from here |
+| `motion/motion-provider.tsx` | Motion's small shell. Its features load after the page |
+| `motion/use-flip.ts` | GSAP Flip for grids that change order |
+| `motion/reduced-motion.ts` | The check for reduced motion |
+| `components/near.tsx` | Loads a section's code when it is within a screen's height |
+
+ScrollTrigger and Three.js are added with the first section that uses them, in step 6.
 
 ### Performance budget
 
@@ -426,8 +439,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 0b | **Design approval** of version 2, repeated until Mohammed approves | `docs: rework plan for multi-vendor marketplace` | Approved and pushed |
 | 1 | Docker, empty Next.js app, live reload proven on Windows | `chore: set up docker, next.js and dev.bat` | Done |
 | 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | Done |
-| 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Light theme built, tested and pushed. Dark theme designed, waiting for approval |
-| 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | |
+| 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Done, in both themes |
+| 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | Done |
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | |
 | 6 | Home and the market street | `feat: add home and market street` | |
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | |
@@ -473,6 +486,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | Set by Mohammed: admins have their own sign-in page |
 | 2026-12-24 | Mercur passed the backend proof (section 3), so we build on it. One shop per vendor and the lock on waiting shops are our own additions |
 | 2026-12-24 | Proposed: visitors can fill a bag, and the sign-in window opens at checkout |
+| 2026-12-24 | Sign-in window, both sign-in pages and the dark theme **approved by Mohammed** |
+| 2026-12-24 | The theme follows the system, with a switch in the navigation bar |
 
 ## 12. Sources
 

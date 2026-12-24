@@ -1,22 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { NavBar } from "@/components/nav-bar";
+import { Near } from "@/components/near";
 import { ProductCard } from "@/components/product-card";
 import { TextField } from "@/components/text-field";
 import { products, shops } from "@/lib/samples";
+import { useFlip } from "@/motion/use-flip";
+
+const Amount = dynamic(() => import("@/components/amount"), { ssr: false });
 
 // Temporary page. It shows the design system in use until the real home page replaces it.
 export function DesignCheck() {
   const [bag, setBag] = useState<Record<string, number>>({});
   const [shopId, setShopId] = useState<string>();
   const [sign, setSign] = useState("");
+  const grid = useRef<HTMLDivElement>(null);
+  const flip = useFlip(grid);
 
   const shop = shops.find((s) => s.id === shopId);
   const shown = shop ? products.filter((p) => p.shop === shop) : products;
   const count = Object.values(bag).reduce((sum, n) => sum + n, 0);
+
+  const total = products.reduce(
+    (sum, p) => sum + p.price * (bag[p.id] ?? 0),
+    0,
+  );
 
   function add(id: string) {
     if (!products.some((p) => p.id === id)) return;
@@ -47,7 +59,10 @@ export function DesignCheck() {
         <section aria-label="Products" className="page-width py-12">
           {/* biome-ignore lint/a11y/useSemanticElements: a fieldset can't be laid out as a flex row in every browser */}
           <div role="group" aria-label="Shop" className="flex flex-wrap gap-2">
-            <Chip pressed={!shop} onPress={() => setShopId(undefined)}>
+            <Chip
+              pressed={!shop}
+              onPress={() => flip(() => setShopId(undefined))}
+            >
               Every shop
             </Chip>
             {shops.map((s) => (
@@ -55,7 +70,7 @@ export function DesignCheck() {
                 key={s.id}
                 shop={s}
                 pressed={s === shop}
-                onPress={() => setShopId(s.id)}
+                onPress={() => flip(() => setShopId(s.id))}
               >
                 {s.name}
               </Chip>
@@ -64,7 +79,10 @@ export function DesignCheck() {
           <p className="mt-6">
             Drag a product onto the bag, or press its button.
           </p>
-          <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-x-6 gap-y-10">
+          <div
+            ref={grid}
+            className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-x-6 gap-y-10"
+          >
             {shown.map((p) => (
               <ProductCard
                 key={p.id}
@@ -74,8 +92,11 @@ export function DesignCheck() {
               />
             ))}
           </div>
+          <Near className="mt-10 min-h-14 text-title">
+            <Amount value={total} label="Bag total" />
+          </Near>
           <Button
-            className="mt-10"
+            className="mt-4"
             disabled={count === 0}
             onClick={() => setBag({})}
           >

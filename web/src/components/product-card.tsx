@@ -18,7 +18,12 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
         event.dataTransfer.setData(PRODUCT_DRAG_TYPE, id);
         event.dataTransfer.effectAllowed = "copy";
       }}
-      style={{ "--tint": shop.tint, "--shop": shop.color } as CSSProperties}
+      style={
+        {
+          "--tint": `light-dark(${shop.tint}, color-mix(in srgb, ${shop.color} 34%, var(--color-paper)))`,
+          "--shop": shop.color,
+        } as CSSProperties
+      }
       className="group flex cursor-grab flex-col active:cursor-grabbing"
     >
       <div className="flex h-72 items-end justify-center rounded-card bg-(--tint) p-6 transition-colors duration-300 group-hover:bg-(--shop) contrast-more:border contrast-more:border-ink">

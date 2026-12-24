@@ -1,15 +1,18 @@
-/* Design tokens from plan.md section 4. Spacing uses Tailwind's 4 px steps. */
+/* Design tokens from plan.md section 4. Spacing uses Tailwind's 4 px steps.
+   light-dark() holds the light value, then the dark one. */
 @theme {
   --font-sans: var(--font-schibsted), system-ui, sans-serif;
 
-  --color-paper: #ffffff;
-  --color-ink: #15181a;
-  --color-muted: #5d656a;
-  --color-fill: #e9ecee;
-  --color-field-border: #8a9297;
-  --color-sky: #bfe2f0;
-  --color-pavement: #dcd8d0;
-  --color-focus: #2f6bff;
+  --color-paper: light-dark(#ffffff, #12282d);
+  /* Fields, panels and windows that sit on the page. */
+  --color-raised: light-dark(#ffffff, #1f3b41);
+  --color-ink: light-dark(#15181a, #eef4f3);
+  --color-muted: light-dark(#5d656a, #b4c6c8);
+  --color-fill: light-dark(#e9ecee, #1f3b41);
+  --color-field-border: light-dark(#8a9297, #7f999e);
+  --color-sky: light-dark(#bfe2f0, #1b4a5a);
+  --color-pavement: light-dark(#dcd8d0, #263c41);
+  --color-focus: light-dark(#2f6bff, #9dbbff);
 
   /* An inner corner is the outer corner minus the padding between them. */
   --radius-card: 28px;
@@ -53,11 +56,11 @@
 /* Only for controls that float over the page, never for content. */
 @utility glass {
   color: var(--color-ink);
-  background: rgb(255 255 255 / 0.62);
+  background: light-dark(rgb(255 255 255 / 0.62), rgb(28 56 62 / 0.84));
   backdrop-filter: blur(22px) saturate(1.7);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.95),
-    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.28)),
+    inset 0 -1px 0 light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.3)),
     0 10px 30px rgb(0 0 0 / 0.1);
   @media (prefers-reduced-transparency: reduce) {
     background: var(--color-paper);
