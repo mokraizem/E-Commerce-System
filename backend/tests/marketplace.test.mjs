@@ -158,6 +158,18 @@ test("two vendors, one order, commission and a partial refund", async (t) => {
     assert.equal(early.data.message, "This shop is waiting for approval.");
     const profile = await ok("GET", `/vendor/sellers/${audio.seller.id}`, audio.headers);
     assert.equal(profile.seller.status, "pending_approval");
+    // Declined with a reason, still locked, then sent again.
+    const mine = async () =>
+      (await ok("GET", "/vendor/sellers", audio.headers)).seller_members[0].seller;
+    const decline = `/admin/applications/${audio.seller.id}/decline`;
+    assert.equal((await call("POST", decline, audio.headers, { reason: "x" })).status, 401);
+    assert.equal((await call("POST", decline, admin, { reason: " " })).status, 400);
+    await ok("POST", decline, admin, { reason: "Unclear photos" });
+    assert.equal((await mine()).status_reason, "Unclear photos");
+    assert.equal((await call("GET", "/vendor/products", audio.headers)).status, 403);
+    await ok("POST", "/vendor/application", audio.headers);
+    assert.equal((await mine()).status_reason, null);
+
     for (const { seller } of [audio, kiln]) {
       await ok("POST", `/admin/sellers/${seller.id}/approve`, admin, {});
       const { seller: now } = await ok("GET", `/admin/sellers/${seller.id}`, admin);
@@ -169,10 +181,25 @@ test("two vendors, one order, commission and a partial refund", async (t) => {
   await t.test("a vendor can't open a second shop", async () => {
     const again = await call("POST", "/vendor/sellers", audio.headers, {
       name: `second ${run}`,
-      email: `second-${run}@example.com`,
+      email: audio.email,
       currency_code,
     });
     assert.equal(again.data.message, "This account already has a shop.");
+
+    // Two requests at the same moment, from an account without a shop yet.
+    const email = `racer-${run}@example.com`;
+    const fresh = await register("member", email);
+    const open = (name, shopEmail = email) =>
+      call("POST", "/vendor/sellers", fresh, {
+        name: `${name} ${run}`,
+        email: shopEmail,
+        member_email: email,
+        currency_code,
+      });
+    const other = await open("borrowed", `someone-else-${run}@example.com`);
+    assert.equal(other.data.message, "A shop must use its owner's email.");
+    const both = await Promise.all([open("left"), open("right")]);
+    assert.equal(both.filter(({ status }) => status === 201).length, 1);
   });
 
   await t.test("one order across both shops, 10% commission each", async () => {

@@ -9,14 +9,16 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 
-/** A shop can only be worked on once the admin has approved it. Its own profile stays readable. */
+/** A shop can only be worked on once the admin has approved it. Its own application stays open. */
 async function requireApprovedShop(
   req: MedusaRequest,
   _res: MedusaResponse,
   next: MedusaNextFunction,
 ) {
   const id = req.header("x-seller-id") || req.session?.seller_id;
-  if (!id || req.originalUrl.startsWith("/vendor/sellers")) return next();
+  const open = ["/vendor/sellers", "/vendor/application"];
+  if (!id || open.some((path) => req.originalUrl.startsWith(path)))
+    return next();
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
   const { data } = await query.graph({

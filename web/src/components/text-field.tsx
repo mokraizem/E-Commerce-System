@@ -11,7 +11,7 @@ export function TextField({ label, className = "", ...props }: Props) {
       </label>
       <input
         id={id}
-        className="min-h-13 w-full rounded-card-inner border border-field-border bg-raised px-4 hover:border-ink"
+        className="min-h-13 w-full rounded-card-inner border border-field-border bg-raised px-4 text-ink hover:border-ink"
         {...props}
       />
     </div>

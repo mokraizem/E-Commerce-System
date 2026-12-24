@@ -7,7 +7,7 @@ set "ARGS="
 for /f "tokens=1,*" %%a in ("%*") do set "ARGS=%%b"
 
 if "%CMD%"=="" goto help
-for %%c in (up start stop down restart status logs open test check format build prod add shell help) do if /i "%CMD%"=="%%c" goto docker_check
+for %%c in (up start stop down restart status logs open test check format build prod add admin shell help) do if /i "%CMD%"=="%%c" goto docker_check
 echo Unknown command: %CMD%
 echo.
 call :show_help
@@ -62,8 +62,12 @@ exit /b 0
 :test
 docker compose run --rm --build backend-test
 if errorlevel 1 exit /b 1
+docker compose build browser-test-web browser-test-backend
+if errorlevel 1 exit /b 1
 docker compose run --rm --build test npm test -- %ARGS%
-exit /b %errorlevel%
+set "RESULT=%errorlevel%"
+docker compose --profile test rm --stop --force browser-test-web browser-test-backend >nul 2>&1
+exit /b %RESULT%
 
 :check
 docker compose run --rm --build --no-deps web npm run check
@@ -94,6 +98,14 @@ if errorlevel 1 exit /b 1
 echo Added. Run "dev restart" to use it.
 exit /b 0
 
+:admin
+if "%~3"=="" (
+  echo Say the email and a password, for example: dev admin you@example.com a-long-password
+  exit /b 1
+)
+docker compose exec backend npx medusa user --email "%~2" --password "%~3"
+exit /b %errorlevel%
+
 :shell
 docker compose exec web sh
 exit /b %errorlevel%
@@ -119,6 +131,7 @@ echo   check     Check code style and types
 echo   format    Fix code style
 echo   add NAME  Add an npm package to the site, for example: dev add zod
 echo   shell     Open a terminal inside the web container
+echo   admin     Create an admin: dev admin EMAIL PASSWORD. They sign in at /office
 echo.
 echo   build     Build the production image
 echo   prod      Run the production version on http://localhost:3001

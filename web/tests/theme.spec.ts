@@ -30,3 +30,11 @@ test("a saved theme is there on the first paint", async ({ page }) => {
   await page.goto("/");
   await background(page, DARK);
 });
+
+test("text on yellow stays dark in the dark theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/sign-in");
+  await expect(
+    page.getByRole("button", { name: "I am here to buy" }),
+  ).toHaveCSS("color", "rgb(21, 24, 26)");
+});

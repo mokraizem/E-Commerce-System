@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved, including the sign-in screens and the dark theme. Steps 1 to 4 (Docker, backend proof, design system, animation setup) are done. Step 5 (accounts, roles and sign-in) is next.**
+Last updated: 2026-12-24. Status: **design approved, including the sign-in screens and the dark theme. Steps 1 to 4 (Docker, backend proof, design system, animation setup) are done. Step 5 (accounts, roles and sign-in) works, except for declining a shop, forgotten passwords and emails, whose screens wait for approval.**
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -35,6 +35,10 @@ Set by Mohammed on 2026-12-24.
 - **The window opens on the same page,** over a blurred background. No other page loads. It can also create a customer account.
 - **There is also a separate sign-in page** where the person picks buyer or vendor, the same way as on the registration page.
 - **Admins have their own sign-in page** at a separate address. The public pages don't link to it, and an admin account can't sign in through the public forms.
+- The admin page is `/office`. `dev admin EMAIL PASSWORD` creates an admin.
+- One person can have a customer and a vendor account with the same email and password. The site signs them in as one of the two at a time.
+- The session is one cookie that scripts in the page can't read. It lasts a day. The browser never talks to the backend itself, only the site's server does.
+- A wrong email and a wrong password give the same message, so nobody can find out who has an account that way.
 - The backend checks the role on every request. Hiding a page or an address is never the only protection.
 
 ### Vendor account states
@@ -47,7 +51,9 @@ Set by Mohammed on 2026-12-24.
 | Paused by admin | Read-only dashboard, open orders can still be finished | Store hidden |
 | Closed by vendor | Full dashboard, "Open the shop" button | Store visible, buying is off |
 
-The one-store limit is enforced in the database and in the backend, not only hidden in the interface.
+The one-store limit is enforced in the backend, not only hidden in the interface. A shop must use its owner's email, and the database accepts each shop email once, so two requests at the same moment can't open two shops.
+
+In the backend, a declined shop is a waiting shop with a reason on it. Applying again removes the reason. A vendor can also change an application while it waits.
 
 ### Vendors can sell anything
 
@@ -123,7 +129,7 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 |---|---|---|
 | Vendor sign-up, approve, pause, close | Yes | Use it |
 | Locking a shop out while it waits | No. A waiting shop could already create products | Added in `backend/src/api/middlewares.ts` |
-| One shop per vendor | No. A second shop was accepted | Added in `backend/src/workflows/hooks`. Step 5 adds the limit in the database, so two requests at the same moment can't get past it |
+| One shop per vendor | No. A second shop was accepted | Added in `backend/src/workflows/hooks`. The database accepts each shop email once, so two requests at the same moment can't get past it |
 | Commission by category or shop | Yes | Use it, on product prices only |
 | Vendors publish products without a check | Off by default | Switched on, because vendors have full control of their shop |
 | Working out payouts and refunds | Yes, but nothing starts them | We start them from our own job, step 10 |
@@ -153,13 +159,14 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `web-prod` | Multi-stage build using Next.js standalone output | Small production image, run as a non-root user |
 | `backend` | `node:26.15.1-alpine` with Medusa and Mercur | Vendors, products, orders, commission, payouts, on http://localhost:9000 |
 | `backend-test` | Same as `backend` | Runs the marketplace test on its own test database |
+| `browser-test-web`, `browser-test-backend` | Same as `web` and `backend` | A second site with its own database for the browser tests, so they never touch your data. `dev test` starts and removes them |
 | `db`, `redis` | `postgres:18-alpine`, `redis:8-alpine` | Data and queues. Data is kept in the `db-data` volume |
 | `mail` | A local test mailbox | Shows approval and order emails without sending real ones |
 
 - `node_modules` stays inside the container, so Windows and Linux files never mix.
 - On a dropped download, npm skips optional packages (such as the TypeScript compiler) and still reports success. The install step in `docker/web.Dockerfile` checks for this and tries up to three times, keeping what it already downloaded.
 - Live reload: only `web/src` is shared with the container, and Next.js checks it for changes every half second. Edits on a Windows drive send no change events into a container. Compose Watch was dropped, because it needs its own open terminal and `dev start` must give the terminal back.
-- The tests share the web container's network and open `http://localhost:3000`, because Chrome switched `http://web:3000` to https and failed.
+- The browser tests share the network of `browser-test-web` and open `http://localhost:3000`, because Chrome switched `http://web:3000` to https and failed.
 - `.gitattributes` forces Linux line endings, since Windows ones break shell scripts in containers.
 - Secrets go in `.env`, which is never committed. `.env.example` is added with the first secret.
 
@@ -176,6 +183,7 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `dev test`, `dev check`, `dev format` | Backend and browser tests, code check, fix code style |
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
+| `dev admin EMAIL PASSWORD` | Creates an admin, who signs in at http://localhost:3000/office |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
 The backend and database start with `up` and `start`, and `down` keeps their data. The mail service will join the same way.
@@ -411,9 +419,9 @@ E-Commerce/
   compose.yaml
   docker/               Dockerfiles
   web/
-    src/app/(shop)/     customer pages
-    src/app/vendor/     vendor sign-up and dashboard
-    src/app/admin/      admin dashboard
+    src/app/(shop)/     public pages, sign-in, customer account, vendor pages
+    src/app/office/     admin sign-in and dashboard
+    src/app/actions.ts  everything a form can do: sign in, open a shop, approve
     src/sections/       one folder per section in section 7
     src/components/     shared UI: button, card, glass, sheet
     src/motion/         shared clock, Lenis setup, reduced-motion switch
@@ -441,7 +449,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | Done |
 | 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Done, in both themes |
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | Done |
-| 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | |
+| 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Sign-up, sign-in, the window, opening a shop and approving work. Declining, forgotten passwords and emails follow once their screens are approved |
 | 6 | Home and the market street | `feat: add home and market street` | |
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | |
 | 8 | Vendor dashboard: products, stock, orders, shop | `feat: add vendor dashboard` | |
@@ -449,7 +457,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
 | 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | |
 | 12 | Admin dashboard: vendors, customers, commission, categories, problems | `feat: add admin dashboard` | |
-| 13 | Speed, accessibility, security and browser testing, production image | `chore: harden and optimise for launch` | |
+| 13 | Speed, accessibility, security (including a limit on sign-in attempts) and browser testing, production image | `chore: harden and optimise for launch` | |
 
 ## 10. Risks
 
@@ -488,6 +496,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | Proposed: visitors can fill a bag, and the sign-in window opens at checkout |
 | 2026-12-24 | Sign-in window, both sign-in pages and the dark theme **approved by Mohammed** |
 | 2026-12-24 | The theme follows the system, with a switch in the navigation bar |
+| 2026-12-24 | Browsers from 2024 on are supported (Chrome and Edge 123, Firefox 128, Safari 17.5), because the colours of both themes depend on them |
+| 2026-12-24 | The bag is kept in the visitor's browser until checkout is built |
 
 ## 12. Sources
 

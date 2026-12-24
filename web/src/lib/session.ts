@@ -1,0 +1,155 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { backend } from "./backend";
+import type { AwningId } from "./stalls";
+
+export type Role = "customer" | "vendor" | "admin";
+
+export type VendorShop = {
+  id: string;
+  name: string;
+  about: string;
+  awning: AwningId;
+  sells: string[];
+  status: "waiting" | "declined" | "open" | "paused";
+  /** Why an admin declined or paused it. */
+  reason: string;
+};
+
+export type Viewer =
+  | { role: "customer"; name: string; email: string }
+  | { role: "vendor"; name: string; email: string; shop?: VendorShop }
+  | { role: "admin"; email: string };
+
+/** What the backend calls each role. */
+const actors = { customer: "customer", vendor: "member", admin: "user" };
+
+type Claims = {
+  actor_id: string;
+  actor_type: string;
+  app_metadata?: Record<string, string | undefined>;
+};
+type Session = { token: string; email: string; name: string };
+
+const COOKIE = "session";
+const ONE_DAY = 60 * 60 * 24;
+
+/** Only to know what to ask for. The backend checks the signature on every request. */
+function claimsOf(token: string): Claims {
+  return JSON.parse(
+    Buffer.from(token.split(".")[1] ?? "", "base64url").toString(),
+  );
+}
+
+export async function readSession(): Promise<Session | undefined> {
+  const value = (await cookies()).get(COOKIE)?.value;
+  try {
+    return value ? JSON.parse(value) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function saveSession(session: Session) {
+  (await cookies()).set(COOKIE, JSON.stringify(session), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: ONE_DAY,
+  });
+}
+
+export async function endSession() {
+  (await cookies()).delete(COOKIE);
+}
+
+/** Returns a token, or nothing when these details don't open an account of this role. */
+export async function authenticate(
+  role: Role,
+  email: string,
+  password: string,
+): Promise<{ token: string; claims: Claims } | undefined> {
+  const answer = await backend.post<{ token: string }>(
+    `/auth/${actors[role]}/emailpass`,
+    { body: { email, password } },
+  );
+  if (!answer.ok) return;
+  const { token } = answer.data;
+  const claims = claimsOf(token);
+  // Admins have their own page. Elsewhere their details count as wrong.
+  if (role !== "admin" && claims.app_metadata?.user_id) return;
+  return { token, claims };
+}
+
+/** Returns a token for a new account, or nothing when the email is taken. */
+export async function register(role: Role, email: string, password: string) {
+  const answer = await backend.post<{ token: string }>(
+    `/auth/${actors[role]}/emailpass/register`,
+    { body: { email, password } },
+  );
+  return answer.ok ? answer.data.token : undefined;
+}
+
+type SellerAnswer = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "open" | "pending_approval" | "suspended";
+  status_reason: string | null;
+  metadata: { awning?: AwningId; sells?: string[] } | null;
+};
+
+export function toShop(seller: SellerAnswer): VendorShop {
+  const waiting = seller.status_reason ? "declined" : "waiting";
+  return {
+    id: seller.id,
+    name: seller.name,
+    about: seller.description ?? "",
+    awning: seller.metadata?.awning ?? "sap",
+    sells: seller.metadata?.sells ?? [],
+    status: { open: "open", pending_approval: waiting, suspended: "paused" }[
+      seller.status
+    ] as VendorShop["status"],
+    reason: seller.status_reason ?? "",
+  };
+}
+
+/** Who is looking at the page. Asked once per request, and always answered by the backend. */
+export const getViewer = cache(async (): Promise<Viewer | null> => {
+  const session = await readSession();
+  if (!session) return null;
+  const { token, email, name } = session;
+
+  switch (claimsOf(token).actor_type) {
+    case actors.customer: {
+      const answer = await backend.get<{ customer: { first_name: string } }>(
+        "/store/customers/me",
+        { token },
+      );
+      return answer.ok
+        ? { role: "customer", email, name: answer.data.customer.first_name }
+        : null;
+    }
+    case actors.vendor: {
+      const answer = await backend.get<{
+        seller_members: { seller: SellerAnswer }[];
+      }>("/vendor/sellers", { token });
+      if (!answer.ok) return null;
+      const seller = answer.data.seller_members[0]?.seller;
+      return { role: "vendor", email, name, shop: seller && toShop(seller) };
+    }
+    case actors.admin: {
+      const answer = await backend.get("/admin/users/me", { token });
+      return answer.ok ? { role: "admin", email } : null;
+    }
+    default:
+      return null;
+  }
+});
+
+/** The token of someone who has this role right now, for the actions only they may take. */
+export async function tokenFor(role: Role) {
+  const [viewer, session] = await Promise.all([getViewer(), readSession()]);
+  return viewer?.role === role ? session?.token : undefined;
+}

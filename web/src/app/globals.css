@@ -17,6 +17,12 @@
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
   }
+  html {
+    scrollbar-gutter: stable;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
   button:not(:disabled) {
     cursor: pointer;
   }

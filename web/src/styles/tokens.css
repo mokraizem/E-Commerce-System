@@ -12,6 +12,8 @@
   --color-field-border: light-dark(#8a9297, #7f999e);
   --color-sky: light-dark(#bfe2f0, #1b4a5a);
   --color-pavement: light-dark(#dcd8d0, #263c41);
+  --color-sun: #ffce1f;
+  --color-alert: light-dark(#a81e10, #ffb3a6);
   --color-focus: light-dark(#2f6bff, #9dbbff);
 
   /* An inner corner is the outer corner minus the padding between them. */
