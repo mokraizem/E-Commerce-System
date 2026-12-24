@@ -1,6 +1,6 @@
-# E-Commerce: project plan
+# E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **draft, waiting for Mohammed's review. Nothing is built yet.**
+Last updated: 2026-12-24. Status: **marketplace design (version 2) waiting for Mohammed's approval. No code, including the Docker setup, starts before that.**
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -8,23 +8,78 @@ This file is the single source of truth. Every decision, step and open question 
 
 1. **Git:** Claude never runs git commands. After each step, Claude gives Mohammed the commands and he commits and pushes.
 2. **Docker only:** install, dev server, tests and builds all run in containers. Nothing but Docker is needed on the PC.
-3. **Plan first:** no building until this plan is approved.
+3. **Plan and design first:** no coding until Mohammed has seen the design and approved it. Any later change to the look is shown to him the same way first.
 4. **Design:** cards, spacing and borders follow Apple's latest design system (section 4).
 5. **Libraries:** Anime.js, Motion, GSAP, Lenis and Three.js are all used, each where it is strongest (section 5).
 6. **Interaction:** every section responds to the mouse: click, hover, double-click, drag and drop (section 7).
 7. **No AI slop:** nothing generic, fake or decorative for its own sake. Every section must pass the check in section 6 before it counts as done.
 
-## 2. Open questions
+## 2. What we are building
 
-Work can start on the assumptions. The first one has the biggest effect, because it decides the 3D models and the images.
+A marketplace where many vendors sell through one site. Set by Mohammed on 2026-12-24.
+
+### Roles
+
+| Role | Can do | Limits |
+|---|---|---|
+| **Customer** | See all stores, categories and items. Buy from several stores in one bag. Has a dashboard for orders, parcels, returns, address, saved payment and followed stores | Can pay a store only with a method that store has turned on |
+| **Vendor** | Create an account, then run one store in full: name, look, products, stock, prices, orders, payment methods, opening and closing the store | **Exactly one store per vendor.** The account has no access until an admin approves it |
+| **Admin** | Full dashboard over the market, vendors and customers: approve or decline, pause a vendor, block a customer, set commission, manage categories, settle problems, choose which payment methods exist | Every admin action is written to a log |
+
+### Vendor account states
+
+| State | What the vendor sees | What customers see |
+|---|---|---|
+| Waiting | "Waiting for approval". Dashboard locked | Nothing |
+| Approved | Full dashboard. Must turn on at least one payment method before the store can sell | The store, once it has a payment method and a product |
+| Declined | The reason, and a way to apply again | Nothing |
+| Paused by admin | Read-only dashboard, open orders can still be finished | Store hidden |
+| Closed by vendor | Full dashboard, "Open the shop" button | Store visible, buying is off |
+
+The one-store limit is enforced in the database and in the backend, not only hidden in the interface.
+
+### Vendors can sell anything
+
+- Categories are managed by the admin, in a tree, so new kinds of goods can be added without code.
+- Each category can ask for its own details (size for clothes, pot size for plants).
+- "Anything" still needs a short list of goods that are illegal or that Stripe and PayPal refuse. Both providers have such lists. To be written with Mohammed before launch.
+
+### Commission
+
+The market earns a commission on each sale. The admin sets the rate per category. Proposed: it is taken from product prices only, not from delivery. The rate is fixed on the order when it is placed, so a later change never alters old orders.
+
+### Payments: how a mixed bag is paid
+
+A bag can hold goods from stores that accept different methods. The customer chooses a method once and it is applied to every store that accepts it. Any store that does not accept it keeps its own choice. The result is **one payment per method, not one per store**.
+
+| Method | How the customer pays | How the vendor gets the money | How commission is collected |
+|---|---|---|---|
+| **Card (Stripe Connect)** | One charge for all stores paid by card | A separate transfer to each vendor's Stripe account | We transfer the vendor's share and keep the rest |
+| **PayPal (multiparty)** | One approval for all stores paid with PayPal, up to 10 vendors per order | Paid to each vendor's PayPal business account | PayPal takes our fee from each vendor's part |
+| **Cash on delivery** (suggested, not confirmed) | At the door, per parcel | Vendor already has the cash | Deducted from the vendor's next online payout. If there is none, a monthly invoice |
+
+What this means for us:
+
+- **Stripe:** refunds, disputes and Stripe's own fees are charged to the market's account first, so we take back the vendor's share when we refund. This kind of charge is offered in 43 listed countries, and outside a few regions the vendor must be in the same region as the market.
+- **PayPal:** needs PayPal's approval as a marketplace before going live. The buyer sees one transaction per vendor, and a payment can succeed for some vendors and fail for others, so the order must handle a partial result.
+- **Several payments in one order** can also succeed partly (card works, PayPal is cancelled). Stores that are paid go ahead, the others stay in the bag with a clear message.
+- **Vendors who take only cash** can run up unpaid commission. Proposed: a limit, after which cash is switched off until it is settled.
+
+### Orders
+
+One checkout makes one customer order, split into one vendor order per store. Each vendor sees only their own part. Each part has its own parcel, delivery cost, status, return and refund.
+
+### Open questions
 
 | # | Question | Assumption until answered |
 |---|---|---|
-| 1 | What does the store sell? | Tech accessories, about 24 products. **Only good enough for steps 1 to 4.** The look of the site must come from the real products, so the design direction waits for this answer |
-| 2 | Brand name, logo and accent colour? | Working name "Store" in plain black, white and grey. No accent colour is picked until the brand is known |
-| 3 | Which languages and currency? | English and USD. Layout is written so a right-to-left language can be added without a redesign |
-| 4 | Which country and payment methods? | Card payments through a provider's hosted fields, chosen at step 9. No real payments before then |
-| 5 | Are there product photos or 3D models? | None. Plain grey shapes marked "placeholder". Before launch we need real photos of every product, and one accurate 3D model of the main product |
+| 1 | **Which country is the market in?** Decides whether Stripe and PayPal can be used at all, plus tax and currency | Stripe and PayPal are both available |
+| 2 | What commission rate? | 10% in the design, adjustable per category |
+| 3 | Is cash on delivery wanted? | Yes, as a third method |
+| 4 | Who delivers, the vendor or a market courier? | Each vendor sends their own parcels and sets the cost |
+| 5 | Name, logo and colours of the market? | Working name "Market" |
+| 6 | Languages and currency? | English and USD. Layout is ready for a right-to-left language |
+| 7 | Real product photos? | Sample models. Vendors upload their own photos later |
 
 ## 3. Tech stack
 
@@ -40,17 +95,21 @@ Versions are the current npm releases on 2026-12-24 and will be pinned exactly.
 | Animation | animejs 5.1.0, motion 15.0.3, gsap 3.15.1 with @gsap/react 2.1.2, lenis 1.3.32, three 0.188.0 | Required by the project |
 | Tests | Vitest 5.1.2, Playwright 1.66.1 | Logic tests, plus real mouse tests (hover, drag, double-click) |
 | Lint and format | Biome 2.6.12 | One tool for both |
-| Backend (step 9) | Medusa 2.25.4 with PostgreSQL 18 and Redis | Open source (MIT) and self-hosted, so it runs in Docker. Handles products, stock, orders and admin |
+| Backend | **Mercur 2.5.1** (`@mercurjs/core`, MIT) on Medusa 2.23.2, with PostgreSQL 18 and Redis | Mercur adds vendors, commission and payouts to Medusa, with ready vendor and admin interfaces to learn from. Self-hosted, runs in Docker. It requires Medusa from 2.22.3 up to, but not including, 2.24.0, so we do not use the newest Medusa |
 
-The front-end is built first on local typed product data behind one `catalog` module. When Medusa arrives, only that module changes.
+The front-end is built first on local typed product data behind one `catalog` module. When the backend arrives, only that module changes. The customer site, vendor dashboard and admin dashboard are one Next.js app with three separate areas, and each area checks the role on the server.
+
+**What Mercur does not give us, as far as its README shows:** PayPal split payments, cash on delivery commission, one store per vendor, and an approval step as described above. We build and test these ourselves. Its README lists vendor identity checks and automated split payouts under the paid Enterprise edition, so step 2 checks exactly what the free edition covers.
 
 **Decided against**
 
+- **Plain Medusa.** It has no vendors, so commission, split orders and payouts would all be ours to write.
+- **Vendure.** It supports several sellers, but its GPL-3.0 licence is stricter than MIT.
 - **React Three Fiber.** A minimal bundle was 245.5 KB, against 132.5 KB for a basic scene in plain Three.js. Anime.js 5 can animate Three.js objects directly, so we don't need it.
 - **Three.js WebGPU renderer for now.** 223.6 KB against 132.5 KB for WebGL, and our scenes don't need it.
 - **GSAP ScrollSmoother.** Lenis does this job.
 
-**Checked so far:** a throwaway app with these versions of Next.js, React, TypeScript, Tailwind, Zustand and the five libraries built successfully. In Chrome, all five animation libraries ran on one page off one shared clock. That test ran on Node 22 outside Docker, so the Docker setup is still to be proven in step 1. Medusa has not been tested.
+**Checked so far:** a throwaway app with these versions of Next.js, React, TypeScript, Tailwind, Zustand and the five libraries built successfully. In Chrome, all five animation libraries ran on one page off one shared clock. That test ran on Node 22 outside Docker, so the Docker setup is still to be proven in step 1. Mercur and Medusa have not been tested.
 
 **Licences:** Anime.js, Motion, Lenis and Three.js are MIT. GSAP uses its own free licence, which allows commercial websites. It restricts building no-code animation tools that compete with Webflow, which doesn't apply here.
 
@@ -61,7 +120,9 @@ The front-end is built first on local typed product data behind one `catalog` mo
 | `web` | `node:26-alpine` (current LTS) | Dev server on http://localhost:3000 |
 | `test` | Official Playwright image, matching version | Browser tests |
 | `web-prod` | Multi-stage build using Next.js standalone output | Small production image, run as a non-root user |
-| `db`, `redis`, `backend` | PostgreSQL 18, Redis, Medusa | Added in step 9 |
+| `backend` | Medusa with Mercur | Vendors, products, orders, commission, payouts. Added in step 2 |
+| `db`, `redis` | PostgreSQL 18, Redis | Data, queues. Added in step 2 |
+| `mail` | A local test mailbox | Shows approval and order emails without sending real ones |
 
 - `node_modules` stays inside the container, so Windows and Linux files never mix.
 - Live reload uses Docker Compose Watch, because file changes on a Windows drive often don't reach a Linux container through a normal mount. To be confirmed on this PC in step 1.
@@ -105,11 +166,32 @@ Apple doesn't publish a web spacing scale or card radius. These values are **our
 | Glass edge | 1 px inner highlight on top, 1 px darker inner edge below |
 | Glass fill | Blur with a tinted fill. Solid fill when the visitor asks for less transparency |
 | Body text | 17 px, line height 1.47. Smallest text 12 px |
-| Colour | Light and dark themes. Colours are taken from the real products and brand at step 2, each with a named purpose. No decorative gradients |
+| Colour | Light and dark themes. Colours are taken from the real products and brand in the approved design, each with a named purpose. No decorative gradients |
 
-- **Font:** chosen at step 2 to suit the brand and its languages. Until then, each device's own system font. Inter is ruled out as a default. Apple's font files and SF Symbols are not bundled, because their licences are meant for Apple platforms. Icons come from Lucide.
+- **Font:** chosen in the design for approval (step 0b) to suit the brand and its languages. Until then, each device's own system font. Inter is ruled out as a default. Apple's font files and SF Symbols are not bundled, because their licences are meant for Apple platforms. Icons come from Lucide.
 - **Glass refraction:** true lens-like bending isn't reliable across browsers. Blur plus the edge treatment is the baseline, and bending is an optional extra where supported.
 - We follow the system without copying Apple's site, logo or product images.
+
+### Design for approval, version 2
+
+Canvas: https://claude.ai/artifact/XcU31yzPjrh2EryyP7aPrX
+
+Version 1 was for a single store and was dropped when Mohammed set the marketplace scope.
+
+| Role | Screens |
+|---|---|
+| Customer | Home, browse, one shop, product, bag with checkout and parcels, account. Phone: home, bag |
+| Vendor | Create account, open a shop (with the waiting for approval state), dashboard. Phone: dashboard |
+| Admin | Dashboard |
+
+- **Main idea: a market street.** Each vendor is a stall with their own awning colour and sign. The stall is the vendor's identity everywhere: on the street, on their page, in the sign-up form, in their dashboard and when the admin approves them.
+- **Second idea: true size.** Products from every shop stand on one shelf at their real size relative to each other.
+- **Third idea: parcels.** The bag shows what travels together and from whom, before and after paying.
+- **Colours:** each shop brings its own (petrol, blue, yellow, green, red, pink in the samples). The market itself stays neutral: white, sky #BFE2F0, pavement #DCD8D0 and near-black #15181A.
+- **Typeface:** Schibsted Grotesk.
+- **Glass:** only the floating navigation bar.
+- **Samples:** shops, products, people, prices and rates are placeholders.
+- **Not shown yet:** dark theme, add a product form, messages, favourites, the declined and paused states, email designs and the 404 page. Designed after the direction is approved, and shown before they are coded.
 
 ## 5. The five libraries
 
@@ -121,7 +203,7 @@ Sizes are minified and gzipped, measured on 2026-12-24 from the pinned versions,
 | **GSAP** | Scroll-linked storytelling (ScrollTrigger), catalogue re-sorting (Flip) and the inertia carousel (Draggable) | Buttons, drawers, page UI | 44.2 KB with ScrollTrigger |
 | **Motion** | Interface state: hover, press, drawers, drag to bag, reordering, enter and exit | Scroll scenes | 6.6 KB at start, about 48 KB more loaded on demand |
 | **Anime.js** | Fine detail: SVG drawing and morphing, text and number effects, staggered grids, moving Three.js objects | Scroll and drag | 14.2 KB for the core, 23.1 KB with SVG, text and timeline |
-| **Three.js** | Real 3D: the hero and the product viewer | Anything CSS can do | 132.5 KB for a basic scene, 166.1 KB with model loading and orbit controls |
+| **Three.js** | Real 3D: the market street and the product viewer | Anything CSS can do | 132.5 KB for a basic scene, 166.1 KB with model loading and orbit controls |
 
 ### Rules that keep them from fighting
 
@@ -153,6 +235,7 @@ Sizes are minified and gzipped, measured on 2026-12-24 from the pinned versions,
 | Newsletter field that glows towards the pointer | Decoration | Removed. Sign-up is a plain field in the footer |
 | Buy button that leans towards the pointer | Decoration | Shows the chosen option, price and delivery date |
 | Placeholder reviews | Fake proof | The section stays hidden until real reviews exist |
+| Placeholder shop ratings | Fake proof | No ratings until real customers leave them |
 | Featured carousel | Same cards as everywhere else | A shelf showing products at true size relative to each other |
 | Logo surprise, footer icon drawing, 3D parcel | Filler | Removed |
 
@@ -168,7 +251,7 @@ Sizes are minified and gzipped, measured on 2026-12-24 from the pinned versions,
 
 **How it is enforced:** Claude checks screenshots of each finished section on desktop and phone, reports the result, and Mohammed has the final say.
 
-**Where this meets the other rules.** Glass, 3D and heavy animation are themselves on many lists of slop signs, and this project requires all three. They stay, but each use must do a job for the shopper. The boldest effects are kept to two places: the hero and the product story.
+**Where this meets the other rules.** Glass, 3D and heavy animation are themselves on many lists of slop signs, and this project requires all three. They stay, but each use must do a job for the shopper. The boldest effects are kept to two places: the market street and the product page.
 
 ## 7. Pages, sections and interactions
 
@@ -182,57 +265,71 @@ Sizes are minified and gzipped, measured on 2026-12-24 from the pinned versions,
 
 | Section | Mouse interaction | Library | Without a mouse |
 |---|---|---|---|
-| Navigation bar (glass) | Hover slides a highlight between links and opens category previews. Condenses on scroll | Motion | Tab and arrow keys, menu button on phones |
-| Search | Click expands it from the icon. Hover a result to preview it | Motion | `/` key opens it |
-| Bag drawer (glass) | Drop target for products. Drag to reorder, drag out to remove, with undo. Total counts up | Motion, Anime.js for the total | Remove and quantity buttons |
-| Footer | Click opens link groups. Hover a contact method to see its opening hours, click to copy it. Plain newsletter field | Motion | Plain links and form |
+| Navigation bar (glass) | Hover slides a highlight between links. The bag accepts dropped products | Motion | Tab and arrow keys |
+| Search | Results appear while typing, with the shop named. Hover a result to preview it | Motion | `/` key opens it, arrow keys move |
+| Footer | Click to copy the contact address | Motion | Plain links |
 
-### Home
+### Customer: home
 
 | # | Section | Mouse interaction | Library | Without a mouse |
 |---|---|---|---|---|
-| 1 | Hero: the main product, its name, price and one button | Drag turns the product. Hover a part to name its material. Double-click resets the view | Three.js, with Anime.js moving the object | Arrow keys rotate, reset button |
-| 2 | Categories | Moving across a tile flips through its real products. Click opens the category | Motion | Normal links |
-| 3 | True-size shelf | Products stand at their real size relative to each other. Drag along the shelf, hover for dimensions | GSAP Draggable | Previous and next buttons, dimensions listed |
-| 4 | Product story | Scroll takes the main product apart to show how it is made. Click a part for detail | GSAP ScrollTrigger over Lenis | Parts are buttons |
-| 5 | Build your set | Drag products together and see the real total price. Double-click an item to remove it | Motion, Anime.js for the price | "Add to set" and "Remove" buttons |
-| 6 | Compare finishes | Drag a divider between photos of two finishes. Double-click to centre it | Motion | Slider with arrow keys |
-| 7 | Delivery and returns | Pick a destination and the route draws itself with the real cost and arrival date. Hover a stage for detail | Anime.js | Drop-down list, visible text |
-| 8 | Reviews (hidden until real ones exist) | Drag across the star ratings to filter. Click to read in full | Motion | Checkboxes |
+| 1 | Market street | Drag to walk along. Hover lifts a stall and shows when it packs and what delivery costs. Click goes in | Three.js for the stalls, moved by Anime.js. Still pictures first, 3D after | Tab between stalls, arrow buttons |
+| 2 | Everything at true size | Drag along the shelf, hover for measurements, click a category | GSAP Draggable, Flip for the category change | Buttons, sizes listed |
+| 3 | One bag, a parcel from each shop | Drag products in and they sort into boxes by shop. Double-click takes one out | Motion, Anime.js for the total | Each product is a button |
+| 4 | Open a shop | Type a name and it appears on the sign. Hover a colour to change the awning | Anime.js on the Three.js stall | Text field, buttons |
 
-If there is no accurate 3D model of the main product, sections 1 and 4 use real photography until there is one. A generic model is not used to fill the gap.
+With many vendors the street shows a chosen set (followed, near, new), and "All shops" lists the rest. It never loads every stall at once.
 
-### Shop
+### Customer: browse, shop and product
 
 | Section | Mouse interaction | Library | Without a mouse |
 |---|---|---|---|
-| Filter bar (glass) | Click chips, drag the price range. Double-click a chip to select only that one | Motion | Checkboxes, number fields |
-| Product grid | Cards glide to new places when filtered or sorted | GSAP Flip | Same result, instant |
-| Product card | Hover shows the second image and colour swatches. Drag the card to the bag. Click opens the product | Motion | "Add to bag" button |
-| Compare tray | Drop up to three products to compare. Hover a row to highlight differences | Motion | "Compare" button |
+| Filters | Click category and shop, drag the price limit | Motion | Same controls by keyboard |
+| Product grid | Cards glide to new places. Hover fills the card with the shop's colour. Drag a card onto the bag | GSAP Flip, Motion | "Add to bag" button |
+| Shop header | Follow, or walk to the next stall | Three.js stall, Motion | Buttons |
+| Shop counter | Pick products up and set them side by side at true size | Motion | Product links |
+| Buying from this shop | Hover or click to open delivery, payment methods, returns and problems | Motion | Expandable headings |
+| Ask the shop | Click a ready question or write one | Motion | Standard form |
+| Product view | Drag to turn, double-click to reset, hover a finish to preview it | Three.js with Anime.js | Arrow buttons |
+| Shops selling this | Sort by total price or speed and the rows change places. Click a shop to buy from it | GSAP Flip | Buttons |
+| Parts and same-parcel offers | Pull the product apart, add a part or something from the same shop | GSAP ScrollTrigger over Lenis | Slider, buttons |
 
-### Product
-
-| Section | Mouse interaction | Library | Without a mouse |
-|---|---|---|---|
-| Gallery | Hover to magnify, drag between photos, double-click to zoom | Motion | Thumbnails, zoom button |
-| 3D viewer | Drag to orbit, scroll to zoom only after clicking in, double-click to focus on a part | Three.js | Arrow keys, plus and minus buttons |
-| Options | Hover a colour to preview it on the model, click to choose | Anime.js on the Three.js material | Radio buttons |
-| Buy panel (glass, sticky) | Hover an option to see its price and delivery date. The product moves to the bag when added | Motion | Standard button |
-| Specifications | Hover highlights the matching part in a line drawing. Click expands | Anime.js | Expandable headings |
-| Related products | Drag and throw row, cards can be dropped in the bag | GSAP Draggable for the row, Motion for a card's drag handle | Buttons |
-
-### Bag, checkout and account
+### Customer: bag, checkout and account
 
 | Section | Mouse interaction | Library | Without a mouse |
 |---|---|---|---|
-| Bag page | Drag to reorder or to "Save for later" | Motion | Buttons |
-| Checkout steps | Hover and click steps to go back. Progress line draws itself | Anime.js | Headings and buttons |
-| Address and payment | Hover and focus feedback only. **Kept calm on purpose** | Motion | Standard form |
-| Order confirmation | Delivery timeline draws itself with real dates. Hover a stage for detail, click an item to open it | Anime.js | Text summary |
-| Favourites | Drag between lists. Double-click a list name to rename it | Motion | Menu and rename button |
-| Account and orders | Hover the timeline for dates, click to expand an order | Motion | Expandable headings |
-| 404 page | Throw the numbers around | GSAP Draggable | Links home and to search |
+| Bag by shop | Drag a product to "Save for later" | Motion | Buttons |
+| Payment | Click a method to use it wherever it is accepted, or drag it onto one shop. The payment list updates at once | Motion | Buttons per shop |
+| Address | Hover and focus feedback only. **Kept calm on purpose** | Motion | Standard form |
+| Parcels after paying | Click a parcel to see its stages | Anime.js draws the line | Text summary |
+| Buy it again | Drag a past product onto the bag | Motion | Button |
+| Past orders and details | Click to open, edit or start a return | Motion | Same |
+| Shops you follow | Click a stall to enter, double-click to stop following from the edit view | Motion | Buttons |
+
+### Vendor
+
+| Section | Mouse interaction | Library | Without a mouse |
+|---|---|---|---|
+| Create account | Hover or click a side, buyer or seller, and it opens | Motion | Tab |
+| Open a shop | The stall changes while the form is filled in. Drag sample goods onto the counter | Three.js, Anime.js | Form and buttons |
+| What you keep | Slide the price and see the commission | Anime.js | Arrow keys |
+| Orders | Drag an order from To pack to Packed to With the courier. Double-click for the address | Motion | Button on each order |
+| Products and stock | Change stock, show or hide a product. Rows can be dragged into the order customers see | Motion | Buttons |
+| Next payment | Hover a line to see where it comes from | Motion | Click |
+| How customers pay you | Click a method on or off | Motion | Switch |
+| My shop | Edit sign and awning on the live stall, close or open the shop | Anime.js on Three.js | Form |
+
+### Admin
+
+| Section | Mouse interaction | Library | Without a mouse |
+|---|---|---|---|
+| Applications | Drag the stall onto Approve or Decline, or click | Motion | Buttons |
+| Vendors and customers | Search, sort, pause or block | GSAP Flip for sorting | Buttons |
+| Commission and categories | Slide each rate and see this month's result. Add a category, drag to reorder | Motion, Anime.js for numbers | Number fields |
+| Problems | Refund or ask the shop, with undo until it is sent | Motion | Buttons |
+| Payment methods | Switch a method on or off for the whole market | Motion | Switch |
+
+Working screens (dashboards, checkout) use quick, small movement only. No scroll effects and no 3D apart from the stall.
 
 ## 8. Folder structure
 
@@ -242,15 +339,22 @@ E-Commerce/
   compose.yaml
   docker/               Dockerfiles
   web/
-    src/app/            pages
+    src/app/(shop)/     customer pages
+    src/app/vendor/     vendor sign-up and dashboard
+    src/app/admin/      admin dashboard
     src/sections/       one folder per section in section 7
     src/components/     shared UI: button, card, glass, sheet
     src/motion/         shared clock, Lenis setup, reduced-motion switch
     src/three/          scenes, loaders, cleanup
-    src/lib/            catalog, bag, prices
+    src/lib/            catalog, bag, prices, roles, payment choice
     src/styles/         design tokens
     public/             images, models
     tests/              unit and browser tests
+  backend/
+    src/modules/        vendor approval, commission, payment methods
+    src/providers/      Stripe, PayPal, cash on delivery
+    src/workflows/      split orders, payouts, refunds
+    tests/
 ```
 
 ## 9. Build steps
@@ -259,17 +363,21 @@ Each step ends with something to look at in the browser, an update to this file 
 
 | Step | What gets built | Suggested commit message | Status |
 |---|---|---|---|
-| 0 | This plan | `docs: add project plan` | In review |
+| 0 | This plan | `docs: add project plan` | Pushed |
+| 0b | **Design approval** of version 2, repeated until Mohammed approves | `docs: rework plan for multi-vendor marketplace` | **Waiting for Mohammed** |
 | 1 | Docker, empty Next.js app, live reload proven on Windows | `chore: set up docker and next.js` | |
-| 2 | Design direction from the real products and brand: typeface, colours and layout, approved by Mohammed. Then tokens, glass, buttons and cards on one page | `feat: add design system` | |
-| 3 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | |
-| 4 | Navigation, search, bag drawer, footer, product data | `feat: add site shell and bag` | |
-| 5 | Home sections 1 to 4 | `feat: add home hero and story` | |
-| 6 | Home sections 5 to 8 | `feat: complete home page` | |
-| 7 | Shop and product pages | `feat: add shop and product pages` | |
-| 8 | Bag, checkout screens, favourites, account, 404 | `feat: add checkout and account screens` | |
-| 9 | Medusa, database, real stock, orders, payments in test mode | `feat: connect commerce backend` | |
-| 10 | Speed, accessibility and browser testing, production image | `chore: harden and optimise for launch` | |
+| 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | |
+| 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | |
+| 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | |
+| 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | |
+| 6 | Home and the market street | `feat: add home and market street` | |
+| 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | |
+| 8 | Vendor dashboard: products, stock, orders, shop | `feat: add vendor dashboard` | |
+| 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | |
+| 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
+| 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | |
+| 12 | Admin dashboard: vendors, customers, commission, categories, problems | `feat: add admin dashboard` | |
+| 13 | Speed, accessibility, security and browser testing, production image | `chore: harden and optimise for launch` | |
 
 ## 10. Risks
 
@@ -279,6 +387,11 @@ Each step ends with something to look at in the browser, an update to this file 
 | Too much motion distracts from buying | Strongest effects on home and product pages, calm checkout |
 | Drag conflicts with scrolling on phones | Drag starts from a handle or a sideways move only. Buttons always work |
 | Glass makes text hard to read | Contrast checked over light, dark and photo backgrounds |
+| Mercur is young and mostly kept up by one agency | Exact versions pinned, proven in step 2 before anything depends on it |
+| A payment provider is not available in the market's country, or refuses the market | Country settled before step 9. PayPal application sent early |
+| One vendor sees another's orders or customers | Role and store checked on the server for every request, with tests that try to break it |
+| Money errors: part refunds, part payments, rounding | Whole cents only, a ledger entry for every movement, tests for each case |
+| Vendors list illegal or fake goods | Admin approval, a list of banned goods, a report button, admin can remove a product |
 | 3D models are missing or heavy | Real photography instead of a generic model, size limit, still-image fallback |
 | The site looks AI-made | Design direction from real products, and the check in section 6 on every section |
 
@@ -287,8 +400,13 @@ Each step ends with something to look at in the browser, an update to this file 
 | Date | Decision |
 |---|---|
 | 2026-12-24 | Six project rules set by Mohammed |
+| 2026-12-24 | Mohammed must approve the design before any coding |
 | 2026-12-24 | Seventh rule set by Mohammed: no AI slop. Draft revised to match (section 6) |
 | 2026-12-24 | Proposed: Next.js stack, plain Three.js over React Three Fiber, front-end first with Medusa later |
+| 2026-12-24 | Scope set by Mohammed: a multi-vendor marketplace, not a single store |
+| 2026-12-24 | Set by Mohammed: three roles, vendors approved by the admin, one store per vendor, vendors choose their payment methods, customers can only use those, commission on each sale, vendors can sell anything |
+| 2026-12-24 | Proposed: Mercur on Medusa in place of plain Medusa, one payment per method, commission rate per category |
+| 2026-12-24 | Design version 2 made for the three roles |
 
 ## 12. Sources
 
@@ -296,3 +414,5 @@ Each step ends with something to look at in the browser, an update to this file 
 - Libraries: [Anime.js](https://animejs.com/), [Motion](https://motion.dev/), [GSAP](https://gsap.com/) and its [licence](https://gsap.com/community/standard-license/), [Lenis](https://lenis.dev/), [Three.js](https://threejs.org/) and its [r188 notes](https://github.com/mrdoob/three.js/releases/tag/r188)
 - Stack: [Next.js 16.5](https://nextjs.org/blog/next-16-5), [Docker Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
 - AI slop: [Merriam-Webster's word of the year, via TechCrunch](https://techcrunch.com/2025/12/15/merriam-webster-names-slop-the-word-of-the-year/), [signs in interface design](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design), [signs in web design](https://www.925studios.co/blog/ai-slop-web-design-guide)
+- Marketplace: [Mercur](https://github.com/mercurjs/mercur), [an independent Mercur review](https://www.owerczuk.dev/en/blog/mercur-review), [Vendure marketplaces](https://docs.vendure.io/guides/how-to/multi-vendor-marketplaces/)
+- Payments: [Stripe separate charges and transfers](https://docs.stripe.com/connect/separate-charges-and-transfers), [PayPal multiseller payments](https://developer.paypal.com/docs/multiparty/checkout/multiseller-payments/), [PayPal multiparty](https://developer.paypal.com/docs/multiparty/)
