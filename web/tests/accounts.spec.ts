@@ -8,6 +8,7 @@ import {
 
 const password = "test-only-password";
 const admin = "office@example.com";
+const MUG = "White everyday mug, Clay & Grain";
 let id: string;
 
 test.beforeEach(() => {
@@ -48,11 +49,11 @@ test("a visitor fills a bag, then signs up in a window to pay", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Add Glazed mug to bag" }).click();
+  await page.getByRole("button", { name: MUG }).click();
   await page.getByRole("button", { name: "Check out" }).click();
   const dialog = page.getByRole("dialog", { name: "Sign in to pay" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByAltText("Glazed mug")).toBeVisible();
+  await expect(dialog.getByAltText("White everyday mug")).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -76,7 +77,7 @@ test("a visitor fills a bag, then signs up in a window to pay", async ({
 
 test("the window closes by dragging it down", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Add Glazed mug to bag" }).click();
+  await page.getByRole("button", { name: MUG }).click();
   await page.getByRole("button", { name: "Check out" }).click();
   const handle = page.getByTitle("Drag down to close");
   await handle.hover(); // waits until the window stands still

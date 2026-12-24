@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const found = await getShop((await params).handle);
   if (!found) notFound();
-  const { shop, awning, about, products } = found;
+  const { shop, about, products } = found;
   return (
     <main>
       <section
@@ -34,7 +34,12 @@ export default async function Page({ params }: Props) {
             <p className="mt-6 max-w-[42ch] text-lead">{about}</p>
           </div>
           <div className="mx-auto w-full max-w-85 flex-[0_1_340px] transition-transform duration-500 ease-settle hover:-translate-y-3">
-            <Stall awning={awning} name={shop.name} stocked priority />
+            <Stall
+              awning={shop.awning}
+              name={shop.name}
+              goods={products}
+              priority
+            />
           </div>
         </div>
       </section>

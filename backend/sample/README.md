@@ -1,8 +1,10 @@
-# Sample shop
+# Sample shops
 
-`dev sample` adds the shop in `shop.json` to the backend on your own computer. The products, prices and stock are made up.
+`dev sample` adds the shops in `shops.json` to the backend on your own computer. The shops, products, prices and stock are made up.
 
-The photos come from Unsplash. The [Unsplash licence](https://unsplash.com/license) allows free commercial use and needs no credit. It doesn't allow selling the photos themselves.
+The files in `pictures` are our own 3D models from the approved design, saved without a background so they can stand on the shelf at their true size.
+
+The files in `photos` come from Unsplash. The [Unsplash licence](https://unsplash.com/license) allows free commercial use and needs no credit. It doesn't allow selling the photos themselves.
 
 | File | Source |
 |---|---|

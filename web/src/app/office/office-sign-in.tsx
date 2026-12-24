@@ -4,16 +4,17 @@ import { useState } from "react";
 import { signInAdmin } from "@/app/actions";
 import { AccountForm } from "@/components/account-form";
 import { Stall } from "@/components/stall";
-import { shops } from "@/lib/samples";
 import type { AwningId } from "@/lib/stalls";
 
-const stalls = shops.map(({ id, name }, i) => ({
-  id: (["audio", "kiln", "desk", "sap", "toys", "paper"] as const)[
-    i
-  ] as AwningId,
-  key: id,
-  name,
-}));
+// A picture of the market, not its real shops.
+const stalls = [
+  { id: "audio", name: "North Audio" },
+  { id: "kiln", name: "Kiln & Co" },
+  { id: "desk", name: "Desk Dept" },
+  { id: "sap", name: "Sapling" },
+  { id: "toys", name: "Little Wheels" },
+  { id: "paper", name: "Paper Street" },
+] as const;
 
 /** The closed market at night. Pointing at a stall lights it, and signing in lights them all. */
 export function OfficeSignIn() {
@@ -48,9 +49,9 @@ export function OfficeSignIn() {
         className="flex-none border-t-8 border-[#1c4f58] bg-[#0b2c32]"
       >
         <div className="page-width -mt-30 flex h-65 justify-center gap-5">
-          {stalls.map(({ id, key, name }) => (
+          {stalls.map(({ id, name }) => (
             <button
-              key={key}
+              key={id}
               type="button"
               aria-label={name}
               aria-pressed={!!lit[id]}

@@ -107,7 +107,7 @@ docker compose exec backend npx medusa user --email "%~2" --password "%~3"
 exit /b %errorlevel%
 
 :sample
-docker compose exec backend npx medusa exec ./src/scripts/add-sample-shop.ts
+docker compose exec backend npx medusa exec ./src/scripts/add-sample-shops.ts
 exit /b %errorlevel%
 
 :shell
@@ -136,7 +136,7 @@ echo   format    Fix code style
 echo   add NAME  Add an npm package to the site, for example: dev add zod
 echo   shell     Open a terminal inside the web container
 echo   admin     Create an admin: dev admin EMAIL PASSWORD. They sign in at /office
-echo   sample    Add a sample vendor with an open shop, products and photos
+echo   sample    Add six sample vendors with open shops and products
 echo.
 echo   build     Build the production image
 echo   prod      Run the production version on http://localhost:3001

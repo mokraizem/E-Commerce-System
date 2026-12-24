@@ -7,22 +7,74 @@ import {
   createShippingProfilesWorkflow,
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
-import { approveSellerWorkflow } from "@mercurjs/core/workflows";
-import sample from "../../sample/shop.json";
+import {
+  approveSellerWorkflow,
+  updateSellersWorkflow,
+} from "@mercurjs/core/workflows";
+import shops from "../../sample/shops.json";
+
+type Shop = Omit<(typeof shops)[number], "products"> & {
+  products: {
+    title: string;
+    description: string;
+    price: number;
+    stock: number;
+    /** A photo, or a picture without a background. */
+    photo?: string;
+    picture?: string;
+    /** In centimetres. */
+    width?: number;
+    height?: number;
+  }[];
+};
 
 const api = "http://localhost:9000";
 const currency_code = "usd";
 
-/** Adds an approved vendor with products and photos (`dev sample`). Its password is public, so it only runs on your own computer. */
-export default async function addSampleShop({ container }: ExecArgs) {
+/** Adds approved vendors with products and pictures (`dev sample`). Their password is public, so it only runs on your own computer. */
+export default async function addSampleShops({ container }: ExecArgs) {
   const { hostname } = new URL(process.env.SITE_URL!);
   if (process.env.NODE_ENV === "production" || hostname !== "localhost") {
-    throw new Error("The sample shop is only for your own computer.");
+    throw new Error("The sample shops are only for your own computer.");
   }
+  await addRegion(container);
+  for (const shop of shops as Shop[]) await addShop(container, shop);
+}
+
+type Container = ExecArgs["container"];
+
+/** A shop can only use a currency that the market sells in. */
+async function addRegion(container: Container) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  const { data: regions } = await query.graph({
+    entity: "region",
+    fields: ["id"],
+  });
+  if (regions.length) return;
+  const { result } = await createRegionsWorkflow(container).run({
+    input: {
+      regions: [
+        {
+          name: "Sample region",
+          currency_code,
+          countries: ["us"],
+          payment_providers: ["pp_system_default"],
+        },
+      ],
+    },
+  });
+  await updateStoresWorkflow(container).run({
+    input: { selector: {}, update: { default_region_id: result[0].id } },
+  });
+}
+
+async function addShop(container: Container, shop: Shop) {
   const log = container.resolve(ContainerRegistrationKeys.LOGGER);
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
-  const { email, password, name, about, awning, sells, delivery, products } =
-    sample;
+  const { email, password, name, about, delivery, products } = shop;
+  const { awning, sells, packs, arrives } = shop;
+  // The stall shows these. Checkout uses the delivery option below.
+  const metadata = { awning, sells, packs, arrives, delivery };
 
   const { data: existing } = await query.graph({
     entity: "seller",
@@ -30,7 +82,10 @@ export default async function addSampleShop({ container }: ExecArgs) {
     filters: { email },
   });
   if (existing.length) {
-    log.info(`The sample shop is already there. Sign in as ${email}.`);
+    await updateSellersWorkflow(container).run({
+      input: { selector: { id: existing[0].id }, update: { metadata } },
+    });
+    log.info(`${name} is already there. Sign in as ${email}.`);
     return;
   }
 
@@ -54,29 +109,6 @@ export default async function addSampleShop({ container }: ExecArgs) {
     headers = { ...headers, authorization: `Bearer ${token}` };
   };
 
-  // A shop can only use a currency that the market sells in.
-  const { data: regions } = await query.graph({
-    entity: "region",
-    fields: ["id"],
-  });
-  if (!regions.length) {
-    const { result } = await createRegionsWorkflow(container).run({
-      input: {
-        regions: [
-          {
-            name: "Sample region",
-            currency_code,
-            countries: ["us"],
-            payment_providers: ["pp_system_default"],
-          },
-        ],
-      },
-    });
-    await updateStoresWorkflow(container).run({
-      input: { selector: {}, update: { default_region_id: result[0].id } },
-    });
-  }
-
   // The vendor signs up like any other, and is approved at once.
   await signIn("/register").catch(() => signIn());
   const { seller } = await send("/vendor/sellers", {
@@ -85,7 +117,7 @@ export default async function addSampleShop({ container }: ExecArgs) {
     member_email: email,
     description: about,
     currency_code,
-    metadata: { awning, sells },
+    metadata,
   });
   await approveSellerWorkflow(container).run({
     input: { seller_id: seller.id },
@@ -134,13 +166,14 @@ export default async function addSampleShop({ container }: ExecArgs) {
   });
 
   for (const [i, item] of products.entries()) {
-    const file = path.join(process.cwd(), "sample", "photos", item.photo);
-    const form = new FormData();
-    form.append(
-      "files",
-      new Blob([await readFile(file)], { type: "image/jpeg" }),
-      item.photo,
+    const file = item.photo ?? item.picture!;
+    const folder = item.photo ? "photos" : "pictures";
+    const data = await readFile(
+      path.join(process.cwd(), "sample", folder, file),
     );
+    const type = item.photo ? "image/jpeg" : "image/webp";
+    const form = new FormData();
+    form.append("files", new Blob([data], { type }), file);
     const { files } = await send("/vendor/uploads", form);
     const { url } = files[0];
     const { product } = await send("/vendor/products", {
@@ -149,13 +182,19 @@ export default async function addSampleShop({ container }: ExecArgs) {
       description: item.description,
       thumbnail: url,
       images: [{ url }],
-      variants: [{ title: "One size", sku: `SAMPLE-${i + 1}` }],
+      variants: [{ title: "One size", sku: `${seller.handle}-${i + 1}` }],
     });
     await send(`/vendor/sales-channels/${channel}/products`, {
       add: [product.id],
     });
     await send("/vendor/offers", {
-      sku: `SAMPLE-OFFER-${i + 1}`,
+      sku: `OFFER-${i + 1}`,
+      // A picture without a background can stand on the shelf at its true size.
+      metadata: item.picture && {
+        cutout: true,
+        width: item.width,
+        height: item.height,
+      },
       variant_id: product.variants[0].id,
       shipping_profile_id: profile,
       inventory_items: [

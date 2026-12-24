@@ -10,6 +10,7 @@ import sapEmpty from "@/assets/stalls/sap-empty.webp";
 import sapOpen from "@/assets/stalls/sap-open.webp";
 import toysEmpty from "@/assets/stalls/toys-empty.webp";
 import toysOpen from "@/assets/stalls/toys-open.webp";
+import type { Product } from "./market";
 
 /** The six awnings a vendor can pick, each with the colours the shop gets everywhere else. `open` has sample goods on the counter. */
 export const awnings = [
@@ -106,3 +107,44 @@ export const categories = [
 
 /** The longest name that fits on the sign. */
 export const SIGN_LENGTH = 18;
+
+/** A stall's measurements in the units of the 3D model, seen from the front. The still pictures show exactly this part. */
+export const STALL = {
+  width: 155,
+  height: 209,
+  /** The lower edge of the picture. The ground is at 0. */
+  bottom: -5.3,
+  counter: 74.6,
+};
+
+/** Goods are drawn larger than the stall, or a mug would be a dot. */
+const UNITS_PER_CM = 1.75;
+const PRINT = 30;
+const SPACE = { width: 100, height: 84, gap: 5 };
+
+/** Puts a shop's first products on its counter. Photos stand there as prints. */
+export function layOut(products: Product[]) {
+  const row = products
+    .filter((p) => p.image)
+    .slice(0, 3)
+    .map((product) => ({
+      product,
+      width: product.size ? product.size.width * UNITS_PER_CM : PRINT,
+      height: product.size ? product.size.height * UNITS_PER_CM : PRINT,
+    }));
+  const gaps = SPACE.gap * (row.length - 1);
+  const total = row.reduce((sum, item) => sum + item.width, 0);
+  const tallest = Math.max(1, ...row.map((item) => item.height));
+  // One scale for all of them keeps their sizes true to each other.
+  const scale = Math.min(
+    1,
+    (SPACE.width - gaps) / total,
+    SPACE.height / tallest,
+  );
+  let left = -(total * scale + gaps) / 2;
+  return row.map(({ product, width, height }) => {
+    const x = left + (width * scale) / 2;
+    left += width * scale + SPACE.gap;
+    return { product, x, width: width * scale, height: height * scale };
+  });
+}

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { useBag } from "@/lib/bag";
-import type { Product } from "@/lib/samples";
+import { type Product, plural } from "@/lib/market";
 import { Button } from "./button";
 
 /** The drag data type the bag accepts. */
@@ -29,7 +29,7 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
       className="group flex cursor-grab flex-col active:cursor-grabbing"
     >
       <div className="relative flex h-72 items-end overflow-hidden justify-center rounded-card bg-(--tint) p-6 transition-colors duration-300 group-hover:bg-(--shop) contrast-more:border contrast-more:border-ink">
-        {image === "" ? null : typeof image === "string" ? (
+        {!image ? null : !product.size ? (
           <Image
             src={image}
             alt=""
@@ -42,6 +42,8 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
           <Image
             src={image}
             alt=""
+            width={400}
+            height={400}
             draggable={false}
             className="h-auto max-h-58 w-auto max-w-[88%] transition-transform duration-300 ease-settle group-hover:-translate-y-2"
           />
@@ -60,7 +62,9 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
         {shop.name}
       </p>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-muted">{shop.days && `${shop.days} days`}</span>
+        <span className="text-muted">
+          {shop.arrives && `Arrives in ${plural(shop.arrives, "day")}`}
+        </span>
         <Button look="quiet" onClick={onAdd} aria-label={`Add ${name} to bag`}>
           {inBag ? `In bag, ${inBag}` : "Add to bag"}
         </Button>

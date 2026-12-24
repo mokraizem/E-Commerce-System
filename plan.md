@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Steps 1 to 5 (Docker, backend proof, design system, animation setup, accounts and roles) are done. Step 6 (home and the market street) is next.**
+Last updated: 2026-12-24. Status: **design approved. Steps 1 to 6 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street) are done. Step 7 (browse, shop and product pages) is next.**
 
 Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts the site and the backend online there by themselves. How that works, and what is still missing online, is under "The live site" in section 3.
 
@@ -186,7 +186,7 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `dev test`, `dev check`, `dev format` | Backend and browser tests, code check, fix code style |
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
-| `dev sample` | Adds "Clay & Grain", a sample vendor with an open shop, 8 products and real photos. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shop.json` |
+| `dev sample` | Adds six sample vendors with open shops and products. "Clay & Grain" has real photos, the other five have our own 3D pictures with true sizes. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json`. Running it again is safe |
 | `dev admin EMAIL PASSWORD` | Creates an admin, who signs in at http://localhost:3000/office |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
@@ -302,7 +302,12 @@ Sizes are minified and gzipped, measured on 2026-12-24 from the pinned versions,
 | `motion/reduced-motion.ts` | The check for reduced motion |
 | `components/near.tsx` | Loads a section's code when it is within a screen's height |
 
-ScrollTrigger and Three.js are added with the first section that uses them, in step 6.
+The home page (step 6) added these:
+
+- `src/three/stage.ts` is a canvas that draws only when something changed and is in view. `stall.ts` builds a stall, `breeze.ts` swings the awnings, and `can-use-3d.ts` keeps the still pictures for visitors who save data or whose device can't draw 3D.
+- The still picture of each stall says where its 3D twin stands, so links, text and stalls always line up.
+- `src/motion/use-drag-scroll.ts` lets a mouse drag and throw a sideways row (Draggable and Inertia). Fingers use the browser's own scrolling.
+- **Phones:** a finger can't hover, so the stall in the middle counts as pointed at (`use-middle.ts`). Awnings swing with every swipe and scroll, stalls tilt as the page scrolls, goods land on the shelf, and your own stall turns. A phone that is set to reduce motion shows none of this, on purpose.
 
 ### Performance budget
 
@@ -441,7 +446,7 @@ E-Commerce/
     src/sections/       one folder per section in section 7
     src/components/     shared UI: button, card, glass, sheet
     src/motion/         shared clock, Lenis setup, reduced-motion switch
-    src/three/          scenes, loaders, cleanup
+    src/three/          the canvas, stalls and awnings in 3D
     src/lib/            catalog, bag, prices, roles, payment choice
     src/styles/         design tokens
     public/             images, models
@@ -453,9 +458,9 @@ E-Commerce/
     src/providers/      Stripe, PayPal, cash on delivery
     src/workflows/      split orders, payouts, refunds
     src/subscribers/    emails
-    src/scripts/        the sample shop
+    src/scripts/        the sample shops
     emails/             pictures for the emails
-    sample/             sample shop and its photos
+    sample/             sample shops, their photos and pictures
     tests/
 ```
 
@@ -472,7 +477,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Done, in both themes |
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | Done |
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Done: sign-up, sign-in, the window, opening a shop, approving and declining, applying again, forgotten passwords, three emails |
-| 6 | Home and the market street | `feat: add home and market street` | |
+| 6 | Home and the market street | `feat: add home and market street` | Done: the 3D street, search, true-size shelf, bag with parcels, your own stall, footer |
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | A first shop page is there, with products from the backend |
 | 8 | Vendor dashboard: products, stock, orders, shop | `feat: add vendor dashboard` | |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | |
@@ -525,6 +530,10 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | Sample photos come from Unsplash (free for commercial use). Sources are in `backend/sample/README.md` |
 | 2026-12-24 | The site hands out only images from what vendors upload, so no other file can run as part of our site |
 | 2026-12-24 | The bag is kept in the visitor's browser until checkout is built |
+| 2026-12-24 | The home page shows only shops that are really open. Free places on the street are "Free stall" and lead to opening a shop. Without shops or without the backend, the page still works |
+| 2026-12-24 | A product can carry its size in centimetres and a picture without a background. The shelf shows true sizes from those. Products with an ordinary photo appear as a photo |
+| 2026-12-24 | Asked for by Mohammed: the page has to move on a phone too. Browser tests now swipe and scroll at phone size |
+| 2026-12-24 | The browser tests start with an empty database each time, because uploaded pictures don't outlive the test backend |
 
 ## 12. Sources
 

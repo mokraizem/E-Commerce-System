@@ -53,10 +53,13 @@ function Panel() {
   const close = useSignInWindow((w) => w.close);
   const items = useBag((bag) => bag.items);
   const drag = useDragControls();
-  const goods = items.slice(0, 4).map((i) => i.product);
+  const goods = items
+    .map((i) => i.product)
+    .filter((p) => p.image)
+    .slice(0, 4);
   const keep = () =>
     close(
-      goods.length ? "Your bag is kept. Sign in when you want to pay." : "",
+      items.length ? "Your bag is kept. Sign in when you want to pay." : "",
     );
 
   useLayoutEffect(() => {
@@ -66,7 +69,7 @@ function Panel() {
     return () => element?.close();
   }, []);
 
-  const back = goods.length > 0;
+  const back = items.length > 0;
 
   return (
     <dialog
@@ -109,12 +112,10 @@ function Panel() {
                 src={p.image}
                 alt={p.name}
                 title={p.name}
-                {...(typeof p.image === "string" && {
-                  width: 240,
-                  height: 240,
-                })}
+                width={240}
+                height={240}
                 draggable={false}
-                className={`w-auto max-w-[24%] min-w-0 transition-transform duration-300 ease-settle hover:-translate-y-3.5 ${typeof p.image === "string" ? "mb-3 size-24 rounded-card-inner object-cover" : "h-auto max-h-30"}`}
+                className={`w-auto max-w-[24%] min-w-0 transition-transform duration-300 ease-settle hover:-translate-y-3.5 ${!p.size ? "mb-3 size-24 rounded-card-inner object-cover" : "h-auto max-h-30"}`}
               />
             ))}
           </div>

@@ -15,6 +15,7 @@ import {
   saveSession,
   tokenFor,
 } from "@/lib/session";
+import { searchProducts } from "@/lib/shops";
 import { awningIds, categories, SIGN_LENGTH } from "@/lib/stalls";
 
 export type Result = { error: string } | undefined;
@@ -241,4 +242,10 @@ export async function declineShop(id: string, reason: string): Promise<Result> {
   );
   if (!answer.ok) return LATER;
   refresh();
+}
+
+/** For the search field. Shows at most eight products. */
+export async function findProducts(words: string) {
+  const text = String(words).trim().slice(0, 60);
+  return text.length < 2 ? [] : searchProducts(text).catch(() => []);
 }

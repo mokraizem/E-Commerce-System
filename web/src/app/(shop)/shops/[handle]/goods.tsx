@@ -2,7 +2,7 @@
 
 import { ProductCard } from "@/components/product-card";
 import { countOf, useBag } from "@/lib/bag";
-import type { Product } from "@/lib/samples";
+import type { Product } from "@/lib/market";
 
 export function Goods({ products }: { products: Product[] }) {
   const { items, add } = useBag();

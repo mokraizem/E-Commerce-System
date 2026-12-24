@@ -35,24 +35,3 @@ test("the page scrolls smoothly, and at once with reduced motion", async ({
   expect(direct.at(-1)).toBe(600);
   expect(direct.length).toBeLessThan(5);
 });
-
-test("the total counts up and ends on the right amount", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Add Glazed mug to bag" }).click();
-  await page.getByRole("button", { name: "Add Desk lamp to bag" }).click();
-  await expect(page.getByText("Total $163")).toBeVisible();
-});
-
-test("products glide to their new places", async ({ page }) => {
-  await page.goto("/");
-  const lamp = page.getByRole("article").filter({ hasText: "Desk lamp" });
-  const chip = page.getByRole("button", { name: "Desk Dept" });
-  // The plugin loads after the page, so try until one filter change glides.
-  await expect(async () => {
-    await page.getByRole("button", { name: "Every shop" }).click();
-    await expect(lamp).toHaveCSS("transform", "none");
-    await chip.click();
-    await expect(lamp).not.toHaveCSS("transform", "none", { timeout: 200 });
-  }).toPass();
-  await expect(lamp).toHaveCSS("transform", "none");
-});

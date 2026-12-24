@@ -36,7 +36,7 @@ export default function Amount({ value, label }: Props) {
         {label}, {format(value)}
       </span>
       <span aria-hidden="true">
-        Total <span ref={digits} className="tabular-nums" />
+        <span ref={digits} className="tabular-nums" />
       </span>
     </output>
   );
