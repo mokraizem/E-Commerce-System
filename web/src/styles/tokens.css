@@ -9,7 +9,8 @@
   --color-ink: light-dark(#15181a, #eef4f3);
   --color-muted: light-dark(#5d656a, #b4c6c8);
   --color-fill: light-dark(#e9ecee, #1f3b41);
-  --color-field-border: light-dark(#8a9297, #7f999e);
+  /* On a white sheet the sheet sets a darker one. */
+  --color-field: light-dark(#ffffff, #12282d);
   --color-sky: light-dark(#bfe2f0, #1b4a5a);
   --color-pavement: light-dark(#dcd8d0, #263c41);
   --color-sun: #ffce1f;

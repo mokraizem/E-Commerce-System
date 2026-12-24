@@ -56,11 +56,17 @@ export function SignInPage({ start }: { start: SideId }) {
               action={signInCustomer}
               button="Sign in to buy"
               onInput={typing}
-            >
-              <Link href="/join" className={link}>
-                Create an account
-              </Link>
-            </AccountForm>
+              footer={
+                <div className="flex flex-wrap justify-between gap-x-5">
+                  <Link href="/join" className={link}>
+                    Create an account
+                  </Link>
+                  <Link href="/forgot-password" className={link}>
+                    Forgot your password?
+                  </Link>
+                </div>
+              }
+            />
           ),
           picture: (
             <Shelf
@@ -80,11 +86,17 @@ export function SignInPage({ start }: { start: SideId }) {
               action={signInVendor}
               button="Sign in to my shop"
               onInput={typing}
-            >
-              <Link href="/join?as=vendor" className={link}>
-                Create an account
-              </Link>
-            </AccountForm>
+              footer={
+                <div className="flex flex-wrap justify-between gap-x-5">
+                  <Link href="/join?as=vendor" className={link}>
+                    Create an account
+                  </Link>
+                  <Link href="/forgot-password?as=vendor" className={link}>
+                    Forgot your password?
+                  </Link>
+                </div>
+              }
+            />
           ),
           picture: <HalfStall awning="toys" />,
         },
@@ -107,11 +119,12 @@ export function JoinPage({ start }: { start: SideId }) {
               action={signUpCustomer}
               button="Create customer account"
               onInput={typing}
-            >
-              <Link href="/sign-in" className={link}>
-                I already have an account
-              </Link>
-            </AccountForm>
+              footer={
+                <Link href="/sign-in" className={link}>
+                  I already have an account
+                </Link>
+              }
+            />
           ),
           picture: (
             <Shelf
@@ -132,11 +145,12 @@ export function JoinPage({ start }: { start: SideId }) {
               action={signUpVendor}
               button="Create vendor account"
               onInput={typing}
-            >
-              <Link href="/sign-in?as=vendor" className={link}>
-                I already have an account
-              </Link>
-            </AccountForm>
+              footer={
+                <Link href="/sign-in?as=vendor" className={link}>
+                  I already have an account
+                </Link>
+              }
+            />
           ),
           picture: <HalfStall awning="sap" />,
         },

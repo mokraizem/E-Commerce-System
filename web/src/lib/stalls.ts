@@ -11,12 +11,15 @@ import sapOpen from "@/assets/stalls/sap-open.webp";
 import toysEmpty from "@/assets/stalls/toys-empty.webp";
 import toysOpen from "@/assets/stalls/toys-open.webp";
 
-/** The six awnings a vendor can pick. `open` has sample goods on the counter. */
+/** The six awnings a vendor can pick, each with the colours the shop gets everywhere else. `open` has sample goods on the counter. */
 export const awnings = [
   {
     id: "audio",
     label: "Petrol",
     dot: "#1c7078",
+    color: "#0a454b",
+    onColor: "#ffffff",
+    tint: "#d8e8e9",
     empty: audioEmpty,
     open: audioOpen,
   },
@@ -24,6 +27,9 @@ export const awnings = [
     id: "kiln",
     label: "Blue",
     dot: "#3568d8",
+    color: "#1f46a3",
+    onColor: "#ffffff",
+    tint: "#dbe4f8",
     empty: kilnEmpty,
     open: kilnOpen,
   },
@@ -31,14 +37,29 @@ export const awnings = [
     id: "desk",
     label: "Yellow",
     dot: "#f0aa12",
+    color: "#ffce1f",
+    onColor: "#16140a",
+    tint: "#fff0b5",
     empty: deskEmpty,
     open: deskOpen,
   },
-  { id: "sap", label: "Green", dot: "#3f9150", empty: sapEmpty, open: sapOpen },
+  {
+    id: "sap",
+    label: "Green",
+    dot: "#3f9150",
+    color: "#1f5a32",
+    onColor: "#ffffff",
+    tint: "#dbecdf",
+    empty: sapEmpty,
+    open: sapOpen,
+  },
   {
     id: "toys",
     label: "Red",
     dot: "#e0432f",
+    color: "#c23321",
+    onColor: "#ffffff",
+    tint: "#fbdfda",
     empty: toysEmpty,
     open: toysOpen,
   },
@@ -46,12 +67,30 @@ export const awnings = [
     id: "paper",
     label: "Pink",
     dot: "#ee79a8",
+    color: "#f79fc3",
+    onColor: "#2b0d19",
+    tint: "#fde1ec",
     empty: paperEmpty,
     open: paperOpen,
   },
 ] as const;
 
+export type Look = {
+  /** The shop's own colour, and text that is readable on it. */
+  color: string;
+  onColor: string;
+  /** A pale version, used behind the shop's products. */
+  tint: string;
+  dot: string;
+};
+
 export type AwningId = (typeof awnings)[number]["id"];
+
+export function lookOf(id?: string): Look {
+  const { color, onColor, tint, dot } =
+    awnings.find((a) => a.id === id) ?? awnings[0];
+  return { color, onColor, tint, dot };
+}
 
 export const awningIds = awnings.map((a) => a.id) as [AwningId, ...AwningId[]];
 

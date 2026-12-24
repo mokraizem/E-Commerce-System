@@ -19,5 +19,7 @@ RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
 
 FROM deps AS dev
 COPY --chown=node:node . .
+# The volume for uploaded photos takes its owner from here.
+RUN mkdir -p static
 EXPOSE 9000
 CMD ["npm", "run", "dev"]

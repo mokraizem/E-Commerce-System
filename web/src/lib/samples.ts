@@ -7,88 +7,66 @@ import mug from "@/assets/products/mug.webp";
 import phones from "@/assets/products/phones.webp";
 import snake from "@/assets/products/snake.webp";
 import train from "@/assets/products/train.webp";
+import { type Look, lookOf } from "./stalls";
 
 // Placeholder shops and products from the approved design, until the backend supplies real ones.
 
-export type Shop = {
+export type Shop = Look & {
   id: string;
   name: string;
   sells: string;
-  /** The shop's own colour, and text that is readable on it. */
-  color: string;
-  onColor: string;
-  /** A pale version, used behind the shop's products. */
-  tint: string;
-  dot: string;
-  days: number;
+  days?: number;
 };
 
 export type Product = {
   id: string;
   name: string;
   price: number;
-  image: StaticImageData;
+  /** A picture of our own, or the address of a vendor's photo. */
+  image: StaticImageData | string;
   shop: Shop;
 };
 
 const audio: Shop = {
   id: "audio",
+  ...lookOf("audio"),
   name: "North Audio",
   sells: "Headphones, speakers, earbuds",
-  color: "#0a454b",
-  onColor: "#ffffff",
-  tint: "#d8e8e9",
-  dot: "#1c7078",
   days: 2,
 };
 const kiln: Shop = {
   id: "kiln",
+  ...lookOf("kiln"),
   name: "Kiln & Co",
   sells: "Mugs, bowls and vases",
-  color: "#1f46a3",
-  onColor: "#ffffff",
-  tint: "#dbe4f8",
-  dot: "#3568d8",
   days: 4,
 };
 const desk: Shop = {
   id: "desk",
+  ...lookOf("desk"),
   name: "Desk Dept",
   sells: "Lamps, keyboards, chargers",
-  color: "#ffce1f",
-  onColor: "#16140a",
-  tint: "#fff0b5",
-  dot: "#f0aa12",
   days: 2,
 };
 const sapling: Shop = {
   id: "sapling",
+  ...lookOf("sap"),
   name: "Sapling",
   sells: "House plants, potted",
-  color: "#1f5a32",
-  onColor: "#ffffff",
-  tint: "#dbecdf",
-  dot: "#3f9150",
   days: 3,
 };
 const wheels: Shop = {
   id: "wheels",
+  ...lookOf("toys"),
   name: "Little Wheels",
   sells: "Wooden toys",
-  color: "#c23321",
-  onColor: "#ffffff",
-  tint: "#fbdfda",
-  dot: "#e0432f",
   days: 2,
 };
 const paper: Shop = {
   id: "paper",
+  ...lookOf("paper"),
   name: "Paper Street",
   sells: "Notebooks and pencils",
-  color: "#f79fc3",
-  onColor: "#2b0d19",
-  tint: "#fde1ec",
-  dot: "#ee79a8",
   days: 3,
 };
 

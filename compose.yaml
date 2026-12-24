@@ -12,6 +12,8 @@ x-backend: &backend
       condition: service_healthy
     redis:
       condition: service_healthy
+    mail:
+      condition: service_started
 
 x-backend-env: &backend-env
   DATABASE_URL: postgres://market:dev-only@db:5432/market?sslmode=disable
@@ -22,6 +24,9 @@ x-backend-env: &backend-env
   ADMIN_CORS: http://localhost:3000
   VENDOR_CORS: http://localhost:3000
   AUTH_CORS: http://localhost:3000
+  SITE_URL: http://localhost:3000
+  SMTP_URL: smtp://mail:1025
+  MAIL_FROM: Market <market@example.com>
 
 x-web: &web
   build:
@@ -60,6 +65,7 @@ services:
       CHOKIDAR_USEPOLLING: "true"
     volumes:
       - ./backend/src:/app/src
+      - uploads:/app/static
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/health"]
       interval: 60s
@@ -88,6 +94,12 @@ services:
       interval: 60s
       start_period: 30s
       start_interval: 1s
+
+  # Catches every email. Nothing leaves your computer. Read them on http://localhost:8025.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "8025:8025"
 
   backend-test:
     <<: *backend
@@ -150,4 +162,5 @@ services:
       - "3001:3000"
 
 volumes:
+  uploads:
   db-data:

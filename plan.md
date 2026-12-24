@@ -1,6 +1,8 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved, including the sign-in screens and the dark theme. Steps 1 to 4 (Docker, backend proof, design system, animation setup) are done. Step 5 (accounts, roles and sign-in) works, except for declining a shop, forgotten passwords and emails, whose screens wait for approval.**
+Last updated: 2026-12-24. Status: **design approved. Steps 1 to 5 (Docker, backend proof, design system, animation setup, accounts and roles) are done. Step 6 (home and the market street) is next.**
+
+Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts `web/` online there by itself. **The backend is not online yet,** so signing in and shops only work on your own computer until it has a host.
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -31,13 +33,14 @@ A marketplace where many vendors sell through one site. Set by Mohammed on 2026-
 Set by Mohammed on 2026-12-24.
 
 - **The market is the first page, open to everyone.** Visitors can see all shops, categories and items without an account.
-- **Buying needs an account.** Visitors can fill a bag. The sign-in window opens when they check out, or when they press Account. The bag is kept.
+- **Buying needs an account.** Visitors can fill a bag. The sign-in window opens when they check out, and the bag is kept. The top bar has "Sign in" and "Register", which lead to the pages with the buyer or vendor choice. Someone signed in sees a link to their own area there instead.
 - **The window opens on the same page,** over a blurred background. No other page loads. It can also create a customer account.
 - **There is also a separate sign-in page** where the person picks buyer or vendor, the same way as on the registration page.
 - **Admins have their own sign-in page** at a separate address. The public pages don't link to it, and an admin account can't sign in through the public forms.
 - The admin page is `/office`. `dev admin EMAIL PASSWORD` creates an admin.
 - One person can have a customer and a vendor account with the same email and password. The site signs them in as one of the two at a time.
 - The session is one cookie that scripts in the page can't read. It lasts a day. The browser never talks to the backend itself, only the site's server does.
+- A forgotten password is replaced with a link by email. It works once, for 15 minutes. Admins can't use it.
 - A wrong email and a wrong password give the same message, so nobody can find out who has an account that way.
 - The backend checks the role on every request. Hiding a page or an address is never the only protection.
 
@@ -160,8 +163,8 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `backend` | `node:26.15.1-alpine` with Medusa and Mercur | Vendors, products, orders, commission, payouts, on http://localhost:9000 |
 | `backend-test` | Same as `backend` | Runs the marketplace test on its own test database |
 | `browser-test-web`, `browser-test-backend` | Same as `web` and `backend` | A second site with its own database for the browser tests, so they never touch your data. `dev test` starts and removes them |
-| `db`, `redis` | `postgres:18-alpine`, `redis:8-alpine` | Data and queues. Data is kept in the `db-data` volume |
-| `mail` | A local test mailbox | Shows approval and order emails without sending real ones |
+| `db`, `redis` | `postgres:18-alpine`, `redis:8-alpine` | Data and queues. Data is kept in the `db-data` volume, photos that vendors upload in `uploads` |
+| `mail` | `axllent/mailpit:v1.35.1` | A test mailbox on http://localhost:8025. It catches every email and sends nothing out |
 
 - `node_modules` stays inside the container, so Windows and Linux files never mix.
 - On a dropped download, npm skips optional packages (such as the TypeScript compiler) and still reports success. The install step in `docker/web.Dockerfile` checks for this and tries up to three times, keeping what it already downloaded.
@@ -183,10 +186,13 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `dev test`, `dev check`, `dev format` | Backend and browser tests, code check, fix code style |
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
+| `dev sample` | Adds "Clay & Grain", a sample vendor with an open shop, 8 products and real photos. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shop.json` |
 | `dev admin EMAIL PASSWORD` | Creates an admin, who signs in at http://localhost:3000/office |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
-The backend and database start with `up` and `start`, and `down` keeps their data. The mail service will join the same way.
+The backend, database and test mailbox start with `up` and `start`. `down` keeps the data and the uploaded photos.
+
+**Settings the backend needs when it goes online:** `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `COOKIE_SECRET`, the four `*_CORS` addresses, `SITE_URL` (the site's address, used in emails and photo links), `SMTP_URL` and `MAIL_FROM` (the email service), and a file store for photos, because the local folder is only for development. The site needs `BACKEND_URL`.
 
 ## 4. Design system
 
@@ -434,6 +440,10 @@ E-Commerce/
     src/modules/        vendor approval, commission, payment methods
     src/providers/      Stripe, PayPal, cash on delivery
     src/workflows/      split orders, payouts, refunds
+    src/subscribers/    emails
+    src/scripts/        the sample shop
+    emails/             pictures for the emails
+    sample/             sample shop and its photos
     tests/
 ```
 
@@ -449,9 +459,9 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | Done |
 | 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Done, in both themes |
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | Done |
-| 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Sign-up, sign-in, the window, opening a shop and approving work. Declining, forgotten passwords and emails follow once their screens are approved |
+| 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Done: sign-up, sign-in, the window, opening a shop, approving and declining, applying again, forgotten passwords, three emails |
 | 6 | Home and the market street | `feat: add home and market street` | |
-| 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | |
+| 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | A first shop page is there, with products from the backend |
 | 8 | Vendor dashboard: products, stock, orders, shop | `feat: add vendor dashboard` | |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | |
 | 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
@@ -497,6 +507,11 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | Sign-in window, both sign-in pages and the dark theme **approved by Mohammed** |
 | 2026-12-24 | The theme follows the system, with a switch in the navigation bar |
 | 2026-12-24 | Browsers from 2024 on are supported (Chrome and Edge 123, Firefox 128, Safari 17.5), because the colours of both themes depend on them |
+| 2026-12-24 | Declining, declined shop, forgotten password and email screens **approved by Mohammed**, who asked for inputs that fit the main style better |
+| 2026-12-24 | Inputs are solid plates without an outline, like the shop signs, with the label inside. Hover and typing draw a dark edge. Checkboxes and sliders match |
+| 2026-12-24 | Requested by Mohammed: "Sign in" and "Register" in the top bar, and a sample vendor with a real store and photos |
+| 2026-12-24 | Sample photos come from Unsplash (free for commercial use). Sources are in `backend/sample/README.md` |
+| 2026-12-24 | The site hands out only images from what vendors upload, so no other file can run as part of our site |
 | 2026-12-24 | The bag is kept in the visitor's browser until checkout is built |
 
 ## 12. Sources

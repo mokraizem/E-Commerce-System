@@ -26,6 +26,86 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  /* Text fields draw their own ring. */
+  input[type="checkbox"]:not(.sr-only) {
+    appearance: none;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--color-field);
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  input[type="checkbox"]:hover {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  input[type="checkbox"]:checked {
+    background: var(--color-ink);
+  }
+  input[type="checkbox"]:checked::after {
+    content: "";
+    width: 8px;
+    height: 14px;
+    margin-top: -3px;
+    border: solid var(--color-paper);
+    border-width: 0 3px 3px 0;
+    rotate: 45deg;
+  }
+  /* --fill says how far along the slider is. Browsers need separate rules for the same look. */
+  input[type="range"] {
+    appearance: none;
+    height: 44px;
+    border-radius: 22px;
+    background: transparent;
+    cursor: grab;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 16px;
+    border-radius: 8px;
+    background: linear-gradient(
+      to right,
+      var(--color-ink) var(--fill, 50%),
+      var(--color-field) 0
+    );
+  }
+  input[type="range"]::-moz-range-track {
+    height: 16px;
+    border-radius: 8px;
+    background: linear-gradient(
+      to right,
+      var(--color-ink) var(--fill, 50%),
+      var(--color-field) 0
+    );
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -12px;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 12px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-field);
+    transition: border-width 0.2s;
+  }
+  input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 12px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-field);
+    transition: border-width 0.2s;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb {
+    border-width: 8px;
+  }
+  input[type="range"]:hover::-moz-range-thumb {
+    border-width: 8px;
+  }
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 3px;

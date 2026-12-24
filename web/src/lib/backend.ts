@@ -11,6 +11,7 @@ type Options = {
 export type Answer<T> =
   { ok: true; data: T } | { ok: false; status: number; message: string };
 
+/** Throws when the backend can't be reached. An answer it doesn't like comes back as `ok: false`. */
 async function send<T>(
   method: "GET" | "POST",
   path: string,
@@ -63,3 +64,6 @@ export const backend = {
   get: <T>(path: string, options?: Options) => call<T>("GET", path, options),
   post: <T>(path: string, options?: Options) => call<T>("POST", path, options),
 };
+
+export const getPhoto = (file: string) =>
+  fetch(`${url}/static/${encodeURIComponent(file)}`, { cache: "no-store" });

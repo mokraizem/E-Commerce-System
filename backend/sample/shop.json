@@ -1,0 +1,69 @@
+{
+  "email": "vendor@vendor.com",
+  "password": "vendorvendor12",
+  "name": "Clay & Grain",
+  "about": "Stoneware, wood and one very orange pot. Things for the table that you use every day.",
+  "awning": "kiln",
+  "sells": [
+    "Kitchen"
+  ],
+  "delivery": 8,
+  "products": [
+    {
+      "title": "White everyday mug",
+      "description": "A plain white mug with a comfortable handle. Holds 300 ml and goes in the dishwasher.",
+      "price": 18,
+      "stock": 24,
+      "photo": "mug.jpg"
+    },
+    {
+      "title": "Speckled cups and jar",
+      "description": "Four small cups and a tall jar in speckled stoneware, each glazed by hand, so no two are quite the same.",
+      "price": 74,
+      "stock": 6,
+      "photo": "cups.jpg"
+    },
+    {
+      "title": "Grey bottle vases, set of three",
+      "description": "Three narrow vases for a stem or two. The tallest is 24 cm.",
+      "price": 62,
+      "stock": 8,
+      "photo": "bottles.jpg"
+    },
+    {
+      "title": "Sky blue plates, set of four",
+      "description": "Dinner plates with an uneven edge and a soft blue glaze. 26 cm across.",
+      "price": 88,
+      "stock": 10,
+      "photo": "plates.jpg"
+    },
+    {
+      "title": "Wide shoulder vase",
+      "description": "A round, matt vase in warm white. It stands well on its own, or with one big branch.",
+      "price": 95,
+      "stock": 4,
+      "photo": "shoulder-vase.jpg"
+    },
+    {
+      "title": "Bottle and two cups",
+      "description": "A tall bottle with two cups, in white stoneware with dark specks.",
+      "price": 58,
+      "stock": 7,
+      "photo": "sake.jpg"
+    },
+    {
+      "title": "Orange casserole with lid",
+      "description": "Heavy, enamelled and happy on any stove or in the oven. Enough for four to six people.",
+      "price": 129,
+      "stock": 5,
+      "photo": "casserole.jpg"
+    },
+    {
+      "title": "Turned wood vases, pair",
+      "description": "Two small vases turned from solid wood, with a glass tube inside for the water.",
+      "price": 46,
+      "stock": 9,
+      "photo": "wood-vases.jpg"
+    }
+  ]
+}

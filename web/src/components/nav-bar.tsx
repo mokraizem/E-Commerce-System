@@ -6,22 +6,24 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { countItems, useBag } from "@/lib/bag";
 import type { Role } from "@/lib/session";
-import { useSignInWindow } from "@/lib/sign-in-window";
 import { PRODUCT_DRAG_TYPE } from "./product-card";
 import { ThemeSwitch } from "./theme-switch";
 
 const SignInWindow = dynamic(() => import("./sign-in-window"), { ssr: false });
 
 const link =
-  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap hover:bg-ink/9 max-sm:px-3";
+  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap hover:bg-ink/9 max-sm:px-2";
 
-/** Where "Account" leads for each role. */
-const homes = { customer: "/account", vendor: "/vendor", admin: "/office" };
+/** Where each role goes to run its own things. */
+const homes = {
+  customer: { href: "/account", label: "My account" },
+  vendor: { href: "/vendor", label: "My shop" },
+  admin: { href: "/office", label: "Office" },
+};
 
 export function NavBar({ role }: { role?: Role }) {
   const [over, setOver] = useState(false);
-  const { items, add } = useBag();
-  const openSignIn = useSignInWindow((w) => w.open);
+  const { items, dragged, add } = useBag();
   const count = countItems(items);
 
   useEffect(() => {
@@ -32,27 +34,28 @@ export function NavBar({ role }: { role?: Role }) {
     <header className="sticky top-3 z-20 h-0 px-3">
       <nav
         aria-label="Main"
-        className="glass mx-auto flex max-w-230 items-center gap-1 rounded-full p-1.5 font-medium"
+        className="glass mx-auto flex max-w-230 items-center gap-1 rounded-full p-1.5 max-sm:gap-0.5 font-medium"
       >
         <Link href="/" className={`${link} font-extrabold tracking-tight`}>
           Market
         </Link>
-        <Link href="/vendor" className={`${link} max-sm:hidden`}>
-          {role === "vendor" ? "My shop" : "Open a shop"}
-        </Link>
-        <Link
-          href={role ? homes[role] : "/sign-in"}
-          className={`${link} ml-auto`}
-          onClick={(event) => {
-            // Signing in never leaves the page. The link still works without scripts or in a new tab.
-            if (role || event.metaKey || event.ctrlKey || event.shiftKey)
-              return;
-            event.preventDefault();
-            openSignIn("account");
-          }}
-        >
-          Account
-        </Link>
+        {role ? (
+          <Link href={homes[role].href} className={`${link} ml-auto`}>
+            {homes[role].label}
+          </Link>
+        ) : (
+          <>
+            <Link href="/join?as=vendor" className={`${link} max-sm:hidden`}>
+              Open a shop
+            </Link>
+            <Link href="/sign-in" className={`${link} ml-auto`}>
+              Sign in
+            </Link>
+            <Link href="/join" className={`${link} bg-ink/9 hover:bg-ink/16`}>
+              Register
+            </Link>
+          </>
+        )}
         <ThemeSwitch />
         <output
           aria-label="Bag"
@@ -65,9 +68,9 @@ export function NavBar({ role }: { role?: Role }) {
           onDrop={(event) => {
             event.preventDefault();
             setOver(false);
-            add(event.dataTransfer.getData(PRODUCT_DRAG_TYPE));
+            add(dragged);
           }}
-          className={`inline-flex min-h-11 items-center rounded-full bg-ink px-4 text-paper transition-transform duration-300 ease-settle ${over ? "scale-125" : ""}`}
+          className={`inline-flex min-h-11 items-center rounded-full bg-ink px-4 whitespace-nowrap max-sm:px-3 text-paper transition-transform duration-300 ease-settle ${over ? "scale-125" : ""}`}
         >
           {over ? (
             "Drop to add"

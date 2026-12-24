@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 
 // A placeholder until Mohammed sets the real rate.
 const COMMISSION = 0.1;
@@ -28,7 +28,10 @@ export function WhatYouKeep() {
             step={10}
             value={price}
             onChange={(event) => setPrice(Number(event.target.value))}
-            className="block h-11 w-full max-w-180 cursor-grab accent-ink"
+            style={
+              { "--fill": `${((price - 10) / 490) * 100}%` } as CSSProperties
+            }
+            className="mt-2 block w-full max-w-180"
           />
         </label>
         <div className="mt-4 flex h-18 overflow-hidden rounded-card-inner font-bold">

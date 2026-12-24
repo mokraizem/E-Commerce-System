@@ -27,6 +27,24 @@ module.exports = withMercur({
   },
   modules: [
     {
+      // Events go through Redis, so one-off scripts reach the server and nothing is lost on a restart.
+      resolve: "@medusajs/medusa/event-bus-redis",
+      options: { redisUrl: process.env.REDIS_URL },
+    },
+    {
+      resolve: "@medusajs/medusa/file",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-local",
+            id: "local",
+            // The site passes /media on to the backend's own files.
+            options: { backend_url: `${process.env.SITE_URL}/media` },
+          },
+        ],
+      },
+    },
+    {
       resolve: "@mercurjs/core/modules/admin-ui",
       options: { ...off, path: "/dashboard" },
     },

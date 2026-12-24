@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import { useBag } from "@/lib/bag";
 import type { Product } from "@/lib/samples";
 import { Button } from "./button";
 
@@ -9,13 +10,14 @@ export const PRODUCT_DRAG_TYPE = "application/x-market-product";
 type Props = { product: Product; inBag: number; onAdd: () => void };
 
 export function ProductCard({ product, inBag, onAdd }: Props) {
-  const { id, name, price, image, shop } = product;
+  const { name, price, image, shop } = product;
   return (
     // Dragging is an extra. The button does the same job for keyboard and touch.
     <article
       draggable
       onDragStart={(event) => {
-        event.dataTransfer.setData(PRODUCT_DRAG_TYPE, id);
+        event.dataTransfer.setData(PRODUCT_DRAG_TYPE, name);
+        useBag.setState({ dragged: product });
         event.dataTransfer.effectAllowed = "copy";
       }}
       style={
@@ -26,13 +28,24 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
       }
       className="group flex cursor-grab flex-col active:cursor-grabbing"
     >
-      <div className="flex h-72 items-end justify-center rounded-card bg-(--tint) p-6 transition-colors duration-300 group-hover:bg-(--shop) contrast-more:border contrast-more:border-ink">
-        <Image
-          src={image}
-          alt=""
-          draggable={false}
-          className="h-auto max-h-58 w-auto max-w-[88%] transition-transform duration-300 ease-settle group-hover:-translate-y-2"
-        />
+      <div className="relative flex h-72 items-end overflow-hidden justify-center rounded-card bg-(--tint) p-6 transition-colors duration-300 group-hover:bg-(--shop) contrast-more:border contrast-more:border-ink">
+        {image === "" ? null : typeof image === "string" ? (
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes="(width >= 640px) 400px, 100vw"
+            draggable={false}
+            className="object-cover transition-transform duration-500 ease-settle group-hover:scale-104"
+          />
+        ) : (
+          <Image
+            src={image}
+            alt=""
+            draggable={false}
+            className="h-auto max-h-58 w-auto max-w-[88%] transition-transform duration-300 ease-settle group-hover:-translate-y-2"
+          />
+        )}
       </div>
       <div className="mt-3 flex justify-between gap-3 font-semibold">
         <h3>{name}</h3>
@@ -47,7 +60,7 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
         {shop.name}
       </p>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-muted">{shop.days} days</span>
+        <span className="text-muted">{shop.days && `${shop.days} days`}</span>
         <Button look="quiet" onClick={onAdd} aria-label={`Add ${name} to bag`}>
           {inBag ? `In bag, ${inBag}` : "Add to bag"}
         </Button>

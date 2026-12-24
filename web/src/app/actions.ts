@@ -10,6 +10,8 @@ import {
   getViewer,
   readSession,
   register,
+  requestReset,
+  resetPassword,
   saveSession,
   tokenFor,
 } from "@/lib/session";
@@ -18,6 +20,9 @@ import { awningIds, categories, SIGN_LENGTH } from "@/lib/stalls";
 export type Result = { error: string } | undefined;
 
 const WRONG = { error: "The email or password is wrong." };
+const OLD_LINK = {
+  error: "This link is too old or was already used. Ask for a new one.",
+};
 const TAKEN = { error: "That email already has an account. Sign in instead." };
 const LATER = { error: "Something went wrong on our side. Try again." };
 const SIGN_IN_AGAIN = { error: "You were signed out. Sign in again." };
@@ -26,6 +31,10 @@ const email = z
   .email("Enter a full email address, like name@example.com.")
   .trim()
   .toLowerCase();
+const newPassword = z
+  .string()
+  .min(8, "Use at least 8 characters for the password.")
+  .max(200);
 const signInForm = z.object({
   email,
   password: z.string().min(1, "Enter your password."),
@@ -33,10 +42,7 @@ const signInForm = z.object({
 const signUpForm = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(80),
   email,
-  password: z
-    .string()
-    .min(8, "Use at least 8 characters for the password.")
-    .max(200),
+  password: newPassword,
 });
 
 /** The first thing to fix, in the order of the form. */
@@ -103,6 +109,34 @@ export async function signUpVendor(form: FormData): Promise<Result> {
 
 export async function signInAdmin(form: FormData): Promise<Result> {
   return signIn("admin", form);
+}
+
+/** Always answers the same, so nobody can find out who has an account. */
+export async function sendResetLink(
+  as: "customer" | "vendor",
+  form: FormData,
+): Promise<Result> {
+  const input = z.object({ email }).safeParse(Object.fromEntries(form));
+  if (!input.success) return firstError(input.error);
+  await requestReset(as === "vendor" ? "vendor" : "customer", input.data.email);
+}
+
+/** Saves a new password with the token from the email, and signs in. */
+export async function savePassword(
+  token: string,
+  form: FormData,
+): Promise<Result> {
+  const input = z
+    .object({ password: newPassword })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return firstError(input.error);
+  const { password } = input.data;
+  const owner = await resetPassword(z.string().parse(token), password);
+  if (!owner) return OLD_LINK;
+  const found = await authenticate(owner.role, owner.email, password);
+  if (!found) return OLD_LINK;
+  await saveSession({ token: found.token, email: owner.email, name: "" });
+  redirect(owner.role === "vendor" ? "/vendor" : "/account");
 }
 
 export async function signOut() {
@@ -186,6 +220,24 @@ export async function approveShop(id: string): Promise<Result> {
   const answer = await backend.post(
     `/admin/sellers/${encodeURIComponent(id)}/approve`,
     { token, body: {} },
+  );
+  if (!answer.ok) return LATER;
+  refresh();
+}
+
+export async function declineShop(id: string, reason: string): Promise<Result> {
+  const token = await tokenFor("admin");
+  if (!token) return SIGN_IN_AGAIN;
+  const input = z
+    .string()
+    .trim()
+    .min(1, "Give a reason, so they know what to change.")
+    .max(500, "Keep it under 500 characters.")
+    .safeParse(reason);
+  if (!input.success) return firstError(input.error);
+  const answer = await backend.post(
+    `/admin/applications/${encodeURIComponent(id)}/decline`,
+    { token, body: { reason: input.data } },
   );
   if (!answer.ok) return LATER;
   refresh();

@@ -5,8 +5,10 @@ import type {
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  Modules,
 } from "@medusajs/framework/utils";
 import { updateSellersWorkflow } from "@mercurjs/core/workflows";
+import { SHOP_DECLINED } from "../../../../../subscribers/shop-reviewed";
 
 /**
  * Declines a waiting shop. It keeps its waiting status, so it stays locked and hidden.
@@ -42,5 +44,8 @@ export async function POST(
   await updateSellersWorkflow(req.scope).run({
     input: { selector: { id }, update: { status_reason: reason } },
   });
+  await req.scope
+    .resolve(Modules.EVENT_BUS)
+    .emit({ name: SHOP_DECLINED, data: { id } });
   res.sendStatus(204);
 }

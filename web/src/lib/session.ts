@@ -9,6 +9,8 @@ export type Role = "customer" | "vendor" | "admin";
 export type VendorShop = {
   id: string;
   name: string;
+  /** The name in its address. */
+  handle: string;
   about: string;
   awning: AwningId;
   sells: string[];
@@ -36,7 +38,7 @@ const COOKIE = "session";
 const ONE_DAY = 60 * 60 * 24;
 
 /** Only to know what to ask for. The backend checks the signature on every request. */
-function claimsOf(token: string): Claims {
+function claimsOf<T = Claims>(token: string): T {
   return JSON.parse(
     Buffer.from(token.split(".")[1] ?? "", "base64url").toString(),
   );
@@ -91,9 +93,34 @@ export async function register(role: Role, email: string, password: string) {
   return answer.ok ? answer.data.token : undefined;
 }
 
+/** Emails a link to choose a new password, if there is such an account. */
+export async function requestReset(role: "customer" | "vendor", email: string) {
+  await backend.post(`/auth/${actors[role]}/emailpass/reset-password`, {
+    body: { identifier: email },
+  });
+}
+
+/** Returns whose password changed, or nothing when the link is no longer good. */
+export async function resetPassword(token: string, password: string) {
+  let claims: { actor_type?: string; entity_id?: string };
+  try {
+    claims = claimsOf<typeof claims>(token);
+  } catch {
+    return;
+  }
+  const { actor_type, entity_id: email } = claims;
+  const role = actor_type === actors.vendor ? "vendor" : "customer";
+  const answer = await backend.post(`/auth/${actors[role]}/emailpass/update`, {
+    token,
+    body: { password },
+  });
+  return answer.ok && email ? ({ role, email } as const) : undefined;
+}
+
 type SellerAnswer = {
   id: string;
   name: string;
+  handle: string;
   description: string | null;
   status: "open" | "pending_approval" | "suspended";
   status_reason: string | null;
@@ -105,6 +132,7 @@ export function toShop(seller: SellerAnswer): VendorShop {
   return {
     id: seller.id,
     name: seller.name,
+    handle: seller.handle,
     about: seller.description ?? "",
     awning: seller.metadata?.awning ?? "sap",
     sells: seller.metadata?.sells ?? [],
@@ -116,7 +144,12 @@ export function toShop(seller: SellerAnswer): VendorShop {
 }
 
 /** Who is looking at the page. Asked once per request, and always answered by the backend. */
-export const getViewer = cache(async (): Promise<Viewer | null> => {
+export const getViewer = cache(() =>
+  // Without the backend nobody can prove who they are.
+  findViewer().catch(() => null),
+);
+
+async function findViewer(): Promise<Viewer | null> {
   const session = await readSession();
   if (!session) return null;
   const { token, email, name } = session;
@@ -146,7 +179,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     default:
       return null;
   }
-});
+}
 
 /** The token of someone who has this role right now, for the actions only they may take. */
 export async function tokenFor(role: Role) {

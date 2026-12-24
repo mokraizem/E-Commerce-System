@@ -1,4 +1,10 @@
-import { expect, type Page, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
 
 const password = "test-only-password";
 const admin = "office@example.com";
@@ -70,7 +76,8 @@ test("a visitor fills a bag, then signs up in a window to pay", async ({
 
 test("the window closes by dragging it down", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Add Glazed mug to bag" }).click();
+  await page.getByRole("button", { name: "Check out" }).click();
   const handle = page.getByTitle("Drag down to close");
   await handle.hover(); // waits until the window stands still
   const box = await handle.boundingBox();
@@ -99,39 +106,115 @@ test("a customer signs out and in again", async ({ page }) => {
   await page.waitForURL("**/account");
 });
 
-test("a vendor sends a shop, changes it, and an admin opens it", async ({
-  page,
-  browser,
-}) => {
-  await join(page, "sell", `vendor-${id}@example.com`);
-  const name = `Kiln ${id}`.slice(0, 18);
-  await sendShop(page, name.slice(0, -1));
-  await page.getByRole("button", { name: "Change something" }).click();
-  await sendShop(page, name);
-
+/** Signs an admin in and goes past older applications until this shop is on screen. */
+async function openApplication(browser: Browser, name: string) {
   const office = await (await browser.newContext()).newPage();
   await office.goto("/office");
   await fill(office, { Email: admin, Password: password });
   await office.getByRole("button", { name: "Sign in", exact: true }).click();
-  const application = office.getByRole("article", { name });
-  // Other tests may have left older applications in front of this one.
   await expect(async () => {
     const first = office.getByRole("article");
     await expect(first).toBeVisible();
-    if ((await first.getAttribute("aria-label")) !== name) {
+    if ((await first.getAttribute("aria-label")) !== name)
       await office.getByRole("button", { name: "Approve" }).click();
-    }
-    await expect(application).toBeVisible({ timeout: 1000 });
+    await expect(office.getByRole("article", { name })).toBeVisible({
+      timeout: 1000,
+    });
   }).toPass();
+  return office;
+}
+
+/** The newest email to this address, from the test mailbox. */
+async function readMail(request: APIRequestContext, to: string) {
+  const mailbox = "http://mail:8025/api/v1";
+  let id = "";
+  await expect(async () => {
+    const found = await request.get(`${mailbox}/search?query=to:"${to}"`);
+    id = (await found.json()).messages[0]?.ID;
+    expect(id).toBeTruthy();
+  }).toPass({ timeout: 10_000 });
+  const mail = await request.get(`${mailbox}/message/${id}`);
+  return (await mail.json()) as { Subject: string; Text: string };
+}
+
+test("a shop is declined with a reason, sent again and approved", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const email = `vendor-${id}@example.com`;
+  const name = `Kiln ${id}`.slice(0, 18);
+  await join(page, "sell", email);
+  await sendShop(page, name.slice(0, -1));
+  await page.getByRole("button", { name: "Change something" }).click();
+  await sendShop(page, name);
+
+  const office = await openApplication(browser, name);
   await office
-    .getByTitle("Drag onto Approve")
+    .getByTitle("Drag onto")
+    .dragTo(office.getByRole("button", { name: "Decline" }));
+  await office.getByRole("button", { name: "Decline and send this" }).click();
+  await expect(office.getByText("Give a reason")).toBeVisible();
+  await office.getByRole("button", { name: "The photos are unclear" }).click();
+  await office.getByRole("button", { name: "Decline and send this" }).click();
+  await expect(office.getByText(`${name} was declined.`)).toBeVisible();
+  const declined = await readMail(request, email);
+  expect(declined.Subject).toBe(`${name} is not approved yet`);
+  expect(declined.Text).toContain("The photos are unclear.");
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not yet");
+  await expect(page.getByText("The photos are unclear.")).toBeVisible();
+  await page.getByRole("button", { name: "Change and send again" }).click();
+  await sendShop(page, name);
+
+  await office.reload();
+  await expect(office.getByRole("article", { name })).toBeVisible();
+  await office
+    .getByTitle("Drag onto")
     .dragTo(office.getByRole("button", { name: "Approve" }));
   await expect(office.getByText(`${name} is open.`)).toBeVisible();
+  await expect(async () => {
+    expect((await readMail(request, email)).Subject).toBe(
+      `${name} is approved`,
+    );
+  }).toPass();
 
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "You are in",
   );
+  await page.getByRole("link", { name: "See it as customers do" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+});
+
+test("a forgotten password is replaced through the email", async ({
+  page,
+  request,
+}) => {
+  const email = `forgetful-${id}@example.com`;
+  await join(page, "buy", email);
+  await page.context().clearCookies();
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.waitForURL("**/forgot-password");
+  await fill(page, { Email: email });
+  await page.getByRole("button", { name: "Send me a link" }).click();
+  await expect(page.getByText(`If ${email} has an account`)).toBeVisible();
+
+  const { Text } = await readMail(request, email);
+  const link = Text.match(/http\S+/)?.[0] ?? "";
+  const change = async (value: string) => {
+    await page.goto(link);
+    await fill(page, { Password: value });
+    await page.getByRole("button", { name: "Save and sign in" }).click();
+  };
+  await change("a-new-password");
+  await page.waitForURL("**/account");
+
+  // The link works once.
+  await change("another-password");
+  await expect(page.getByText("This link is too old")).toBeVisible();
 });
 
 test("nobody reaches a page that isn't theirs", async ({ page }) => {
@@ -183,4 +266,65 @@ test("admins can't sign in on the public pages, nor customers in the office", as
   await fill(page, { Email: email, Password: password });
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("The email or password is wrong.")).toBeVisible();
+});
+
+test("the top bar leads to signing in, registering and your own page", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const bar = page.getByRole("navigation", { name: "Main" });
+  await bar.getByRole("link", { name: "Sign in" }).click();
+  await page.waitForURL("**/sign-in");
+  await bar.getByRole("link", { name: "Register" }).click();
+  await page.waitForURL("**/join");
+  await join(page, "buy", `bar-${id}@example.com`);
+  await page.goto("/");
+  await expect(bar.getByRole("link", { name: "Register" })).toHaveCount(0);
+  await bar.getByRole("link", { name: "My account" }).click();
+  await page.waitForURL("**/account");
+});
+
+test("a file that isn't a photo never opens on the site", async ({
+  request,
+}) => {
+  const email = `files-${id}@example.com`;
+  const api = "http://browser-test-backend:9000";
+  const signIn = async (actor: string, as: string, path = "") => {
+    const answer = await request.post(`${api}/auth/${actor}/emailpass${path}`, {
+      data: { email: as, password },
+    });
+    return `Bearer ${(await answer.json()).token}`;
+  };
+  const created = await request.post(`${api}/vendor/sellers`, {
+    headers: { authorization: await signIn("member", email, "/register") },
+    data: {
+      name: `Files ${id}`,
+      email,
+      member_email: email,
+      currency_code: "usd",
+    },
+  });
+  const shop = (await created.json()).seller.id;
+  await request.post(`${api}/admin/sellers/${shop}/approve`, {
+    headers: { authorization: await signIn("user", admin) },
+    data: {},
+  });
+  const upload = async (name: string, mimeType: string) => {
+    const answer = await request.post(`${api}/vendor/uploads`, {
+      headers: {
+        authorization: await signIn("member", email),
+        "x-seller-id": shop,
+      },
+      multipart: { files: { name, mimeType, buffer: Buffer.from("<b>hi") } },
+    });
+    // The backend refuses some files itself.
+    if (!answer.ok()) return answer;
+    return request.get((await answer.json()).files[0].url);
+  };
+  expect((await upload("page.html", "image/jpeg")).status()).toBe(400);
+  expect((await upload("drawing.svg", "image/svg+xml")).ok()).toBe(false);
+  expect((await upload("papers.pdf", "application/pdf")).ok()).toBe(false);
+  const photo = await upload("photo.jpg", "image/jpeg");
+  expect(photo.status()).toBe(200);
+  expect(photo.headers()["content-security-policy"]).toContain("sandbox");
 });

@@ -7,7 +7,7 @@ set "ARGS="
 for /f "tokens=1,*" %%a in ("%*") do set "ARGS=%%b"
 
 if "%CMD%"=="" goto help
-for %%c in (up start stop down restart status logs open test check format build prod add admin shell help) do if /i "%CMD%"=="%%c" goto docker_check
+for %%c in (up start stop down restart status logs open test check format build prod add admin sample shell help) do if /i "%CMD%"=="%%c" goto docker_check
 echo Unknown command: %CMD%
 echo.
 call :show_help
@@ -24,14 +24,14 @@ if errorlevel 1 (
 goto %CMD%
 
 :up
-echo Site: http://localhost:3000   Backend: http://localhost:9000   Press Ctrl+C to stop.
+echo Site: http://localhost:3000   Backend: http://localhost:9000   Emails: http://localhost:8025   Press Ctrl+C to stop.
 docker compose up --build
 exit /b %errorlevel%
 
 :start
 docker compose up --build --detach --wait
 if errorlevel 1 exit /b 1
-echo Running in the background. Site: http://localhost:3000   Backend: http://localhost:9000
+echo Running in the background. Site: http://localhost:3000   Backend: http://localhost:9000   Emails: http://localhost:8025
 exit /b 0
 
 :stop
@@ -106,6 +106,10 @@ if "%~3"=="" (
 docker compose exec backend npx medusa user --email "%~2" --password "%~3"
 exit /b %errorlevel%
 
+:sample
+docker compose exec backend npx medusa exec ./src/scripts/add-sample-shop.ts
+exit /b %errorlevel%
+
 :shell
 docker compose exec web sh
 exit /b %errorlevel%
@@ -132,6 +136,7 @@ echo   format    Fix code style
 echo   add NAME  Add an npm package to the site, for example: dev add zod
 echo   shell     Open a terminal inside the web container
 echo   admin     Create an admin: dev admin EMAIL PASSWORD. They sign in at /office
+echo   sample    Add a sample vendor with an open shop, products and photos
 echo.
 echo   build     Build the production image
 echo   prod      Run the production version on http://localhost:3001

@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { approveShop } from "@/app/actions";
+import { type ReactNode, useState, useTransition } from "react";
+import { approveShop, declineShop, type Result } from "@/app/actions";
+import { Button } from "@/components/button";
+import { Chip } from "@/components/chip";
 import { SignOut } from "@/components/sign-out";
 import { Stall } from "@/components/stall";
+import { TextArea } from "@/components/text-field";
 import type { VendorShop } from "@/lib/session";
 
 const STALL_TYPE = "application/x-market-stall";
@@ -14,7 +17,7 @@ const checks = [
   "They can be reached by phone and email",
 ];
 
-/** Shops that wait for an admin, the oldest first. Declining joins this in the same step, once its screen is approved. */
+/** Shops that wait for an admin, the oldest first. */
 export function Applications({ shops }: { shops: VendorShop[] }) {
   const [last, setLast] = useState("");
   const [shop] = shops;
@@ -35,16 +38,10 @@ export function Applications({ shops }: { shops: VendorShop[] }) {
         <p role="status" className="mt-3 text-[19px]">
           {last ||
             (shop
-              ? "Tick what you have checked, then approve. You can also drag the stall onto the button."
+              ? "Tick what you have checked, then approve or decline. You can also drag the stall onto a button."
               : "New applications show up here.")}
         </p>
-        {shop && (
-          <Application
-            key={shop.id}
-            shop={shop}
-            onApproved={() => setLast(`${shop.name} is open.`)}
-          />
-        )}
+        {shop && <Application key={shop.id} shop={shop} onDone={setLast} />}
       </div>
     </main>
   );
@@ -52,21 +49,23 @@ export function Applications({ shops }: { shops: VendorShop[] }) {
 
 function Application({
   shop,
-  onApproved,
+  onDone,
 }: {
   shop: VendorShop;
-  onApproved: () => void;
+  onDone: (note: string) => void;
 }) {
   const [error, setError] = useState("");
-  const [over, setOver] = useState(false);
+  const [declining, setDeclining] = useState(false);
   const [busy, start] = useTransition();
 
-  const approve = () =>
+  const send = (action: () => Promise<Result>, note: string) =>
     start(async () => {
-      const result = await approveShop(shop.id);
+      const result = await action();
       if (result?.error) setError(result.error);
-      else onApproved();
+      else onDone(note);
     });
+  const approve = () =>
+    send(() => approveShop(shop.id), `${shop.name} is open.`);
 
   return (
     <article
@@ -76,7 +75,7 @@ function Application({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is an extra, the button does the same */}
       <div
         draggable
-        title="Drag onto Approve"
+        title="Drag onto Approve or Decline"
         onDragStart={(event) => event.dataTransfer.setData(STALL_TYPE, shop.id)}
         className="mx-auto w-full max-w-82 cursor-grab active:cursor-grabbing"
       >
@@ -96,29 +95,138 @@ function Application({
             </label>
           ))}
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={approve}
-          onDragOver={(event) => {
-            if (!event.dataTransfer.types.includes(STALL_TYPE)) return;
-            event.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setOver(false);
-            approve();
-          }}
-          className={`min-h-21 w-full max-w-100 rounded-card bg-[#1f5a32] text-[21px] font-bold text-white transition-transform duration-300 ease-settle disabled:opacity-60 ${over ? "scale-105" : ""}`}
-        >
-          {busy ? "One moment" : "Approve"}
-        </button>
+        {declining ? (
+          <Decline
+            busy={busy}
+            onBack={() => {
+              setDeclining(false);
+              setError("");
+            }}
+            onSend={(reason) =>
+              send(
+                () => declineShop(shop.id, reason),
+                `${shop.name} was declined. They have your reason by email.`,
+              )
+            }
+          />
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            <DropButton
+              disabled={busy}
+              onPress={approve}
+              className="bg-[#1f5a32] text-white"
+            >
+              {busy ? "One moment" : "Approve"}
+            </DropButton>
+            <DropButton
+              disabled={busy}
+              onPress={() => setDeclining(true)}
+              className="bg-raised"
+            >
+              Decline
+            </DropButton>
+          </div>
+        )}
         <p role="alert" className="mt-2 min-h-6.25 font-semibold text-alert">
           {error}
         </p>
       </div>
     </article>
+  );
+}
+
+type DropButtonProps = {
+  children: ReactNode;
+  disabled: boolean;
+  onPress: () => void;
+  className: string;
+};
+
+/** A large button that the stall can also be dropped on. */
+function DropButton({
+  children,
+  disabled,
+  onPress,
+  className,
+}: DropButtonProps) {
+  const [over, setOver] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onPress}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes(STALL_TYPE)) return;
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setOver(false);
+        onPress();
+      }}
+      className={`min-h-21 flex-[1_1_200px] rounded-card text-[21px] font-bold transition-transform duration-300 ease-settle disabled:opacity-60 ${over ? "scale-105" : ""} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const reasons = [
+  "The photos are unclear",
+  "We can't tell if the goods are yours",
+  "These goods are not allowed here",
+  "We could not reach you",
+];
+
+type DeclineProps = {
+  busy: boolean;
+  onBack: () => void;
+  onSend: (reason: string) => void;
+};
+
+/** The admin picks what is wrong, or writes it. The vendor reads this text. */
+function Decline({ busy, onBack, onSend }: DeclineProps) {
+  const [text, setText] = useState("");
+  const toggle = (reason: string) => {
+    const sentence = `${reason}.`;
+    setText((old) =>
+      (old.includes(sentence)
+        ? old.replace(sentence, "").replace(/ {2,}/g, " ")
+        : `${old} ${sentence}`
+      ).trim(),
+    );
+  };
+  return (
+    <div className="rounded-card bg-raised p-5 [--color-field:light-dark(#e9ecee,#12282d)] [--color-fill:var(--color-field)]">
+      <strong className="text-lead">What should they fix?</strong>
+      <div className="my-3 flex flex-wrap gap-1.5">
+        {reasons.map((reason) => (
+          <Chip
+            key={reason}
+            pressed={text.includes(`${reason}.`)}
+            onPress={() => toggle(reason)}
+          >
+            {reason}
+          </Chip>
+        ))}
+      </div>
+      <TextArea
+        label="The shop will read this"
+        rows={3}
+        maxLength={500}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button disabled={busy} onClick={() => onSend(text)}>
+          Decline and send this
+        </Button>
+        <Button look="quiet" className="min-h-12" onClick={onBack}>
+          Go back
+        </Button>
+      </div>
+    </div>
   );
 }
