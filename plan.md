@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Step 1 (Docker setup) is done. Step 3 (design system) is built in the light theme; its dark theme is still to be designed. Step 2 (backend proof) is next.**
+Last updated: 2026-12-24. Status: **design approved. Steps 1 (Docker) and 2 (backend proof) are done. Step 3 (design system) is built in the light theme. The sign-in window, the two sign-in pages and the dark theme are designed and wait for Mohammed's approval.**
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -25,6 +25,17 @@ A marketplace where many vendors sell through one site. Set by Mohammed on 2026-
 | **Customer** | See all stores, categories and items. Buy from several stores in one bag. Has a dashboard for orders, parcels, returns, address, saved payment and followed stores | Can pay a store only with a method that store has turned on |
 | **Vendor** | Create an account, then run one store in full: name, look, products, stock, prices, orders, payment methods, opening and closing the store | **Exactly one store per vendor.** The account has no access until an admin approves it |
 | **Admin** | Full dashboard over the market, vendors and customers: approve or decline, pause a vendor, block a customer, set commission, manage categories, settle problems, choose which payment methods exist | Every admin action is written to a log |
+
+### Browsing and signing in
+
+Set by Mohammed on 2026-12-24.
+
+- **The market is the first page, open to everyone.** Visitors can see all shops, categories and items without an account.
+- **Buying needs an account.** Visitors can fill a bag. The sign-in window opens when they check out, or when they press Account. The bag is kept.
+- **The window opens on the same page,** over a blurred background. No other page loads. It can also create a customer account.
+- **There is also a separate sign-in page** where the person picks buyer or vendor, the same way as on the registration page.
+- **Admins have their own sign-in page** at a separate address. The public pages don't link to it, and an admin account can't sign in through the public forms.
+- The backend checks the role on every request. Hiding a page or an address is never the only protection.
 
 ### Vendor account states
 
@@ -99,7 +110,27 @@ Versions are the current npm releases on 2026-12-24 and will be pinned exactly.
 
 The front-end is built first on local typed product data behind one `catalog` module. When the backend arrives, only that module changes. The customer site, vendor dashboard and admin dashboard are one Next.js app with three separate areas, and each area checks the role on the server.
 
-**What Mercur does not give us, as far as its README shows:** PayPal split payments, cash on delivery commission, one store per vendor, and an approval step as described above. We build and test these ourselves. Its README lists vendor identity checks and automated split payouts under the paid Enterprise edition, so step 2 checks exactly what the free edition covers.
+**Backend proof, step 2.** Checked against a running Mercur in Docker, and kept as a test that `dev test` runs:
+
+- A new shop waits for the admin and isn't public until it is approved.
+- One customer order across two shops is split into one order per shop, and a vendor can't open the other shop's order.
+- Commission is taken per shop. Example: $249 of goods plus $6 delivery at 10% pays the vendor $230.10.
+- A $51 partial refund on that order takes $46.02 back from that vendor. The market gives back its $4.98 of commission, and the other shop isn't touched.
+
+These used Mercur's built-in test payment and test payout. No real Stripe or PayPal money has moved yet.
+
+| Need | Free Mercur | What we do |
+|---|---|---|
+| Vendor sign-up, approve, pause, close | Yes | Use it |
+| Locking a shop out while it waits | No. A waiting shop could already create products | Added in `backend/src/api/middlewares.ts` |
+| One shop per vendor | No. A second shop was accepted | Added in `backend/src/workflows/hooks`. Step 5 adds the limit in the database, so two requests at the same moment can't get past it |
+| Commission by category or shop | Yes | Use it, on product prices only |
+| Vendors publish products without a check | Off by default | Switched on, because vendors have full control of their shop |
+| Working out payouts and refunds | Yes, but nothing starts them | We start them from our own job, step 10 |
+| Stripe payouts to vendors | A package is listed in its README, untested | Test in step 10 |
+| Payment methods chosen per shop | No | Build in step 8 |
+| PayPal for several vendors, cash on delivery commission | No | Build in step 10 |
+| Vendor identity checks, automated split payouts | Paid edition only | Stripe does its own identity checks. The rest is ours |
 
 **Decided against**
 
@@ -109,7 +140,7 @@ The front-end is built first on local typed product data behind one `catalog` mo
 - **Three.js WebGPU renderer for now.** 223.6 KB against 132.5 KB for WebGL, and our scenes don't need it.
 - **GSAP ScrollSmoother.** Lenis does this job.
 
-**Checked so far:** a throwaway app with these versions of Next.js, React, TypeScript, Tailwind, Zustand and the five libraries built successfully. In Chrome, all five animation libraries ran on one page off one shared clock. That test ran on Node 22 outside Docker, and step 1 has since run Next.js, the browser test and the production build in Docker in the cloud. Mercur and Medusa have not been tested.
+**Checked so far:** a throwaway app with these versions of Next.js, React, TypeScript, Tailwind, Zustand and the five libraries built successfully. In Chrome, all five animation libraries ran on one page off one shared clock. That test ran on Node 22 outside Docker, and step 1 has since run Next.js, the browser test and the production build in Docker in the cloud. Mercur and Medusa were tested in step 2.
 
 **Licences:** Anime.js, Motion, Lenis and Three.js are MIT. GSAP uses its own free licence, which allows commercial websites. It restricts building no-code animation tools that compete with Webflow, which doesn't apply here.
 
@@ -120,8 +151,9 @@ The front-end is built first on local typed product data behind one `catalog` mo
 | `web` | `node:26.15.1-alpine` | Dev server on http://localhost:3000 |
 | `test` | Official Playwright image, matching version | Browser tests |
 | `web-prod` | Multi-stage build using Next.js standalone output | Small production image, run as a non-root user |
-| `backend` | Medusa with Mercur | Vendors, products, orders, commission, payouts. Added in step 2 |
-| `db`, `redis` | PostgreSQL 18, Redis | Data, queues. Added in step 2 |
+| `backend` | `node:26.15.1-alpine` with Medusa and Mercur | Vendors, products, orders, commission, payouts, on http://localhost:9000 |
+| `backend-test` | Same as `backend` | Runs the marketplace test on its own test database |
+| `db`, `redis` | `postgres:18-alpine`, `redis:8-alpine` | Data and queues. Data is kept in the `db-data` volume |
 | `mail` | A local test mailbox | Shows approval and order emails without sending real ones |
 
 - `node_modules` stays inside the container, so Windows and Linux files never mix.
@@ -141,12 +173,12 @@ The front-end is built first on local typed product data behind one `catalog` mo
 | `dev down` | Stops and deletes the containers, keeps the data volumes |
 | `dev restart` | `down`, then `start` |
 | `dev status`, `dev logs`, `dev open` | Container list, live logs, open the site |
-| `dev test`, `dev check`, `dev format` | Browser tests, code check, fix code style |
+| `dev test`, `dev check`, `dev format` | Backend and browser tests, code check, fix code style |
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
-New services (database, backend, mail) join `up`, `start` and `down` without new commands.
+The backend and database start with `up` and `start`, and `down` keeps their data. The mail service will join the same way.
 
 ## 4. Design system
 
@@ -210,7 +242,12 @@ Version 1 was for a single store and was dropped when Mohammed set the marketpla
 - **Typeface:** Schibsted Grotesk.
 - **Glass:** only the floating navigation bar.
 - **Samples:** shops, products, people, prices and rates are placeholders.
-- **Not shown yet:** dark theme, add a product form, messages, favourites, the declined and paused states, email designs and the 404 page. Designed after the direction is approved, and shown before they are coded.
+- **Waiting for approval,** top row of the canvas: the sign-in window, the sign-in page for buyers and vendors, the admin sign-in page, and the dark theme on home, product and bag.
+  - Sign-in window: the things in the bag stand on its top edge. Drag it down, press outside or press Escape to close.
+  - Sign-in page: the same two halves as registration. Point at or press a side to open it. Once someone types, the halves stop moving.
+  - Admin sign-in: the closed market at night. Pointing at a stall lights it.
+  - Dark theme: the market in the evening. Deep petrol #12282D, raised surfaces #1F3B41, text #EEF4F3. Shops keep their own colours.
+- **Not shown yet:** add a product form, messages, favourites, the declined and paused states, email designs and the 404 page. Shown before they are coded.
 
 ## 5. The five libraries
 
@@ -322,6 +359,7 @@ With many vendors the street shows a chosen set (followed, near, new), and "All 
 | Address | Hover and focus feedback only. **Kept calm on purpose** | Motion | Standard form |
 | Parcels after paying | Click a parcel to see its stages | Anime.js draws the line | Text summary |
 | Buy it again | Drag a past product onto the bag | Motion | Button |
+| Sign-in window | Drag down or click outside to close. Hover lifts the things from the bag | Motion | Escape, buttons |
 | Past orders and details | Click to open, edit or start a return | Motion | Same |
 | Shops you follow | Click a stall to enter, double-click to stop following from the edit view | Motion | Buttons |
 
@@ -329,7 +367,7 @@ With many vendors the street shows a chosen set (followed, near, new), and "All 
 
 | Section | Mouse interaction | Library | Without a mouse |
 |---|---|---|---|
-| Create account | Hover or click a side, buyer or seller, and it opens | Motion | Tab |
+| Create account and sign-in page | Hover or click a side, buyer or seller, and it opens | Motion | Tab |
 | Open a shop | The stall changes while the form is filled in. Drag sample goods onto the counter | Three.js, Anime.js | Form and buttons |
 | What you keep | Slide the price and see the commission | Anime.js | Arrow keys |
 | Orders | Drag an order from To pack to Packed to With the courier. Double-click for the address | Motion | Button on each order |
@@ -342,6 +380,7 @@ With many vendors the street shows a chosen set (followed, near, new), and "All 
 
 | Section | Mouse interaction | Library | Without a mouse |
 |---|---|---|---|
+| Admin sign-in | Hover a stall to light it. All light up on signing in | Motion | Tab |
 | Applications | Drag the stall onto Approve or Decline, or click | Motion | Buttons |
 | Vendors and customers | Search, sort, pause or block | GSAP Flip for sorting | Buttons |
 | Commission and categories | Slide each rate and see this month's result. Add a category, drag to reorder | Motion, Anime.js for numbers | Number fields |
@@ -386,8 +425,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 0 | This plan | `docs: add project plan` | Pushed |
 | 0b | **Design approval** of version 2, repeated until Mohammed approves | `docs: rework plan for multi-vendor marketplace` | Approved and pushed |
 | 1 | Docker, empty Next.js app, live reload proven on Windows | `chore: set up docker, next.js and dev.bat` | Done |
-| 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | |
-| 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Light theme built and tested. Dark theme still to be designed and shown |
+| 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | Done |
+| 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Light theme built, tested and pushed. Dark theme designed, waiting for approval |
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | |
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | |
 | 6 | Home and the market street | `feat: add home and market street` | |
@@ -430,6 +469,10 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | `dev.bat` holds the everyday commands, requested by Mohammed |
 | 2026-12-24 | Design system (step 3) started before the backend proof (step 2), because it doesn't depend on the backend |
 | 2026-12-24 | Differences on the `html` tag are not reported, because browser extensions add attributes to it |
+| 2026-12-24 | Set by Mohammed: anyone can browse. Buying needs signing in, in a window over the same page with a blurred background. A separate sign-in page has the buyer or vendor choice |
+| 2026-12-24 | Set by Mohammed: admins have their own sign-in page |
+| 2026-12-24 | Mercur passed the backend proof (section 3), so we build on it. One shop per vendor and the lock on waiting shops are our own additions |
+| 2026-12-24 | Proposed: visitors can fill a bag, and the sign-in window opens at checkout |
 
 ## 12. Sources
 

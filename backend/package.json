@@ -1,0 +1,25 @@
+{
+  "name": "backend",
+  "private": true,
+  "scripts": {
+    "dev": "medusa db:migrate --execute-safe-links && medusa develop",
+    "check": "tsc --noEmit",
+    "test": "sh tests/run.sh"
+  },
+  "dependencies": {
+    "@medusajs/admin-sdk": "2.23.2",
+    "@medusajs/cli": "2.23.2",
+    "@medusajs/framework": "2.23.2",
+    "@medusajs/medusa": "2.23.2",
+    "@mercurjs/cli": "2.5.1",
+    "@mercurjs/core": "2.5.1",
+    "@mercurjs/types": "2.5.1",
+    "http-proxy-middleware": "3.0.11"
+  },
+  "devDependencies": {
+    "@swc/core": "1.7.28",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3",
+    "@types/node": "26.6.12"
+  }
+}

@@ -1,6 +1,28 @@
 # Use dev.bat for the everyday commands.
 name: e-commerce
 
+# These keys only protect sample data on your own computer. Real ones never go in this file.
+x-backend: &backend
+  build:
+    context: ./backend
+    dockerfile: ../docker/backend.Dockerfile
+    target: dev
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgres://market:dev-only@db:5432/market?sslmode=disable
+  REDIS_URL: redis://redis:6379/0
+  JWT_SECRET: dev-only
+  COOKIE_SECRET: dev-only
+  STORE_CORS: http://localhost:3000
+  ADMIN_CORS: http://localhost:3000
+  VENDOR_CORS: http://localhost:3000
+  AUTH_CORS: http://localhost:3000
+
 services:
   web:
     build:
@@ -22,6 +44,53 @@ services:
       start_period: 90s
       start_interval: 2s
 
+  backend:
+    <<: *backend
+    ports:
+      - "9000:9000"
+    environment:
+      <<: *backend-env
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./backend/src:/app/src
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/health"]
+      interval: 60s
+      timeout: 10s
+      start_period: 180s
+      start_interval: 2s
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: dev-only
+      POSTGRES_DB: market
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market"]
+      interval: 60s
+      start_period: 60s
+      start_interval: 1s
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 60s
+      start_period: 30s
+      start_interval: 1s
+
+  backend-test:
+    <<: *backend
+    profiles: [test]
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgres://market:dev-only@db:5432/market_test?sslmode=disable
+      REDIS_URL: redis://redis:6379/1
+    command: ["npm", "test"]
+
   test:
     profiles: [test]
     build:
@@ -42,3 +111,6 @@ services:
       target: prod
     ports:
       - "3001:3000"
+
+volumes:
+  db-data:

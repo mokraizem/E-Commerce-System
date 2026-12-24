@@ -1,0 +1,23 @@
+FROM node:26.15.1-alpine AS base
+WORKDIR /app
+ENV MEDUSA_DISABLE_TELEMETRY=true MERCUR_DISABLE_TELEMETRY=true DO_NOT_TRACK=1
+RUN chown node:node /app
+USER node
+
+FROM base AS deps
+COPY --chown=node:node package.json package-lock.json ./
+# When a download drops, npm skips optional packages (compilers for this platform) and still reports success.
+# So look for that in its log and try again. The cache keeps what was already downloaded.
+RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+    for try in 1 2 3; do \
+      rm -rf /tmp/npm-logs; \
+      npm ci --prefer-offline --logs-dir=/tmp/npm-logs \
+        && ! grep "failed optional dependency" /tmp/npm-logs/* \
+        && exit 0; \
+    done; \
+    echo "npm could not download every package. Check the connection and try again."; exit 1
+
+FROM deps AS dev
+COPY --chown=node:node . .
+EXPOSE 9000
+CMD ["npm", "run", "dev"]

@@ -24,14 +24,14 @@ if errorlevel 1 (
 goto %CMD%
 
 :up
-echo Site: http://localhost:3000   Press Ctrl+C to stop.
+echo Site: http://localhost:3000   Backend: http://localhost:9000   Press Ctrl+C to stop.
 docker compose up --build
 exit /b %errorlevel%
 
 :start
 docker compose up --build --detach --wait
 if errorlevel 1 exit /b 1
-echo Running in the background: http://localhost:3000
+echo Running in the background. Site: http://localhost:3000   Backend: http://localhost:9000
 exit /b 0
 
 :stop
@@ -60,11 +60,15 @@ start "" http://localhost:3000
 exit /b 0
 
 :test
+docker compose run --rm --build backend-test
+if errorlevel 1 exit /b 1
 docker compose run --rm --build test npm test -- %ARGS%
 exit /b %errorlevel%
 
 :check
 docker compose run --rm --build --no-deps web npm run check
+if errorlevel 1 exit /b 1
+docker compose run --rm --build --no-deps backend npm run check
 exit /b %errorlevel%
 
 :format
@@ -110,10 +114,10 @@ echo   status    List the containers and their state
 echo   logs      Follow the logs. Ctrl+C leaves, the app keeps running
 echo   open      Open the site in your browser
 echo.
-echo   test      Run the browser tests
+echo   test      Run the backend tests, then the browser tests
 echo   check     Check code style and types
 echo   format    Fix code style
-echo   add NAME  Add an npm package, for example: dev add zod
+echo   add NAME  Add an npm package to the site, for example: dev add zod
 echo   shell     Open a terminal inside the web container
 echo.
 echo   build     Build the production image

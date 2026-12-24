@@ -6,3 +6,6 @@ test-results/
 .env
 .env.*
 !.env.example
+.medusa/
+.mercur/
+backend/static/
