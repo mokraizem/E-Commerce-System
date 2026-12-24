@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Step 1 (Docker setup) is done. Step 2 (backend proof) is next.**
+Last updated: 2026-12-24. Status: **design approved. Step 1 (Docker setup) is done. Step 3 (design system) is built in the light theme; its dark theme is still to be designed. Step 2 (backend proof) is next.**
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -178,7 +178,7 @@ Apple doesn't publish a web spacing scale or card radius. These values are **our
 | Page margin | 20 px phone, 32 px tablet, 48 px desktop. Content max width 1280 px |
 | Grid gap | 16 px phone, 24 px desktop |
 | Section spacing | Varies with meaning: 48 to 96 px on phone, 64 to 160 px on desktop. Related sections sit closer together |
-| Product card | Radius 28 px, padding 12 px, so the image inside has radius **16 px**. Cards are for products only. Text sections are not boxed, and a card never sits inside another card |
+| Product card | The coloured field behind the product has radius 28 px, with the name, price and button under it. Where a picture sits inside a 28 px box with 12 px padding, its radius is **16 px**. Cards are for products only. Text sections are not boxed, and a card never sits inside another card |
 | Sheet or drawer | Radius 36 px, padding 16 px, so items inside have radius **20 px** |
 | Buttons, chips, search | Capsule, 44 px high |
 | Card border | None. Soft fill against the page. In high-contrast mode, a 1 px solid border |
@@ -187,11 +187,11 @@ Apple doesn't publish a web spacing scale or card radius. These values are **our
 | Body text | 17 px, line height 1.47. Smallest text 12 px |
 | Colour | Light and dark themes. Colours are taken from the real products and brand in the approved design, each with a named purpose. No decorative gradients |
 
-- **Font:** chosen in the design for approval (step 0b) to suit the brand and its languages. Until then, each device's own system font. Inter is ruled out as a default. Apple's font files and SF Symbols are not bundled, because their licences are meant for Apple platforms. Icons come from Lucide.
+- **Font:** **Schibsted Grotesk**, from the approved design. The Latin file is in `web/src/fonts`, so nothing loads from Google. More scripts are added when the languages are decided. Inter is ruled out as a default. Apple's font files and SF Symbols are not bundled, because their licences are meant for Apple platforms. Icons come from Lucide.
 - **Glass refraction:** true lens-like bending isn't reliable across browsers. Blur plus the edge treatment is the baseline, and bending is an optional extra where supported.
 - We follow the system without copying Apple's site, logo or product images.
 
-### Design for approval, version 2
+### Approved design, version 2
 
 Canvas: https://claude.ai/artifact/XcU31yzPjrh2EryyP7aPrX
 
@@ -387,7 +387,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 0b | **Design approval** of version 2, repeated until Mohammed approves | `docs: rework plan for multi-vendor marketplace` | Approved and pushed |
 | 1 | Docker, empty Next.js app, live reload proven on Windows | `chore: set up docker, next.js and dev.bat` | Done |
 | 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | |
-| 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | |
+| 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | Light theme built and tested. Dark theme still to be designed and shown |
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | |
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | |
 | 6 | Home and the market street | `feat: add home and market street` | |
@@ -428,6 +428,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | Proposed: Mercur on Medusa in place of plain Medusa, one payment per method, commission rate per category |
 | 2026-12-24 | Design version 2 made for the three roles, **approved by Mohammed** |
 | 2026-12-24 | `dev.bat` holds the everyday commands, requested by Mohammed |
+| 2026-12-24 | Design system (step 3) started before the backend proof (step 2), because it doesn't depend on the backend |
+| 2026-12-24 | Differences on the `html` tag are not reported, because browser extensions add attributes to it |
 
 ## 12. Sources
 

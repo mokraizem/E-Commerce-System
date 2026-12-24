@@ -1,0 +1,71 @@
+/* Design tokens from plan.md section 4. Spacing uses Tailwind's 4 px steps. */
+@theme {
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+
+  --color-paper: #ffffff;
+  --color-ink: #15181a;
+  --color-muted: #5d656a;
+  --color-fill: #e9ecee;
+  --color-field-border: #8a9297;
+  --color-sky: #bfe2f0;
+  --color-pavement: #dcd8d0;
+  --color-focus: #2f6bff;
+
+  /* An inner corner is the outer corner minus the padding between them. */
+  --radius-card: 28px;
+  --radius-card-inner: 16px; /* 12 px padding */
+  --radius-sheet: 36px;
+  --radius-sheet-inner: 20px; /* 16 px padding */
+
+  --text-display: clamp(44px, 6.6vw, 88px);
+  --text-display--line-height: 0.96;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 800;
+  --text-title: clamp(32px, 4.2vw, 52px);
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 700;
+  --text-lead: 21px;
+  --text-lead--line-height: 1.35;
+  --text-body: 17px;
+  --text-body--line-height: 1.47;
+  --text-small: 15px;
+  --text-small--line-height: 1.4;
+
+  --ease-settle: cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* Page margin: 20 px phone, 32 px tablet, 48 px desktop, around 1280 px of content. */
+@utility page-width {
+  width: 100%;
+  max-width: calc(1280px + 2 * var(--page-margin));
+  margin-inline: auto;
+  padding-inline: var(--page-margin);
+  --page-margin: 20px;
+  @media (width >= 768px) {
+    --page-margin: 32px;
+  }
+  @media (width >= 1024px) {
+    --page-margin: 48px;
+  }
+}
+
+/* Only for controls that float over the page, never for content. */
+@utility glass {
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    0 10px 30px rgb(0 0 0 / 0.1);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-paper);
+    backdrop-filter: none;
+  }
+  @media (prefers-contrast: more) {
+    background: var(--color-paper);
+    backdrop-filter: none;
+    outline: 1px solid var(--color-ink);
+  }
+}
