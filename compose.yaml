@@ -1,0 +1,44 @@
+# Use dev.bat for the everyday commands.
+name: e-commerce
+
+services:
+  web:
+    build:
+      context: ./web
+      dockerfile: ../docker/web.Dockerfile
+      target: dev
+    ports:
+      - "3000:3000"
+    environment:
+      # Edits on a Windows drive send no change events into a container, so Next.js looks for them itself.
+      WATCH_POLL_MS: 500
+    volumes:
+      # Only the source is shared. node_modules and .next stay inside the container.
+      - ./web/src:/app/src
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000"]
+      interval: 60s
+      timeout: 30s
+      start_period: 90s
+      start_interval: 2s
+
+  test:
+    profiles: [test]
+    build:
+      context: ./web
+      dockerfile: ../docker/web.Dockerfile
+      target: test
+    # Shares the web container's network, so the tests open http://localhost:3000 like you do.
+    network_mode: service:web
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web-prod:
+    profiles: [prod]
+    build:
+      context: ./web
+      dockerfile: ../docker/web.Dockerfile
+      target: prod
+    ports:
+      - "3001:3000"

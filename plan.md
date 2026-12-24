@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **marketplace design (version 2) waiting for Mohammed's approval. No code, including the Docker setup, starts before that.**
+Last updated: 2026-12-24. Status: **design approved. Step 1 (Docker setup) is done. Step 2 (backend proof) is next.**
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -109,7 +109,7 @@ The front-end is built first on local typed product data behind one `catalog` mo
 - **Three.js WebGPU renderer for now.** 223.6 KB against 132.5 KB for WebGL, and our scenes don't need it.
 - **GSAP ScrollSmoother.** Lenis does this job.
 
-**Checked so far:** a throwaway app with these versions of Next.js, React, TypeScript, Tailwind, Zustand and the five libraries built successfully. In Chrome, all five animation libraries ran on one page off one shared clock. That test ran on Node 22 outside Docker, so the Docker setup is still to be proven in step 1. Mercur and Medusa have not been tested.
+**Checked so far:** a throwaway app with these versions of Next.js, React, TypeScript, Tailwind, Zustand and the five libraries built successfully. In Chrome, all five animation libraries ran on one page off one shared clock. That test ran on Node 22 outside Docker, and step 1 has since run Next.js, the browser test and the production build in Docker in the cloud. Mercur and Medusa have not been tested.
 
 **Licences:** Anime.js, Motion, Lenis and Three.js are MIT. GSAP uses its own free licence, which allows commercial websites. It restricts building no-code animation tools that compete with Webflow, which doesn't apply here.
 
@@ -117,7 +117,7 @@ The front-end is built first on local typed product data behind one `catalog` mo
 
 | Service | Image | Purpose |
 |---|---|---|
-| `web` | `node:26-alpine` (current LTS) | Dev server on http://localhost:3000 |
+| `web` | `node:26.15.1-alpine` | Dev server on http://localhost:3000 |
 | `test` | Official Playwright image, matching version | Browser tests |
 | `web-prod` | Multi-stage build using Next.js standalone output | Small production image, run as a non-root user |
 | `backend` | Medusa with Mercur | Vendors, products, orders, commission, payouts. Added in step 2 |
@@ -125,9 +125,28 @@ The front-end is built first on local typed product data behind one `catalog` mo
 | `mail` | A local test mailbox | Shows approval and order emails without sending real ones |
 
 - `node_modules` stays inside the container, so Windows and Linux files never mix.
-- Live reload uses Docker Compose Watch, because file changes on a Windows drive often don't reach a Linux container through a normal mount. To be confirmed on this PC in step 1.
+- On a dropped download, npm skips optional packages (such as the TypeScript compiler) and still reports success. The install step in `docker/web.Dockerfile` checks for this and tries up to three times, keeping what it already downloaded.
+- Live reload: only `web/src` is shared with the container, and Next.js checks it for changes every half second. Edits on a Windows drive send no change events into a container. Compose Watch was dropped, because it needs its own open terminal and `dev start` must give the terminal back.
+- The tests share the web container's network and open `http://localhost:3000`, because Chrome switched `http://web:3000` to https and failed.
 - `.gitattributes` forces Linux line endings, since Windows ones break shell scripts in containers.
-- Secrets go in `.env`, which is never committed. `.env.example` is.
+- Secrets go in `.env`, which is never committed. `.env.example` is added with the first secret.
+
+**Everyday commands** (`dev.bat`, requested by Mohammed). In PowerShell, write `.\dev` instead of `dev`.
+
+| Command | What it does |
+|---|---|
+| `dev up` | Runs everything and stays attached to the terminal |
+| `dev start` | Runs everything in the background and gives the terminal back |
+| `dev stop` | Pauses the containers without deleting them |
+| `dev down` | Stops and deletes the containers, keeps the data volumes |
+| `dev restart` | `down`, then `start` |
+| `dev status`, `dev logs`, `dev open` | Container list, live logs, open the site |
+| `dev test`, `dev check`, `dev format` | Browser tests, code check, fix code style |
+| `dev add NAME` | Adds an npm package |
+| `dev shell` | Terminal inside the web container |
+| `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
+
+New services (database, backend, mail) join `up`, `start` and `down` without new commands.
 
 ## 4. Design system
 
@@ -336,6 +355,7 @@ Working screens (dashboards, checkout) use quick, small movement only. No scroll
 ```
 E-Commerce/
   plan.md
+  dev.bat               everyday commands
   compose.yaml
   docker/               Dockerfiles
   web/
@@ -364,8 +384,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | Step | What gets built | Suggested commit message | Status |
 |---|---|---|---|
 | 0 | This plan | `docs: add project plan` | Pushed |
-| 0b | **Design approval** of version 2, repeated until Mohammed approves | `docs: rework plan for multi-vendor marketplace` | **Waiting for Mohammed** |
-| 1 | Docker, empty Next.js app, live reload proven on Windows | `chore: set up docker and next.js` | |
+| 0b | **Design approval** of version 2, repeated until Mohammed approves | `docs: rework plan for multi-vendor marketplace` | Approved and pushed |
+| 1 | Docker, empty Next.js app, live reload proven on Windows | `chore: set up docker, next.js and dev.bat` | Done |
 | 2 | **Backend proof.** Mercur in Docker. Two test vendors, one order across both, commission taken, one partial refund. If it fails, we choose another way before building on it | `chore: prove marketplace backend` | |
 | 3 | The approved design as tokens, glass, buttons and cards, plus the dark theme | `feat: add design system` | |
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | |
@@ -406,7 +426,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | Scope set by Mohammed: a multi-vendor marketplace, not a single store |
 | 2026-12-24 | Set by Mohammed: three roles, vendors approved by the admin, one store per vendor, vendors choose their payment methods, customers can only use those, commission on each sale, vendors can sell anything |
 | 2026-12-24 | Proposed: Mercur on Medusa in place of plain Medusa, one payment per method, commission rate per category |
-| 2026-12-24 | Design version 2 made for the three roles |
+| 2026-12-24 | Design version 2 made for the three roles, **approved by Mohammed** |
+| 2026-12-24 | `dev.bat` holds the everyday commands, requested by Mohammed |
 
 ## 12. Sources
 

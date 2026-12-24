@@ -1,0 +1,121 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+set "CMD=%~1"
+set "ARGS="
+for /f "tokens=1,*" %%a in ("%*") do set "ARGS=%%b"
+
+if "%CMD%"=="" goto help
+for %%c in (up start stop down restart status logs open test check format build prod add shell help) do if /i "%CMD%"=="%%c" goto docker_check
+echo Unknown command: %CMD%
+echo.
+call :show_help
+exit /b 1
+
+:docker_check
+if /i "%CMD%"=="help" goto help
+if /i "%CMD%"=="open" goto open
+docker info >nul 2>&1
+if errorlevel 1 (
+  echo Docker is not running. Open Docker Desktop, wait until it is ready, then try again.
+  exit /b 1
+)
+goto %CMD%
+
+:up
+echo Site: http://localhost:3000   Press Ctrl+C to stop.
+docker compose up --build
+exit /b %errorlevel%
+
+:start
+docker compose up --build --detach --wait
+if errorlevel 1 exit /b 1
+echo Running in the background: http://localhost:3000
+exit /b 0
+
+:stop
+docker compose --profile "*" stop
+exit /b %errorlevel%
+
+:down
+docker compose --profile "*" down --remove-orphans
+exit /b %errorlevel%
+
+:restart
+docker compose --profile "*" down --remove-orphans
+if errorlevel 1 exit /b 1
+goto start
+
+:status
+docker compose --profile "*" ps --all
+exit /b %errorlevel%
+
+:logs
+docker compose logs --follow --tail 100 %ARGS%
+exit /b %errorlevel%
+
+:open
+start "" http://localhost:3000
+exit /b 0
+
+:test
+docker compose run --rm --build test npm test -- %ARGS%
+exit /b %errorlevel%
+
+:check
+docker compose run --rm --build --no-deps web npm run check
+exit /b %errorlevel%
+
+:format
+docker compose run --rm --no-deps --volume "%CD%\web:/work" --workdir /work web /app/node_modules/.bin/biome check --write .
+exit /b %errorlevel%
+
+:build
+docker compose --profile prod build web-prod
+exit /b %errorlevel%
+
+:prod
+echo Production version: http://localhost:3001   Press Ctrl+C to stop.
+docker compose --profile prod up --build web-prod
+exit /b %errorlevel%
+
+:add
+if "%ARGS%"=="" (
+  echo Say which package to add, for example: dev add zod
+  exit /b 1
+)
+docker compose run --rm --no-deps --volume "%CD%\web:/work" --workdir /work web npm install --package-lock-only --save-exact %ARGS%
+if errorlevel 1 exit /b 1
+echo Added. Run "dev restart" to use it.
+exit /b 0
+
+:shell
+docker compose exec web sh
+exit /b %errorlevel%
+
+:help
+call :show_help
+exit /b 0
+
+:show_help
+echo Usage: dev COMMAND      (in PowerShell: .\dev COMMAND)
+echo.
+echo   up        Run everything and stay attached. Ctrl+C stops it
+echo   start     Run everything in the background and give the terminal back
+echo   stop      Pause the containers without deleting them
+echo   down      Stop and delete the containers. Data in volumes is kept
+echo   restart   down, then start
+echo   status    List the containers and their state
+echo   logs      Follow the logs. Ctrl+C leaves, the app keeps running
+echo   open      Open the site in your browser
+echo.
+echo   test      Run the browser tests
+echo   check     Check code style and types
+echo   format    Fix code style
+echo   add NAME  Add an npm package, for example: dev add zod
+echo   shell     Open a terminal inside the web container
+echo.
+echo   build     Build the production image
+echo   prod      Run the production version on http://localhost:3001
+exit /b 0
