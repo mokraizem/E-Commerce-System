@@ -9,6 +9,9 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils";
+import { logAdminAction } from "../lib/action-log";
+import { findHold } from "../lib/holds";
+import { filterByShop } from "../lib/shop-filter";
 
 /** A shop can only be worked on once the admin has approved it. Its own application stays open. */
 async function requireApprovedShop(
@@ -38,12 +41,44 @@ async function requireApprovedShop(
   next();
 }
 
+/** A blocked customer is shut out of everything that belongs to an account. Looking around stays possible. */
+async function refuseBlockedCustomer(
+  req: MedusaRequest & { auth_context?: { actor_id?: string } },
+  _res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  const id = req.auth_context?.actor_id;
+  const hold = id ? await findHold(req.scope, id) : undefined;
+  next(
+    hold &&
+      new MedusaError(
+        MedusaError.Types.FORBIDDEN,
+        `This account is blocked. ${hold.reason}`,
+      ),
+  );
+}
+
 export default defineMiddlewares({
   routes: [
+    { matcher: "/admin/*", middlewares: [logAdminAction] },
+    {
+      matcher: "/admin/products",
+      methods: ["GET"],
+      middlewares: [filterByShop],
+    },
+    {
+      matcher: "/store/*",
+      middlewares: [
+        authenticate("customer", ["session", "bearer"], {
+          allowUnauthenticated: true,
+        }),
+        refuseBlockedCustomer,
+      ],
+    },
     { matcher: "/vendor/*", middlewares: [requireApprovedShop] },
     {
       matcher: "/storefront/questions",
-      middlewares: [authenticate("customer", "bearer")],
+      middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
     },
   ],
 });

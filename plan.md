@@ -201,7 +201,9 @@ Vercel builds `web/` and `backend/` from `vercel.json` and puts both online toge
 - `backend/live.mjs` starts the live backend. After each new version it first updates the database, which took about 40 seconds in a test with Vercel's limits. Its port opens at once and visitors wait until it's ready, because Vercel stops a server that takes no connections within 30 seconds.
 - After 5 minutes without visitors the backend goes to sleep. Waking it took about 10 seconds in the same test.
 - **Settings in Vercel:** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` come from the Neon database. `JWT_SECRET`, `COOKIE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are added by hand. The last two create the first admin, once.
-- **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. A lasting store for uploaded photos, needed before vendors can add products. Redis (`REDIS_URL`), which the live backend works without for now. A limit on sign-in attempts (step 13).
+- **Uploaded photos** go to Neon's object storage, which comes with the database: 5 GB free, in a private place named `photos` that `live.mjs` creates. Neon fills in its `AWS_` settings. The site hands photos out on `/media`, the same as on your computer, and Vercel keeps a copy of each one. That matters because the free plan allows 5 GB of traffic a month for photos and database together, and stops the database when it runs out.
+- Vercel refuses requests over 4.5 MB, so photos are made smaller in the browser and sent one at a time.
+- **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. Redis (`REDIS_URL`), which the live backend works without for now. A limit on sign-in attempts (step 13).
 - The free Hobby plan is only for personal or non-commercial use. Real sales need a paid plan.
 - `dev sample` is never used online, because that vendor's password is public.
 
@@ -360,6 +362,27 @@ The home page (step 6) added these:
 - Double-click is never placed on something where a single click opens a page, because the first click would leave before the second.
 - Drag and drop is always a shortcut. A normal button does the same thing.
 
+### Addresses
+
+| Address | What it is for | Who can open it |
+|---|---|---|
+| `/` | Home: the market street, search, products by category, the bag | Everyone |
+| `/browse` | All products, with filters for category, shop and price (`?category=`, `?shop=`, `?max=`, `?sort=`) | Everyone |
+| `/shops/NAME` | One shop with its products. Following it and asking a question need a customer account | Everyone, once the shop is open |
+| `/products/NAME` | One product: photos or 3D view, finishes, the shops that sell it | Everyone |
+| `/sign-in` | Sign in as a buyer or a vendor (`?as=vendor` starts on vendor) | Everyone |
+| `/join` | Register as a buyer or a vendor (`?as=vendor` starts on vendor) | Everyone |
+| `/forgot-password` | Asks for an email with a link to a new password | Everyone |
+| `/new-password` | Sets the new password, opened from that email | Whoever has the link |
+| `/account` | The customer's own page. Orders and returns join it in step 11 | Customers, others go to `/sign-in` |
+| `/vendor` | Apply to open a shop, see whether it is approved, what the vendor keeps of a sale | Vendors, others go to `/join` |
+| `/vendor/products` | The shop's products: price, stock, order, hiding, deleting, delivery | Vendors with an open shop |
+| `/vendor/products/new` | Add a product with photos and a price | Vendors with an open shop |
+| `/vendor/products/ID` | Change one product | The vendor whose product it is |
+| `/office` | The admin dashboard: applications, shops, products, customers, commission and categories, log | Admins, others see its sign-in form. No page links to it |
+
+Checkout has no address yet, it comes with step 9. `/media/FILE` and `/vendor/products/photos` only deliver and receive photos.
+
 ### Every page
 
 | Section | Mouse interaction | Library | Without a mouse |
@@ -424,7 +447,9 @@ How the data works:
 | Open a shop | The stall changes while the form is filled in. Drag sample goods onto the counter | Three.js, Anime.js | Form and buttons |
 | What you keep | Slide the price and see the commission | Anime.js | Arrow keys |
 | Orders | Drag an order from To pack to Packed to With the courier. Double-click for the address | Motion | Button on each order |
-| Products and stock | Change stock, show or hide a product. Rows can be dragged into the order customers see | Motion | Buttons |
+| Products and stock | Change price and stock in the row, show, hide or delete a product, bring back the last deleted one. Rows can be dragged into the order customers see | GSAP Flip, Motion | Buttons, arrow keys on the handle of a row |
+| Add or change a product | Drop photos on the left half and drag them into order. The price tag swings when the price changes. The size stands next to a mug | Anime.js, GSAP Flip | Choose photos, "Put it first" |
+| Empty counter, product saved | Turn the stall. Drop a photo onto the empty one to start | Three.js | Buttons |
 | Next payment | Hover a line to see where it comes from | Motion | Click |
 | How customers pay you | Click a method on or off | Motion | Switch |
 | My shop | Edit sign and awning on the live stall, close or open the shop | Anime.js on Three.js | Form |
@@ -435,8 +460,11 @@ How the data works:
 |---|---|---|---|
 | Admin sign-in | Hover a stall to light it. All light up on signing in | Motion | Tab |
 | Applications | Drag the stall onto Approve or Decline, or click | Motion | Buttons |
-| Vendors and customers | Search, sort, pause or block | GSAP Flip for sorting | Buttons |
-| Commission and categories | Slide each rate and see this month's result. Add a category, drag to reorder | Motion, Anime.js for numbers | Number fields |
+| Shops | Search, filter, sort. Pull the shutter on a stall down to pause the shop, push it up to open it. Edit the sign, text and awning on the live stall | GSAP Flip for sorting, Motion for the shutter | Buttons |
+| Products | Drag a picture onto the tray to take it off sale or put it back. Edit text and prices, delete | Motion | Buttons |
+| Customers | Search, block with a reason, unblock | Motion | Buttons |
+| Commission and categories | Slide the usual rate and each category's own. Add, rename or hide a category, drag to reorder | Motion | Arrow keys, up and down buttons |
+| Log | Click a name to see everything that happened to it | None | Tab |
 | Problems | Refund or ask the shop, with undo until it is sent | Motion | Buttons |
 | Payment methods | Switch a method on or off for the whole market | Motion | Switch |
 
@@ -491,11 +519,11 @@ Each step ends with something to look at in the browser, an update to this file 
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Done: sign-up, sign-in, the window, opening a shop, approving and declining, applying again, forgotten passwords, three emails |
 | 6 | Home and the market street | `feat: add home and market street` | Done: the 3D street, search, true-size shelf, bag with parcels, your own stall, footer |
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, finishes, shops compared, spare parts |
-| 8 | Vendor dashboard: products, stock, orders, shop | `feat: add vendor dashboard` | |
+| 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders, payment methods and shop settings follow |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | |
 | 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
 | 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | |
-| 12 | Admin dashboard: vendors, customers, commission, categories, problems | `feat: add admin dashboard` | |
+| 12 | Admin dashboard: shops, products, customers, commission, categories, log | `feat: add admin dashboard` | Done, moved forward at Mohammed's request. Orders, refunds, problems and payment methods join it with steps 9 to 11 |
 | 13 | Speed, accessibility, security (including a limit on sign-in attempts) and browser testing, production image | `chore: harden and optimise for launch` | |
 
 ## 10. Risks
@@ -546,7 +574,17 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | A product can carry its size in centimetres and a picture without a background. The shelf shows true sizes from those. Products with an ordinary photo appear as a photo |
 | 2026-12-24 | Asked for by Mohammed: the page has to move on a phone too. Browser tests now swipe and scroll at phone size |
 | 2026-12-24 | The browser tests start with an empty database each time, because uploaded pictures don't outlive the test backend |
+| 2026-12-24 | Asked for by Mohammed: the admin gets full control of the market, not only of applications. Step 12 moved forward |
+| 2026-12-24 | Pausing a shop, hiding a product and blocking a customer always need a reason, which the shop gets by email and the customer reads when signing in |
+| 2026-12-24 | A product that an admin hid can't be put back on sale by the shop. A blocked customer is shut out at once, also when already signed in |
+| 2026-12-24 | Every change an admin makes is written into a log with their name. Medusa's own log needs a paid licence, so this one is ours (`backend/src/modules/office`) |
+| 2026-12-24 | Commission starts at 10% until an admin changes it, and the pages for vendors show the real rate |
 | 2026-12-24 | On a phone the theme switch is in the footer, so Browse, Sign in, Register and the bag all fit in the top bar. The smallest phones (380 px and under) find Browse in the footer |
+| 2026-12-24 | Approved by Mohammed: the design for adding and managing products |
+| 2026-12-24 | **Placeholders:** a migration creates the first region, with the United States and US dollars. The commission is 10%. Both can change |
+| 2026-12-24 | A vendor says what delivery costs once, with the first product. It counts for everything in the shop and can be changed under the list |
+| 2026-12-24 | The browser makes photos smaller before they are sent (2000 px, up to 8 per product). A picture without a background loses its empty edge, so its size is true |
+| 2026-12-24 | A deleted product stays hidden until the next product is added or deleted, so it can be brought back. A product that another shop also sells can't be hidden, only set to 0 in stock |
 
 ## 12. Sources
 

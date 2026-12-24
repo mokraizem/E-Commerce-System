@@ -39,6 +39,7 @@ const COLUMNS = `
   c.price, coalesce(k.code, 'new') as condition_code, coalesce(k.label, 'New') as condition_label,
   not o.manage_inventory or o.allow_backorder or coalesce(i.stock, 0) > 0 as in_stock,
   s.created_at as shop_opened,
+  case when jsonb_typeof(o.metadata->'place') = 'number' then (o.metadata->>'place')::int end as place_in_shop,
   case when jsonb_typeof(s.metadata->'arrives') = 'number' then (s.metadata->>'arrives')::numeric end as arrives`;
 
 // Only shops that are open right now, and only products that are on sale.
@@ -67,7 +68,7 @@ const ON_SALE = `
   where o.deleted_at is null`;
 
 const ORDER = {
-  shop: "shop_opened desc, seller_id, created_at desc, id",
+  shop: "shop_opened desc, seller_id, place_in_shop nulls last, created_at desc, id",
   low: "price, created_at, id",
   high: "price desc, created_at, id",
   fast: "arrives nulls last, price, id",

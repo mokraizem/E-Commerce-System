@@ -10,8 +10,14 @@ import { type AwningId, awnings, SIGN_LENGTH } from "@/lib/stalls";
 
 const Stall3D = dynamic(() => import("./stall-3d"), { ssr: false });
 
+type Props = {
+  openShop: string;
+  /** The percentage the market takes. */
+  commission: number;
+};
+
 /** The visitor's own stall, which changes while they type. */
-export function NewStall({ openShop }: { openShop: string }) {
+export function NewStall({ openShop, commission }: Props) {
   const [name, setName] = useState("");
   const [awning, setAwning] = useState<AwningId>("toys");
   const [live, setLive] = useState(false);
@@ -25,7 +31,7 @@ export function NewStall({ openShop }: { openShop: string }) {
           <h2 className="text-title">There is room for your stall</h2>
           <p className="mt-4 max-w-[44ch] text-[19px]">
             Type a name and see it on the sign. We look at each shop before it
-            opens, and take 10% when something sells.
+            opens, and take {commission}% when something sells.
           </p>
           <div className="mt-6 flex max-w-130 flex-wrap items-center gap-2 [--color-field:var(--color-fill)]">
             <TextField

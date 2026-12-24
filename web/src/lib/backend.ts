@@ -2,7 +2,9 @@ import "server-only";
 
 const url = process.env.BACKEND_URL ?? "http://backend:9000";
 
+type Method = "GET" | "POST" | "DELETE";
 type Options = {
+  /** Sent as JSON, unless it is a form with files. */
   body?: unknown;
   token?: string;
   /** The shop a vendor request is about. */
@@ -13,21 +15,23 @@ export type Answer<T> =
 
 /** Throws when the backend can't be reached. An answer it doesn't like comes back as `ok: false`. */
 async function send<T>(
-  method: "GET" | "POST",
+  method: Method,
   path: string,
   { body, token, shop }: Options,
   extra?: Record<string, string>,
 ): Promise<Answer<T>> {
+  const isForm = body instanceof FormData;
   const response = await fetch(new URL(path, url), {
     method,
     cache: "no-store",
     headers: {
-      "content-type": "application/json",
+      // For a form, fetch writes its own, with the boundary between the files.
+      ...(!isForm && { "content-type": "application/json" }),
       ...(token && { authorization: `Bearer ${token}` }),
       ...(shop && { "x-seller-id": shop }),
       ...extra,
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: isForm || body === undefined ? body : JSON.stringify(body),
   });
   const text = await response.text();
   const data = text.startsWith("{") ? JSON.parse(text) : undefined;
@@ -50,11 +54,7 @@ async function storeHeaders() {
   return { "x-publishable-api-key": storeKey ?? "" };
 }
 
-async function call<T>(
-  method: "GET" | "POST",
-  path: string,
-  options: Options = {},
-) {
+async function call<T>(method: Method, path: string, options: Options = {}) {
   const extra = path.startsWith("/store/") ? await storeHeaders() : undefined;
   return send<T>(method, path, options, extra);
 }
@@ -63,7 +63,9 @@ async function call<T>(
 export const backend = {
   get: <T>(path: string, options?: Options) => call<T>("GET", path, options),
   post: <T>(path: string, options?: Options) => call<T>("POST", path, options),
+  delete: <T>(path: string, options?: Options) =>
+    call<T>("DELETE", path, options),
 };
 
 export const getPhoto = (file: string) =>
-  fetch(`${url}/static/${encodeURIComponent(file)}`, { cache: "no-store" });
+  fetch(`${url}/photos/${encodeURIComponent(file)}`, { cache: "no-store" });

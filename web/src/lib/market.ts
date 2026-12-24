@@ -89,6 +89,13 @@ export const withFinish = ({ name, finish }: Product) =>
 export const arrival = (days: number) =>
   days === 1 ? "Arrives tomorrow" : `Arrives in ${days} days`;
 
+/** What the market keeps of a sale, in percent. */
+export type Rates = {
+  usual: number;
+  /** By category id, only for those with a rate of their own. */
+  categories: Record<string, number>;
+};
+
 /** "$24" or "$24.50". Sums of prices are rounded to whole cents. */
 export function dollars(amount: number) {
   const cents = Math.round(amount * 100);

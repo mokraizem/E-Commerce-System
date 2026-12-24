@@ -1,14 +1,12 @@
 "use client";
 
 import { type CSSProperties, useState } from "react";
+import { dollars } from "@/lib/market";
 
-// A placeholder until Mohammed sets the real rate.
-const COMMISSION = 0.1;
-const dollars = (amount: number) => `$${amount}`;
-
-export function WhatYouKeep() {
+/** The commission is the percentage the market takes. */
+export function WhatYouKeep({ commission }: { commission: number }) {
   const [price, setPrice] = useState(120);
-  const cut = price * COMMISSION;
+  const cut = (price * commission) / 100;
   return (
     <section
       aria-label="What you keep"
@@ -35,10 +33,16 @@ export function WhatYouKeep() {
           />
         </label>
         <div className="mt-4 flex h-18 overflow-hidden rounded-card-inner font-bold">
-          <span className="flex flex-9 items-center bg-ink px-5 text-paper">
+          <span
+            style={{ flexGrow: 100 - commission }}
+            className="flex items-center bg-ink px-5 text-paper"
+          >
             You keep {dollars(price - cut)}
           </span>
-          <span className="flex min-w-29 flex-1 items-center bg-raised px-3.5">
+          <span
+            style={{ flexGrow: commission }}
+            className="flex min-w-29 items-center bg-raised px-3.5"
+          >
             We take {dollars(cut)}
           </span>
         </div>

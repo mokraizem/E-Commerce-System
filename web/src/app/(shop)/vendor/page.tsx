@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/session";
+import { getCommission } from "@/lib/shops";
 import { OpenShop } from "./open-shop";
 import { HowItGoes, WhatYouKeep } from "./sell-sections";
 
 export const metadata: Metadata = { title: "Your shop, Market" };
 
 export default async function Page() {
-  const viewer = await getViewer();
+  const [viewer, commission] = await Promise.all([
+    getViewer(),
+    getCommission(),
+  ]);
   if (viewer?.role !== "vendor") redirect("/join?as=vendor");
   return (
     <main>
@@ -17,7 +21,7 @@ export default async function Page() {
         shop={viewer.shop}
         askOwner={!viewer.shop && !viewer.name}
       />
-      <WhatYouKeep />
+      <WhatYouKeep commission={commission.usual} />
       <HowItGoes />
     </main>
   );

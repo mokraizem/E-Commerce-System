@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { connect, createServer } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
+import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import pg from "pg";
 
 const { env } = process;
@@ -42,6 +43,23 @@ const run = async (...args) => {
   if (status !== 0) throw new Error(`medusa ${args[0]} failed.`);
 };
 
+/** The place for uploaded photos. Without it the market still opens, only uploads fail. */
+async function makePhotoBucket() {
+  if (!env.AWS_ENDPOINT_URL_S3) return;
+  try {
+    const storage = new S3Client({
+      endpoint: env.AWS_ENDPOINT_URL_S3,
+      forcePathStyle: true,
+    });
+    await storage.send(new CreateBucketCommand({ Bucket: "photos" }));
+    console.log("Photo storage is ready.");
+  } catch (error) {
+    if (error.name === "BucketAlreadyOwnedByYou")
+      console.log("Photo storage is ready.");
+    else console.error(`Photo storage is not ready: ${error.name}`);
+  }
+}
+
 const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
 // Two servers can start at the same moment. The second waits here until the first is done.
@@ -65,6 +83,7 @@ if (!ready) {
       env.ADMIN_PASSWORD,
     );
   }
+  await makePhotoBucket();
   if (version)
     await db.query("insert into live_version values ($1)", [version]);
 }

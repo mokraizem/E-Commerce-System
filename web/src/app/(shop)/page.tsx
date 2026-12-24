@@ -5,14 +5,15 @@ import { Street } from "@/components/home/street";
 import { SiteFooter } from "@/components/site-footer";
 import { SHELF_HEIGHT, type Stocked } from "@/lib/market";
 import { getViewer } from "@/lib/session";
-import { getStreet } from "@/lib/shops";
+import { getCommission, getStreet } from "@/lib/shops";
 
 const IN_THE_TRAY = 12;
 
 export default async function Page() {
-  const [viewer, { stalls, count }] = await Promise.all([
+  const [viewer, { stalls, count }, commission] = await Promise.all([
     getViewer(),
     getStreet(),
+    getCommission(),
   ]);
   const products = takeTurns(stalls);
   const onShelf = products.filter(
@@ -31,7 +32,7 @@ export default async function Page() {
             signedIn={viewer?.role === "customer"}
           />
         )}
-        <NewStall openShop={openShop} />
+        <NewStall openShop={openShop} commission={commission.usual} />
       </main>
       <SiteFooter />
     </>

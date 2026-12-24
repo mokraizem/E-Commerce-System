@@ -168,7 +168,7 @@ function Status({ shop, onEdit }: { shop: VendorShop; onEdit: () => void }) {
   const texts = {
     waiting: `${name} is waiting for approval. Your dashboard stays locked until an admin says yes.`,
     declined: `${name} was not approved. Change what is below and send it again.`,
-    open: `${name} is approved. The dashboard to run it comes in a later step.`,
+    open: `${name} is open. Fill your counter, and people can find what you sell.`,
     paused: `An admin paused ${name}. Customers can't see it now.`,
   };
   return (
@@ -191,12 +191,20 @@ function Status({ shop, onEdit }: { shop: VendorShop; onEdit: () => void }) {
           </Button>
         )}
         {status === "open" && (
-          <Link
-            href={`/shops/${handle}`}
-            className="inline-flex min-h-13 items-center rounded-full bg-ink px-6 font-semibold text-paper"
-          >
-            See it as customers do
-          </Link>
+          <>
+            <Link
+              href="/vendor/products"
+              className="inline-flex min-h-13 items-center rounded-full bg-ink px-6 font-semibold text-paper transition hover:bg-ink/85 active:scale-97"
+            >
+              Your products
+            </Link>
+            <Link
+              href={`/shops/${handle}`}
+              className="inline-flex min-h-13 items-center rounded-full bg-ink/8 px-6 font-semibold transition hover:bg-ink/14 active:scale-97"
+            >
+              See it as customers do
+            </Link>
+          </>
         )}
         <SignOut className="min-h-13" />
       </div>

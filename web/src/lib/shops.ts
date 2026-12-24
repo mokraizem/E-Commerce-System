@@ -7,6 +7,7 @@ import type {
   Found,
   Product,
   ProductPage,
+  Rates,
   Shop,
   Stocked,
 } from "./market";
@@ -128,6 +129,13 @@ export const browseProducts = (
   });
 
 /** The price of the most expensive thing in the market. */
+/** What the market keeps of a sale. An admin sets it. */
+export async function getCommission() {
+  const answer = await backend.get<{ commission: Rates }>("/storefront");
+  if (!answer.ok) throw new Error(`Commission: ${answer.message}`);
+  return answer.data.commission;
+}
+
 export async function getHighestPrice() {
   const { products } = await findInCatalog({ sort: "high", limit: 1 });
   return products[0]?.price ?? 0;

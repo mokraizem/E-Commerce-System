@@ -15,6 +15,7 @@ import {
   resetPassword,
   saveSession,
   tokenFor,
+  whyBlocked,
 } from "@/lib/session";
 import { browseProducts, searchProducts } from "@/lib/shops";
 import { awningIds, categories, SIGN_LENGTH } from "@/lib/stalls";
@@ -59,6 +60,8 @@ async function signIn(role: "customer" | "vendor" | "admin", form: FormData) {
   const found = await authenticate(role, email, password);
   // A vendor can sign in without a shop, and then opens one.
   if (!found || (role !== "vendor" && !found.claims.actor_id)) return WRONG;
+  const blocked = role === "customer" && (await whyBlocked(found.token));
+  if (blocked) return { error: blocked };
   await saveSession({ token: found.token, email, name: "" });
 }
 
@@ -79,6 +82,8 @@ async function signUp(role: "customer" | "vendor", form: FormData) {
     });
     const found = await authenticate(role, email, password);
     if (!found?.claims.actor_id) return LATER;
+    const blocked = await whyBlocked(found.token);
+    if (blocked) return { error: blocked };
     token = found.token;
   }
   await saveSession({ token, email, name });

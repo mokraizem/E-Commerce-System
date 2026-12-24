@@ -334,3 +334,22 @@ test("two vendors, one order, commission and a partial refund", async (t) => {
     assert.equal((await call("POST", "/storefront/questions", audio.headers, body)).status, 401);
   });
 });
+
+test("a vendor's photo comes back as it was uploaded", async () => {
+  const { seller, headers } = await signUpVendor("photos");
+  await ok("POST", `/admin/sellers/${seller.id}/approve`, admin, {});
+  const photo = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const form = new FormData();
+  form.append("files", new Blob([photo], { type: "image/png" }), "blue cup.png");
+  const upload = await fetch(`${API}/vendor/uploads`, { method: "POST", headers, body: form });
+  const { files } = await upload.json();
+  const name = files[0].url.split("/media/")[1];
+  const answer = await fetch(`${API}/photos/${name}`);
+  assert.equal(answer.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await answer.arrayBuffer()), photo);
+  assert.equal((await fetch(`${API}/photos/none.png`)).status, 404);
+  assert.equal((await fetch(`${API}/photos/..%2Fpackage.json`)).status, 404);
+});

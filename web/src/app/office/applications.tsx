@@ -2,14 +2,18 @@
 
 import { type ReactNode, useState, useTransition } from "react";
 import { approveShop, declineShop, type Result } from "@/app/actions";
-import { Button } from "@/components/button";
-import { Chip } from "@/components/chip";
-import { SignOut } from "@/components/sign-out";
 import { Stall } from "@/components/stall";
-import { TextArea } from "@/components/text-field";
 import type { VendorShop } from "@/lib/session";
+import { Reason, SHEET } from "./parts";
 
 const STALL_TYPE = "application/x-market-stall";
+
+const reasons = [
+  "The photos are unclear",
+  "We can't tell if the goods are yours",
+  "These goods are not allowed here",
+  "We could not reach you",
+];
 
 const checks = [
   "The products are real and theirs to sell",
@@ -24,12 +28,12 @@ export function Applications({ shops }: { shops: VendorShop[] }) {
   const count = shops.length;
 
   return (
-    <main className="min-h-svh bg-sky pt-10">
+    <section
+      id="applications"
+      aria-label="Applications"
+      className="bg-sky pt-26"
+    >
       <div className="page-width">
-        <div className="mb-8 flex items-center justify-between">
-          <p className="font-extrabold">Market office</p>
-          <SignOut />
-        </div>
         <h1 className="text-display text-balance">
           {count === 0 && "No shops are waiting"}
           {count === 1 && "1 shop wants to open"}
@@ -41,9 +45,14 @@ export function Applications({ shops }: { shops: VendorShop[] }) {
               ? "Tick what you have checked, then approve or decline. You can also drag the stall onto a button."
               : "New applications show up here.")}
         </p>
-        {shop && <Application key={shop.id} shop={shop} onDone={setLast} />}
+        {shop ? (
+          <Application key={shop.id} shop={shop} onDone={setLast} />
+        ) : (
+          <div className="h-14" />
+        )}
       </div>
-    </main>
+      <div className="h-14 border-t-8 border-[light-dark(#c3beb4,#3a565d)] bg-pavement" />
+    </section>
   );
 }
 
@@ -96,15 +105,16 @@ function Application({
           ))}
         </div>
         {declining ? (
-          <Decline
-            busy={busy}
-            onBack={() => {
-              setDeclining(false);
-              setError("");
-            }}
-            onSend={(reason) =>
-              send(
-                () => declineShop(shop.id, reason),
+          <Reason
+            title="What should they fix?"
+            label="The shop will read this"
+            reasons={reasons}
+            className={SHEET}
+            button="Decline and send this"
+            onBack={() => setDeclining(false)}
+            onSend={(reason) => declineShop(shop.id, reason)}
+            onSent={() =>
+              onDone(
                 `${shop.name} was declined. They have your reason by email.`,
               )
             }
@@ -170,63 +180,5 @@ function DropButton({
     >
       {children}
     </button>
-  );
-}
-
-const reasons = [
-  "The photos are unclear",
-  "We can't tell if the goods are yours",
-  "These goods are not allowed here",
-  "We could not reach you",
-];
-
-type DeclineProps = {
-  busy: boolean;
-  onBack: () => void;
-  onSend: (reason: string) => void;
-};
-
-/** The admin picks what is wrong, or writes it. The vendor reads this text. */
-function Decline({ busy, onBack, onSend }: DeclineProps) {
-  const [text, setText] = useState("");
-  const toggle = (reason: string) => {
-    const sentence = `${reason}.`;
-    setText((old) =>
-      (old.includes(sentence)
-        ? old.replace(sentence, "").replace(/ {2,}/g, " ")
-        : `${old} ${sentence}`
-      ).trim(),
-    );
-  };
-  return (
-    <div className="rounded-card bg-raised p-5 [--color-field:light-dark(#e9ecee,#12282d)] [--color-fill:var(--color-field)]">
-      <strong className="text-lead">What should they fix?</strong>
-      <div className="my-3 flex flex-wrap gap-1.5">
-        {reasons.map((reason) => (
-          <Chip
-            key={reason}
-            pressed={text.includes(`${reason}.`)}
-            onPress={() => toggle(reason)}
-          >
-            {reason}
-          </Chip>
-        ))}
-      </div>
-      <TextArea
-        label="The shop will read this"
-        rows={3}
-        maxLength={500}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={busy} onClick={() => onSend(text)}>
-          Decline and send this
-        </Button>
-        <Button look="quiet" className="min-h-12" onClick={onBack}>
-          Go back
-        </Button>
-      </div>
-    </div>
   );
 }

@@ -22,8 +22,8 @@ export async function GET(_request: Request, { params }: Context) {
       "content-type": type,
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; sandbox",
-      // Every upload gets a new name.
-      "cache-control": "public, max-age=31536000, immutable",
+      // Every upload gets a new name. s-maxage lets Vercel keep a copy, so the backend can sleep.
+      "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable",
     },
   });
 }

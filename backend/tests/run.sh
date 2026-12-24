@@ -14,4 +14,4 @@ until wget -q -O /dev/null http://127.0.0.1:9000/health; do
   fi
   sleep 2
 done
-node --test --test-reporter=spec tests/*.test.mjs
+node --test --test-concurrency=1 --test-reporter=spec tests/*.test.mjs

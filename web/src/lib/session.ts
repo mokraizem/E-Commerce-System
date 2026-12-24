@@ -190,6 +190,12 @@ async function findViewer(): Promise<Viewer | null> {
   }
 }
 
+/** Why an admin blocked this customer, or nothing. */
+export async function whyBlocked(token: string) {
+  const answer = await backend.get("/store/customers/me", { token });
+  return !answer.ok && answer.status === 403 ? answer.message : undefined;
+}
+
 /** The token of someone who has this role right now, for the actions only they may take. */
 export async function tokenFor(role: Role) {
   const [viewer, session] = await Promise.all([getViewer(), readSession()]);
