@@ -20,7 +20,13 @@ export type VendorShop = {
 };
 
 export type Viewer =
-  | { role: "customer"; name: string; email: string }
+  | {
+      role: "customer";
+      name: string;
+      email: string;
+      /** The ids of shops they follow. */
+      follows: string[];
+    }
   | { role: "vendor"; name: string; email: string; shop?: VendorShop }
   | { role: "admin"; email: string };
 
@@ -156,13 +162,16 @@ async function findViewer(): Promise<Viewer | null> {
 
   switch (claimsOf(token).actor_type) {
     case actors.customer: {
-      const answer = await backend.get<{ customer: { first_name: string } }>(
-        "/store/customers/me",
-        { token },
-      );
-      return answer.ok
-        ? { role: "customer", email, name: answer.data.customer.first_name }
-        : null;
+      const answer = await backend.get<{
+        customer: {
+          first_name: string;
+          metadata: { follows?: string[] } | null;
+        };
+      }>("/store/customers/me", { token });
+      if (!answer.ok) return null;
+      const { first_name, metadata } = answer.data.customer;
+      const follows = metadata?.follows ?? [];
+      return { role: "customer", email, name: first_name, follows };
     }
     case actors.vendor: {
       const answer = await backend.get<{

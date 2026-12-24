@@ -1,7 +1,9 @@
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import Link from "next/link";
 import { useBag } from "@/lib/bag";
-import { type Product, plural } from "@/lib/market";
+import { arrival, dollars, type Product, productPath } from "@/lib/market";
+import { paintOf } from "@/lib/stalls";
+import { useInMiddle } from "@/motion/use-in-middle";
 import { Button } from "./button";
 
 /** The drag data type the bag accepts. */
@@ -10,25 +12,27 @@ export const PRODUCT_DRAG_TYPE = "application/x-market-product";
 type Props = { product: Product; inBag: number; onAdd: () => void };
 
 export function ProductCard({ product, inBag, onAdd }: Props) {
-  const { name, price, image, shop } = product;
+  const { name, price, image, shop, condition, soldOut } = product;
+  const card = useInMiddle<HTMLLIElement>();
   return (
     // Dragging is an extra. The button does the same job for keyboard and touch.
-    <article
-      draggable
+    <li
+      ref={card}
+      draggable={!soldOut}
       onDragStart={(event) => {
         event.dataTransfer.setData(PRODUCT_DRAG_TYPE, name);
         useBag.setState({ dragged: product });
         event.dataTransfer.effectAllowed = "copy";
       }}
-      style={
-        {
-          "--tint": `light-dark(${shop.tint}, color-mix(in srgb, ${shop.color} 34%, var(--color-paper)))`,
-          "--shop": shop.color,
-        } as CSSProperties
-      }
+      style={paintOf(shop)}
       className="group flex cursor-grab flex-col active:cursor-grabbing"
     >
-      <div className="relative flex h-72 items-end overflow-hidden justify-center rounded-card bg-(--tint) p-6 transition-colors duration-300 group-hover:bg-(--shop) contrast-more:border contrast-more:border-ink">
+      <Link
+        href={productPath(product)}
+        draggable={false}
+        aria-label={name}
+        className="relative flex h-72 items-end justify-center overflow-hidden rounded-card bg-(--tint) p-6 transition-colors duration-300 group-hover:bg-(--shop) group-data-[active=true]:bg-(--shop) contrast-more:border contrast-more:border-ink"
+      >
         {!image ? null : !product.size ? (
           <Image
             src={image}
@@ -36,7 +40,7 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
             fill
             sizes="(width >= 640px) 400px, 100vw"
             draggable={false}
-            className="object-cover transition-transform duration-500 ease-settle group-hover:scale-104"
+            className="object-cover transition-transform duration-500 ease-settle group-hover:scale-104 group-data-[active=true]:scale-104"
           />
         ) : (
           <Image
@@ -45,30 +49,44 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
             width={400}
             height={400}
             draggable={false}
-            className="h-auto max-h-58 w-auto max-w-[88%] transition-transform duration-300 ease-settle group-hover:-translate-y-2"
+            className="h-auto max-h-58 w-auto max-w-[88%] transition-transform duration-300 ease-settle group-hover:-translate-y-2 group-data-[active=true]:-translate-y-2"
           />
         )}
-      </div>
+        {condition && (
+          <span className="absolute top-4 left-4 rounded-full bg-paper px-3 py-1 text-small font-semibold">
+            {condition}
+          </span>
+        )}
+      </Link>
       <div className="mt-3 flex justify-between gap-3 font-semibold">
-        <h3>{name}</h3>
-        <span>${price}</span>
+        <h2>{name}</h2>
+        <span>{dollars(price)}</span>
       </div>
-      <p className="flex items-center gap-2">
+      <Link
+        href={`/shops/${shop.handle}`}
+        draggable={false}
+        className="inline-flex min-h-11 items-center gap-2 self-start hover:underline"
+      >
         <span
           aria-hidden="true"
           className="size-3 flex-none rounded-full"
           style={{ background: shop.dot }}
         />
         {shop.name}
-      </p>
-      <div className="mt-2 flex items-center justify-between gap-2">
+      </Link>
+      <div className="mt-auto flex items-center justify-between gap-2">
         <span className="text-muted">
-          {shop.arrives && `Arrives in ${plural(shop.arrives, "day")}`}
+          {shop.arrives !== undefined && arrival(shop.arrives)}
         </span>
-        <Button look="quiet" onClick={onAdd} aria-label={`Add ${name} to bag`}>
-          {inBag ? `In bag, ${inBag}` : "Add to bag"}
+        <Button
+          look="quiet"
+          disabled={soldOut}
+          onClick={onAdd}
+          aria-label={soldOut ? undefined : `Add ${name} to bag`}
+        >
+          {soldOut ? "Sold out" : inBag ? `In bag, ${inBag}` : "Add to bag"}
         </Button>
       </div>
-    </article>
+    </li>
   );
 }

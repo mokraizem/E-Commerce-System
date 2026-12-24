@@ -281,4 +281,56 @@ test("two vendors, one order, commission and a partial refund", async (t) => {
     const { orders: k } = await ok("GET", "/vendor/orders?fields=id,total,payment_status", kiln.headers);
     assert.equal(k[0].total, 32);
   });
+
+  await t.test("the catalogue shows a product once, with its best offer", async () => {
+    const list = async (query) =>
+      (await ok("GET", `/storefront/products?${query}`)).products;
+    const title = `phones-${run}`;
+    const [mine] = await list(`q=${title}`);
+    assert.equal(mine.title, title);
+    assert.equal(mine.price, 249);
+
+    // The second shop sells the same thing, cheaper but used.
+    const { offer } = await ok("GET", `/store/offers/${mine.id}`, store);
+    const { offers } = await ok("GET", "/vendor/offers", kiln.headers);
+    const { stock_locations } = await ok("GET", "/vendor/stock-locations", kiln.headers);
+    const { offer_conditions } = await ok("GET", "/admin/offer-conditions", admin);
+    const resell = (sku, amount, condition_id) =>
+      ok("POST", "/vendor/offers", kiln.headers, {
+        sku: `${sku}-${run}`,
+        condition_id,
+        variant_id: offer.variant_id,
+        shipping_profile_id: offers[0].shipping_profile_id,
+        inventory_items: [
+          {
+            title: sku,
+            required_quantity: 1,
+            stock_levels: [{ location_id: stock_locations[0].id, stocked_quantity: 1 }],
+          },
+        ],
+        prices: [{ amount, currency_code }],
+      });
+    await resell("used", 100, offer_conditions.find((c) => c.code === "used").id);
+    let found = await list(`q=${title}`);
+    assert.deepEqual(found.map((p) => p.price), [249], "new goes before used");
+    await resell("new", 240);
+    found = await list(`q=${title}`);
+    assert.deepEqual(found.map((p) => p.price), [240]);
+    assert.deepEqual(await list(`q=${title}&max=200`), []);
+    assert.equal((await list(`q=${title}&shop=${audio.seller.handle}`))[0].price, 249);
+
+    const page = await ok("GET", `/storefront/products/${mine.handle}`);
+    assert.deepEqual(page.offers.map((o) => o.price), [100, 240, 249]);
+    assert.equal(page.sellers.length, 2);
+
+    // A paused shop disappears at once.
+    await ok("POST", `/admin/sellers/${kiln.seller.id}/suspend`, admin, { reason: "Test" });
+    assert.equal((await list(`q=${title}`))[0].price, 249);
+  });
+
+  await t.test("only a customer can ask a shop something", async () => {
+    const body = { shop: audio.seller.id, text: "Can I pick it up?" };
+    assert.equal((await call("POST", "/storefront/questions", {}, body)).status, 401);
+    assert.equal((await call("POST", "/storefront/questions", audio.headers, body)).status, 401);
+  });
 });

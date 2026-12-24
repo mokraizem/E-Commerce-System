@@ -66,7 +66,7 @@ test("the search finds products in every shop", async ({ page }) => {
   await expect(lamp).toBeVisible();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/shops/desk-dept");
+  await page.waitForURL("**/products/desk-lamp?*");
 
   await page.goto("/");
   await search.fill("submarine");

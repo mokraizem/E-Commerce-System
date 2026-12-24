@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Shop } from "@/lib/market";
+import { ThemeSwitch } from "./theme-switch";
 
 type Props = { shops: Shop[]; openShop: string; signedIn: boolean };
 
@@ -9,6 +10,9 @@ export function Footer({ shops, openShop, signedIn }: Props) {
   return (
     <footer className="scheme-dark bg-[#15181a] pt-18 pb-10 text-white">
       <div className="page-width grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-8 gap-y-10">
+        <Column title="Buy">
+          <Item href="/browse">All products</Item>
+        </Column>
         {shops.length > 0 && (
           <Column title="Shops">
             {shops.slice(0, 6).map(({ id, handle, name, color, onColor }) => (
@@ -33,6 +37,9 @@ export function Footer({ shops, openShop, signedIn }: Props) {
             <Item href="/join">Register</Item>
           </Column>
         )}
+        <div className="-ml-3 sm:hidden">
+          <ThemeSwitch />
+        </div>
       </div>
     </footer>
   );

@@ -1,6 +1,15 @@
 import "server-only";
-import { type Answer, backend } from "./backend";
-import type { Product, Shop, Stocked } from "./market";
+import { cache } from "react";
+import { backend } from "./backend";
+import type {
+  Category,
+  Filter,
+  Found,
+  Product,
+  ProductPage,
+  Shop,
+  Stocked,
+} from "./market";
 import { awningIds, lookOf } from "./stalls";
 
 // A vendor writes the metadata, so nothing in it can be trusted to be there or to have the right type.
@@ -16,39 +25,76 @@ type SellerAnswer = {
 type OfferAnswer = {
   id: string;
   seller_id: string;
+  variant_id: string;
   metadata: Metadata;
-  prices: { amount: number; currency_code: string }[];
-  product: { title: string; thumbnail: string | null };
+  handle: string;
+  title: string;
+  finish: string | null;
+  thumbnail: string | null;
+  price: number;
+  condition: { code: string; label: string };
+  in_stock: boolean;
+};
+type CatalogAnswer = {
+  products: OfferAnswer[];
+  sellers: SellerAnswer[];
+  count: number;
+};
+type ProductAnswer = {
+  product: {
+    handle: string;
+    title: string;
+    description: string | null;
+    metadata: Metadata;
+    images: { url: string }[];
+    variants: {
+      id: string;
+      title: string;
+      thumbnail: string | null;
+      variant_rank: number | null;
+      metadata: Metadata;
+    }[];
+  };
+  offers: OfferAnswer[];
+  sellers: SellerAnswer[];
 };
 
 /** The street never loads every shop at once. */
 const ON_THE_STREET = 12;
 const NEWEST = 30;
+const MOST = 200;
+/** On one page of the catalogue. */
+export const PAGE = 24;
 
-/** The newest open shops with what they sell. Shops that have something to sell come first. Waiting and paused ones never leave the backend. */
-export async function getStreet() {
-  const nothing = { stalls: [] as Stocked[], count: 0 };
+/** The newest open shops. Waiting and paused ones never leave the backend. */
+export const getShops = cache(async () => {
   try {
     const found = await backend.get<{ sellers: SellerAnswer[]; count: number }>(
       `/store/sellers?limit=${NEWEST}&order=-created_at`,
     );
-    if (!found.ok || !found.data.sellers.length) return nothing;
-    const shops = found.data.sellers.map(toShop);
-    const products = await listProducts(shops);
-    const stalls = shops.map((shop) => ({
-      shop,
-      products: products.filter((p) => p.shop === shop),
-    }));
-    return {
-      stalls: stalls
-        .sort((a, b) => Number(!a.products.length) - Number(!b.products.length))
-        .slice(0, ON_THE_STREET),
-      count: found.data.count,
-    };
+    if (found.ok)
+      return { shops: found.data.sellers.map(toShop), count: found.data.count };
   } catch {
     // The page still opens while the backend is away.
-    return nothing;
   }
+  return { shops: [] as Shop[], count: 0 };
+});
+
+/** The newest shops with what they sell. Shops that have something to sell come first. */
+export async function getStreet() {
+  const { shops, count } = await getShops();
+  if (!shops.length) return { stalls: [] as Stocked[], count };
+  const { products } = await findInCatalog({ shop: shops.map((s) => s.id) });
+  const stalls = shops.map((shop) => ({
+    shop,
+    products: products.filter((p) => p.shop.id === shop.id),
+  }));
+  return {
+    stalls: stalls
+      .sort((a, b) => Number(!a.products.length) - Number(!b.products.length))
+      .slice(0, ON_THE_STREET),
+    count,
+  };
 }
 
 /** One open shop with everything it sells. */
@@ -59,63 +105,133 @@ export async function getShop(handle: string) {
   );
   const seller = found.ok ? found.data.sellers[0] : undefined;
   if (!seller) return;
-  const shop = toShop(seller);
-  return {
-    shop,
-    about: seller.description ?? "",
-    products: await listProducts([shop]),
-  };
+  const { products } = await findInCatalog({ shop: [seller.id] });
+  return { shop: toShop(seller), about: seller.description ?? "", products };
 }
 
 /** Products in open shops whose name or description has these words. */
-export async function searchProducts(words: string): Promise<Product[]> {
-  const found = await backend.get<{ products: { id: string }[] }>(
-    `/store/products?${new URLSearchParams({ q: words, limit: "10", fields: "id" })}`,
-  );
-  if (!found.ok || !found.data.products.length) return [];
-  const query = offerQuery(8);
-  for (const { id } of found.data.products) query.append("product_id[]", id);
-  const offers = await backend.get<{ offers: OfferAnswer[] }>(
-    `/store/offers?${query}`,
-  );
-  if (!offers.ok || !offers.data.offers.length) return [];
-  const sellers = new URLSearchParams();
-  for (const id of new Set(offers.data.offers.map((o) => o.seller_id)))
-    sellers.append("id[]", id);
-  const shops = await backend.get<{ sellers: SellerAnswer[] }>(
-    `/store/sellers?${sellers}`,
-  );
-  return shops.ok ? toProducts(offers, shops.data.sellers.map(toShop)) : [];
-}
+export const searchProducts = async (words: string) =>
+  (await findInCatalog({ q: words, limit: 8 })).products;
 
-async function listProducts(shops: Shop[]) {
-  const query = offerQuery(100);
-  for (const { id } of shops) query.append("seller_id[]", id);
-  return toProducts(
-    await backend.get<{ offers: OfferAnswer[] }>(`/store/offers?${query}`),
-    shops,
-  );
-}
-
-const offerQuery = (limit: number) =>
-  new URLSearchParams({
-    limit: String(limit),
-    order: "created_at",
-    fields:
-      "id,seller_id,metadata,prices.amount,prices.currency_code,product.title,product.thumbnail",
+/** What passes the filters on the browse page. */
+export const browseProducts = (
+  { category, shop, max, sort }: Filter,
+  offset = 0,
+) =>
+  findInCatalog({
+    category,
+    shop: shop ? [shop] : undefined,
+    max,
+    sort,
+    limit: PAGE,
+    offset,
   });
 
-function toProducts(answer: Answer<{ offers: OfferAnswer[] }>, shops: Shop[]) {
-  if (!answer.ok) return [];
-  return answer.data.offers.flatMap<Product>((offer) => {
+/** The price of the most expensive thing in the market. */
+export async function getHighestPrice() {
+  const { products } = await findInCatalog({ sort: "high", limit: 1 });
+  return products[0]?.price ?? 0;
+}
+
+/** The categories that the admin shows, in the admin's order. */
+export async function getCategories(): Promise<Category[]> {
+  const found = await backend
+    .get<{ product_categories: Category[] }>(
+      "/store/product-categories?limit=100&order=rank&fields=handle,name",
+    )
+    .catch(() => undefined);
+  if (!found?.ok) return [];
+  return found.data.product_categories.map(({ handle, name }) => ({
+    handle,
+    name,
+  }));
+}
+
+/** One product, every shop that sells it, and what else to buy with it. */
+export async function getProduct(
+  handle: string,
+): Promise<ProductPage | undefined> {
+  const found = await backend.get<ProductAnswer>(
+    `/storefront/products/${encodeURIComponent(handle)}`,
+  );
+  if (!found.ok) return;
+  const { product, sellers } = found.data;
+  const shops = sellers.map(toShop);
+  const offers = found.data.offers.flatMap((offer) => {
+    const [made] = toProducts([offer], shops);
+    return made ? { ...made, variant: offer.variant_id } : [];
+  });
+  const { model, parts } = product.metadata ?? {};
+  const spare = Array.isArray(parts) ? parts.map(String) : [];
+  const [more, fitting] = await Promise.all([
+    findInCatalog({ shop: shops.map((s) => s.id) }),
+    spare.length ? findInCatalog({ handle: spare }) : undefined,
+  ]);
+  return {
+    handle: product.handle,
+    name: product.title,
+    about: product.description ?? "",
+    images: product.images.map((i) => filePath(i.url)),
+    model: typeof model === "string" ? filePath(model) : undefined,
+    variants: product.variants
+      .filter((v) => offers.some((o) => o.variant === v.id))
+      .sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0))
+      .map((v) => ({
+        id: v.id,
+        name: v.title,
+        image: filePath(v.thumbnail) || filePath(product.images[0]?.url),
+        color: colour(v.metadata?.color),
+        backdrop: colour(v.metadata?.backdrop),
+      })),
+    offers,
+    more: more.products.filter(
+      (p) => p.handle !== handle && !spare.includes(p.handle),
+    ),
+    // In the vendor's own order.
+    parts: spare.flatMap(
+      (h) => fitting?.products.find((p) => p.handle === h) ?? [],
+    ),
+  };
+}
+
+type Query = {
+  q?: string;
+  category?: string;
+  shop?: string[];
+  handle?: string[];
+  max?: number;
+  sort?: string;
+  limit?: number;
+  offset?: number;
+};
+
+async function findInCatalog(filter: Query): Promise<Found> {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries({ limit: MOST, ...filter }))
+    for (const one of [value ?? []].flat()) query.append(name, String(one));
+  const found = await backend
+    .get<CatalogAnswer>(`/storefront/products?${query}`)
+    .catch(() => undefined);
+  if (!found?.ok) return { products: [], count: 0 };
+  const { products, sellers, count } = found.data;
+  return { products: toProducts(products, sellers.map(toShop)), count };
+}
+
+function toProducts(offers: OfferAnswer[], shops: Shop[]) {
+  return offers.flatMap<Product>((offer) => {
     const shop = shops.find((s) => s.id === offer.seller_id);
     if (!shop) return [];
     const { cutout, width, height } = offer.metadata ?? {};
     return {
       id: offer.id,
-      name: offer.product.title,
-      price: offer.prices[0]?.amount ?? 0,
-      image: photoPath(offer.product.thumbnail),
+      handle: offer.handle,
+      name: offer.title,
+      finish: offer.finish ?? undefined,
+      condition:
+        offer.condition.code === "new" ? undefined : offer.condition.label,
+      soldOut: !offer.in_stock,
+      price: offer.price,
+      image: filePath(offer.thumbnail),
       size:
         cutout === true && isSize(width) && isSize(height)
           ? { width, height }
@@ -126,7 +242,7 @@ function toProducts(answer: Answer<{ offers: OfferAnswer[] }>, shops: Shop[]) {
 }
 
 function toShop({ id, handle, name, metadata }: SellerAnswer): Shop {
-  const { awning, sells, packs, arrives, delivery } = metadata ?? {};
+  const { awning, sells, packs, arrives, delivery, returns } = metadata ?? {};
   const known = awningIds.find((a) => a === awning) ?? awningIds[0];
   return {
     ...lookOf(known),
@@ -138,6 +254,7 @@ function toShop({ id, handle, name, metadata }: SellerAnswer): Shop {
     packs: amount(packs),
     arrives: amount(arrives),
     delivery: amount(delivery),
+    returns: amount(returns),
   };
 }
 
@@ -148,7 +265,13 @@ const amount = (value: unknown) =>
 const isSize = (value: unknown): value is number =>
   typeof value === "number" && value >= 0.5 && value <= 250;
 
-/** Our own server hands out the photos, so the address inside the site is enough. */
-function photoPath(url: string | null) {
-  return url ? new URL(url).pathname : "";
+/** It ends up in a style, so only a plain colour passes. */
+const colour = (value: unknown) =>
+  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
+    ? value
+    : undefined;
+
+/** Our own server hands out the photos and 3D files, so the address inside the site is enough. */
+function filePath(url?: string | null) {
+  return url && URL.canParse(url) ? new URL(url).pathname : "";
 }

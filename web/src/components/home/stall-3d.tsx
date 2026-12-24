@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { type PointerEvent, useEffect, useRef } from "react";
 import { Color } from "three";
+import type { Product } from "@/lib/market";
 import { STALL } from "@/lib/stalls";
 import { animate } from "@/motion/anime";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
@@ -20,6 +21,8 @@ type Props = {
   /** The awning's colour. */
   color: string;
   name: string;
+  /** What stands on the counter. Read once. */
+  goods?: Product[];
   live: boolean;
   onLive: (live: boolean) => void;
 };
@@ -32,10 +35,11 @@ type Scene = {
 };
 
 /** One stall that can be turned by hand. */
-export default function Stall3D({ color, name, live, onLive }: Props) {
+export default function Stall3D(props: Props) {
+  const { color, name, goods, live, onLive } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<Scene>(undefined);
-  const first = useRef({ color, name });
+  const first = useRef({ color, name, goods });
   const grab = useRef<{ x: number; angle: number }>(undefined);
   const angle = useRef(0);
 
@@ -46,7 +50,8 @@ export default function Stall3D({ color, name, live, onLive }: Props) {
 
     const stage = createStage(surface);
     const workshop = createWorkshop(() => stage.invalidate(true));
-    const model = workshop.build(first.current.color, first.current.name);
+    const { color, name, goods } = first.current;
+    const model = workshop.build(color, name, goods);
     stage.scene.add(model.group);
     stage.light(0, 0);
     const breeze = createBreeze(
@@ -89,7 +94,7 @@ export default function Stall3D({ color, name, live, onLive }: Props) {
     });
     if (!prefersReducedMotion()) turnTo((1 - scroll.progress) * -0.7);
 
-    const now = new Color(first.current.color);
+    const now = new Color(color);
     let painting: { cancel: () => unknown } | undefined;
     scene.current = {
       paint(next) {

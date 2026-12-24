@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { findProducts } from "@/app/actions";
-import type { Product } from "@/lib/market";
+import { dollars, type Product, productPath } from "@/lib/market";
 
 const PAUSE = 250; // ms without typing before the search starts
 
@@ -88,34 +88,37 @@ export function Search() {
                 ? `${found.length} found`
                 : "No shop sells that yet. Try a shorter word."}
             </p>
-            {found.map(({ id, name, price, image, size, shop }) => (
-              <Link
-                key={id}
-                href={`/shops/${shop.handle}`}
-                className="group flex min-h-15 items-center gap-3.5 rounded-sheet-inner px-3.5 py-1.5 hover:bg-ink/8"
-              >
-                <span className="grid size-12 flex-none place-items-center transition-transform duration-300 ease-settle group-hover:scale-125 group-focus-visible:scale-125">
-                  {image && (
-                    <Image
-                      src={image}
-                      alt=""
-                      width={96}
-                      height={96}
-                      className={
-                        size
-                          ? "size-12 object-contain"
-                          : "size-12 rounded-xl object-cover"
-                      }
-                    />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1 leading-tight">
-                  <strong className="block">{name}</strong>
-                  {shop.name}
-                </span>
-                <span>${price}</span>
-              </Link>
-            ))}
+            {found.map((product) => {
+              const { id, name, price, image, size, shop } = product;
+              return (
+                <Link
+                  key={id}
+                  href={productPath(product)}
+                  className="group flex min-h-15 items-center gap-3.5 rounded-sheet-inner px-3.5 py-1.5 hover:bg-ink/8"
+                >
+                  <span className="grid size-12 flex-none place-items-center transition-transform duration-300 ease-settle group-hover:scale-125 group-focus-visible:scale-125">
+                    {image && (
+                      <Image
+                        src={image}
+                        alt=""
+                        width={96}
+                        height={96}
+                        className={
+                          size
+                            ? "size-12 object-contain"
+                            : "size-12 rounded-xl object-cover"
+                        }
+                      />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <strong className="block">{name}</strong>
+                    {shop.name}
+                  </span>
+                  <span>{dollars(price)}</span>
+                </Link>
+              );
+            })}
           </m.div>
         )}
       </AnimatePresence>

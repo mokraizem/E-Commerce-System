@@ -1,4 +1,5 @@
 import {
+  authenticate,
   defineMiddlewares,
   type MedusaNextFunction,
   type MedusaRequest,
@@ -38,5 +39,11 @@ async function requireApprovedShop(
 }
 
 export default defineMiddlewares({
-  routes: [{ matcher: "/vendor/*", middlewares: [requireApprovedShop] }],
+  routes: [
+    { matcher: "/vendor/*", middlewares: [requireApprovedShop] },
+    {
+      matcher: "/storefront/questions",
+      middlewares: [authenticate("customer", "bearer")],
+    },
+  ],
 });

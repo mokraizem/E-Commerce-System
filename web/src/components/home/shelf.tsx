@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { Chip } from "@/components/chip";
-import type { Product } from "@/lib/market";
+import { dollars, type Product, productPath } from "@/lib/market";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
 import { useDragScroll } from "@/motion/use-drag-scroll";
 import { useFlip } from "@/motion/use-flip";
@@ -130,7 +130,7 @@ function Item({ product, active, last }: ItemProps) {
       }
     >
       <Link
-        href={`/shops/${shop.handle}`}
+        href={productPath(product)}
         draggable={false}
         className="block rounded-xl"
       >
@@ -161,7 +161,8 @@ function Item({ product, active, last }: ItemProps) {
         </span>
         <span className="block h-28 pt-3 leading-[1.35] whitespace-nowrap">
           <strong className="font-semibold">{name}</strong>
-          <br />${price}
+          <br />
+          {dollars(price)}
           <br />
           <span className="flex items-center gap-1.75 text-small">
             <span

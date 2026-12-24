@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { backend } from "@/lib/backend";
+import type { Found } from "@/lib/market";
 import {
   authenticate,
   endSession,
@@ -15,7 +16,7 @@ import {
   saveSession,
   tokenFor,
 } from "@/lib/session";
-import { searchProducts } from "@/lib/shops";
+import { browseProducts, searchProducts } from "@/lib/shops";
 import { awningIds, categories, SIGN_LENGTH } from "@/lib/stalls";
 
 export type Result = { error: string } | undefined;
@@ -248,4 +249,63 @@ export async function declineShop(id: string, reason: string): Promise<Result> {
 export async function findProducts(words: string) {
   const text = String(words).trim().slice(0, 60);
   return text.length < 2 ? [] : searchProducts(text).catch(() => []);
+}
+
+const filter = z.object({
+  category: z.string().max(100).optional(),
+  shop: z.string().max(100).optional(),
+  max: z.number().min(0).optional(),
+  sort: z.enum(["shop", "low", "fast"]),
+});
+
+/** The next products that pass the filters on the browse page. Nothing when the market can't be asked. */
+export async function browse(
+  wanted: z.infer<typeof filter>,
+  offset = 0,
+): Promise<Found | undefined> {
+  const input = filter.safeParse(wanted);
+  const from = z.number().int().min(0).safeParse(offset);
+  if (!input.success || !from.success) return;
+  return browseProducts(input.data, from.data).catch(() => undefined);
+}
+
+const FOLLOW_AT_MOST = 200;
+
+/** Starts or stops following a shop. */
+export async function followShop(id: string, follow: boolean): Promise<Result> {
+  const shop = z.string().max(100).parse(id);
+  const [viewer, token] = await Promise.all([
+    getViewer(),
+    tokenFor("customer"),
+  ]);
+  if (viewer?.role !== "customer" || !token) return SIGN_IN_AGAIN;
+  const others = viewer.follows.filter((f) => f !== shop);
+  const follows = follow ? [shop, ...others].slice(0, FOLLOW_AT_MOST) : others;
+  const answer = await backend.post("/store/customers/me", {
+    token,
+    body: { metadata: { follows } },
+  });
+  if (!answer.ok) return LATER;
+  refresh();
+}
+
+/** Sends a question to a shop's email, with the customer's address to answer to. */
+export async function askShop(id: string, text: string): Promise<Result> {
+  const token = await tokenFor("customer");
+  if (!token) return SIGN_IN_AGAIN;
+  const input = z
+    .string()
+    .trim()
+    .min(1, "Write your question first.")
+    .max(1000, "Keep it under 1,000 characters.")
+    .safeParse(text);
+  if (!input.success) return firstError(input.error);
+  const answer = await backend.post("/storefront/questions", {
+    token,
+    body: { shop: z.string().parse(id), text: input.data },
+  });
+  if (answer.ok) return;
+  return answer.status === 429
+    ? { error: "You asked a lot in a short time. Try again in an hour." }
+    : { error: "Your question could not be sent. Try again later." };
 }

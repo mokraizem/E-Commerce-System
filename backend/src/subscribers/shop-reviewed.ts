@@ -3,7 +3,7 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { sendMail, siteUrl } from "../lib/mail";
+import { sendMail, siteUrl, stallPicture } from "../lib/mail";
 
 export const SHOP_DECLINED = "shop.declined";
 
@@ -21,7 +21,7 @@ export default async function shopReviewed({
   const shop = data[0];
   if (!shop) return;
 
-  const awning = shop.metadata?.awning ?? "sap";
+  const awning = shop.metadata?.awning;
   const footer = "You get this because you applied to open a shop.";
   const url = `${siteUrl}/vendor`;
 
@@ -32,7 +32,7 @@ export default async function shopReviewed({
       text: `The admin wrote: ${shop.status_reason}`,
       button: { label: "Change and send again", url },
       footer,
-      picture: { file: `${awning}-empty.png`, background: "#bfe2f0" },
+      picture: { file: stallPicture(awning, "empty"), background: "#bfe2f0" },
     });
   } else {
     await sendMail({
@@ -41,7 +41,7 @@ export default async function shopReviewed({
       text: "Your shop can open. Turn on a way to be paid and add your first product, then customers can buy.",
       button: { label: "Go to your shop", url, color: "#1f5a32" },
       footer,
-      picture: { file: `${awning}-open.png`, background: "#dbecdf" },
+      picture: { file: stallPicture(awning, "open"), background: "#dbecdf" },
     });
   }
 }

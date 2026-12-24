@@ -8,7 +8,7 @@ import { type Ref, useState } from "react";
 import { Button } from "@/components/button";
 import { PRODUCT_DRAG_TYPE } from "@/components/product-card";
 import { type BagItem, useBag } from "@/lib/bag";
-import { type Product, plural } from "@/lib/market";
+import { arrival, type Product, plural, withFinish } from "@/lib/market";
 import { useSignInWindow } from "@/lib/sign-in-window";
 
 const Amount = dynamic(() => import("@/components/amount"), { ssr: false });
@@ -199,7 +199,7 @@ function Parcel({
               {product.image && (
                 <Image
                   src={product.image}
-                  alt={product.name}
+                  alt={withFinish(product)}
                   width={320}
                   height={320}
                   draggable={false}
@@ -236,8 +236,8 @@ function Parcel({
           {shop.name}
         </strong>
         <span className="block pr-15">
-          {shop.arrives
-            ? `Arrives in ${plural(shop.arrives, "day")}`
+          {shop.arrives !== undefined
+            ? arrival(shop.arrives)
             : plural(items.length, "product")}
         </span>
       </div>

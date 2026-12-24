@@ -2,7 +2,7 @@
 
 `dev sample` adds the shops in `shops.json` to the backend on your own computer. The shops, products, prices and stock are made up.
 
-The files in `pictures` are our own 3D models from the approved design, saved without a background so they can stand on the shelf at their true size.
+The files in `pictures` are our own 3D models from the approved design, saved without a background so they can stand on the shelf at their true size. The files in `models` are the same products in 3D, for the product page.
 
 The files in `photos` come from Unsplash. The [Unsplash licence](https://unsplash.com/license) allows free commercial use and needs no credit. It doesn't allow selling the photos themselves.
 

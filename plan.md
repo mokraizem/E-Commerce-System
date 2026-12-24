@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Steps 1 to 6 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street) are done. Step 7 (browse, shop and product pages) is next.**
+Last updated: 2026-12-24. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done. The vendor dashboard and the admin dashboard (steps 8 and 12) are being built next, then the checkout (step 9).**
 
 Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts the site and the backend online there by themselves. How that works, and what is still missing online, is under "The live site" in section 3.
 
@@ -100,6 +100,8 @@ One checkout makes one customer order, split into one vendor order per store. Ea
 | 5 | Name, logo and colours of the market? | Working name "Market" |
 | 6 | Languages and currency? | English and USD. Layout is ready for a right-to-left language |
 | 7 | Real product photos? | Sample models. Vendors upload their own photos later |
+| 8 | The shop page says "30 days to send it back" for the sample shops, and that the market steps in after a problem. Is that the rule for every shop? | Each shop sets its own number of days, and the market decides when a shop and a customer don't agree |
+| 9 | May shops sell used goods? | Yes, marked "Used, checked". New ones are listed first |
 
 ## 3. Tech stack
 
@@ -186,7 +188,7 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `dev test`, `dev check`, `dev format` | Backend and browser tests, code check, fix code style |
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
-| `dev sample` | Adds six sample vendors with open shops and products. "Clay & Grain" has real photos, the other five have our own 3D pictures with true sizes. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json`. Running it again is safe |
+| `dev sample` | Adds seven sample vendors with open shops and products. "Clay & Grain" has real photos, the others have our own 3D pictures with true sizes, and most of those can be turned in 3D. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json`. Running it again is safe: it only ever replaces the sample shops' own products |
 | `dev admin EMAIL PASSWORD` | Creates an admin, who signs in at http://localhost:3000/office |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
@@ -391,6 +393,16 @@ With many vendors the street shows a chosen set (followed, near, new), and "All 
 | Shops selling this | Sort by total price or speed and the rows change places. Click a shop to buy from it | GSAP Flip | Buttons |
 | Parts and same-parcel offers | Pull the product apart, add a part or something from the same shop | GSAP ScrollTrigger over Lenis | Slider, buttons |
 
+How the data works:
+
+- **One product, several shops.** Every shop puts its own offer (price, stock, condition) on a product. Browse shows a product once, with the best offer: in stock before sold out, new before used, then the lowest price. When a shop is picked, it shows that shop's offer.
+- **Finishes** are variants of a product. Each has its own picture and colour, and the 3D model takes that colour.
+- **3D models** are optional. A product without one shows its picture or its photos. A material named `finish` in the file takes the colour, and an animation named `apart` takes the product apart.
+- **Spare parts** are ordinary products that point to the product they belong to.
+- **Filters are in the address**, so a filtered page can be shared.
+- **Following** a shop is saved in the customer's account. **Questions** go to the shop by email, at most 10 an hour per customer, and the shop answers by email. Both need signing in.
+- On the live site, questions only work once an email service is connected.
+
 ### Customer: bag, checkout and account
 
 | Section | Mouse interaction | Library | Without a mouse |
@@ -460,7 +472,7 @@ E-Commerce/
     src/subscribers/    emails
     src/scripts/        the sample shops
     emails/             pictures for the emails
-    sample/             sample shops, their photos and pictures
+    sample/             sample shops, their photos, pictures and 3D models
     tests/
 ```
 
@@ -478,7 +490,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | Done |
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Done: sign-up, sign-in, the window, opening a shop, approving and declining, applying again, forgotten passwords, three emails |
 | 6 | Home and the market street | `feat: add home and market street` | Done: the 3D street, search, true-size shelf, bag with parcels, your own stall, footer |
-| 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | A first shop page is there, with products from the backend |
+| 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, finishes, shops compared, spare parts |
 | 8 | Vendor dashboard: products, stock, orders, shop | `feat: add vendor dashboard` | |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | |
 | 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
@@ -534,6 +546,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | A product can carry its size in centimetres and a picture without a background. The shelf shows true sizes from those. Products with an ordinary photo appear as a photo |
 | 2026-12-24 | Asked for by Mohammed: the page has to move on a phone too. Browser tests now swipe and scroll at phone size |
 | 2026-12-24 | The browser tests start with an empty database each time, because uploaded pictures don't outlive the test backend |
+| 2026-12-24 | On a phone the theme switch is in the footer, so Browse, Sign in, Register and the bag all fit in the top bar. The smallest phones (380 px and under) find Browse in the footer |
 
 ## 12. Sources
 

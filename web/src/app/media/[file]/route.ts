@@ -1,10 +1,16 @@
 import { getPhoto } from "@/lib/backend";
 
-const TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "model/gltf-binary",
+];
 
 type Context = { params: Promise<{ file: string }> };
 
-/** Hands out photos that vendors uploaded. Anything else they upload must never open as a page of our site. */
+/** Hands out photos and 3D files of products. Anything else a vendor uploads must never open as a page of our site. */
 export async function GET(_request: Request, { params }: Context) {
   const photo = await getPhoto((await params).file);
   const type = photo.headers.get("content-type") ?? "";

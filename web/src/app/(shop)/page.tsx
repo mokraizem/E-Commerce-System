@@ -1,8 +1,8 @@
-import { Footer } from "@/components/footer";
 import { NewStall } from "@/components/home/new-stall";
 import { Parcels } from "@/components/home/parcels";
 import { type OnShelf, Shelf } from "@/components/home/shelf";
 import { Street } from "@/components/home/street";
+import { SiteFooter } from "@/components/site-footer";
 import { SHELF_HEIGHT, type Stocked } from "@/lib/market";
 import { getViewer } from "@/lib/session";
 import { getStreet } from "@/lib/shops";
@@ -33,11 +33,7 @@ export default async function Page() {
         )}
         <NewStall openShop={openShop} />
       </main>
-      <Footer
-        shops={stalls.map((s) => s.shop)}
-        openShop={openShop}
-        signedIn={!!viewer}
-      />
+      <SiteFooter />
     </>
   );
 }

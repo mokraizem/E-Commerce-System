@@ -103,12 +103,24 @@ if "%~3"=="" (
   echo Say the email and a password, for example: dev admin you@example.com a-long-password
   exit /b 1
 )
+call :need_backend
+if errorlevel 1 exit /b 1
 docker compose exec backend npx medusa user --email "%~2" --password "%~3"
 exit /b %errorlevel%
 
 :sample
+call :need_backend
+if errorlevel 1 exit /b 1
 docker compose exec backend npx medusa exec ./src/scripts/add-sample-shops.ts
 exit /b %errorlevel%
+
+:need_backend
+docker compose up --build --detach --wait backend
+if not errorlevel 1 exit /b 0
+echo.
+echo The backend did not start. Its last messages:
+docker compose logs --no-color --tail 40 backend
+exit /b 1
 
 :shell
 docker compose exec web sh
@@ -136,7 +148,7 @@ echo   format    Fix code style
 echo   add NAME  Add an npm package to the site, for example: dev add zod
 echo   shell     Open a terminal inside the web container
 echo   admin     Create an admin: dev admin EMAIL PASSWORD. They sign in at /office
-echo   sample    Add six sample vendors with open shops and products
+echo   sample    Add seven sample vendors with open shops and products
 echo.
 echo   build     Build the production image
 echo   prod      Run the production version on http://localhost:3001

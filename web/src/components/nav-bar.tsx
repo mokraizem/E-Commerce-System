@@ -12,7 +12,7 @@ import { ThemeSwitch } from "./theme-switch";
 const SignInWindow = dynamic(() => import("./sign-in-window"), { ssr: false });
 
 const link =
-  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap hover:bg-ink/9 max-sm:px-2";
+  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap hover:bg-ink/9 max-sm:px-2 max-[430px]:px-1.25 max-[400px]:px-1";
 
 /** Where each role goes to run its own things. */
 const homes = {
@@ -34,10 +34,14 @@ export function NavBar({ role }: { role?: Role }) {
     <header className="sticky top-3 z-20 h-0 px-3">
       <nav
         aria-label="Main"
-        className="glass mx-auto flex max-w-230 items-center gap-1 rounded-full p-1.5 max-sm:gap-0.5 font-medium"
+        className="glass mx-auto flex max-w-230 items-center gap-1 rounded-full p-1.5 font-medium max-sm:gap-0.5 max-[420px]:text-[0.9375rem]"
       >
         <Link href="/" className={`${link} font-extrabold tracking-tight`}>
           Market
+        </Link>
+        {/* The smallest phones find it in the footer. */}
+        <Link href="/browse" className={`${link} max-[380px]:hidden`}>
+          Browse
         </Link>
         {role ? (
           <Link href={homes[role].href} className={`${link} ml-auto`}>
@@ -51,12 +55,18 @@ export function NavBar({ role }: { role?: Role }) {
             <Link href="/sign-in" className={`${link} ml-auto`}>
               Sign in
             </Link>
-            <Link href="/join" className={`${link} bg-ink/9 hover:bg-ink/16`}>
+            <Link
+              href="/join"
+              className={`${link} bg-ink/9 hover:bg-ink/16 max-sm:px-2`}
+            >
               Register
             </Link>
           </>
         )}
-        <ThemeSwitch />
+        {/* On a phone it is in the footer, to leave room for the links. */}
+        <span className="max-sm:hidden">
+          <ThemeSwitch />
+        </span>
         <output
           aria-label="Bag"
           onDragOver={(event) => {

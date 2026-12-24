@@ -37,7 +37,7 @@ export const useBag = create<Bag>()(
     }),
     {
       name: "bag",
-      version: 2,
+      version: 3,
       // Older bags hold products in another shape, so they start empty.
       migrate: () => ({ items: [] }),
       partialize: ({ items }) => ({ items }),

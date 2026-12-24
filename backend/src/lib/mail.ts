@@ -3,6 +3,7 @@ import { createTransport } from "nodemailer";
 
 type Letter = {
   to: string;
+  replyTo?: string;
   subject: string;
   text: string;
   button: { label: string; url: string; color?: string };
@@ -24,11 +25,12 @@ const escape = (text: string) =>
 
 /** One layout for every email: a picture, a heading, a paragraph and one button. */
 export async function sendMail(letter: Letter) {
-  const { to, subject, text, button, footer, picture } = letter;
+  const { to, replyTo, subject, text, button, footer, picture } = letter;
   const font = "font-family:'Schibsted Grotesk',Helvetica,Arial,sans-serif";
   await transport.sendMail({
     from: process.env.MAIL_FROM,
     to,
+    replyTo,
     subject,
     text: `${text}\n\n${button.label}: ${button.url}\n\n${footer}`,
     html: `<!doctype html><html lang="en"><body style="margin:0;padding:24px 12px;background:#e9ecee">
@@ -49,3 +51,9 @@ export async function sendMail(letter: Letter) {
     ],
   });
 }
+
+const awnings = ["audio", "desk", "kiln", "paper", "sap", "toys"];
+
+/** The picture of a shop's stall. A vendor writes the metadata, so only known names count. */
+export const stallPicture = (awning: unknown, state: "open" | "empty") =>
+  `${awnings.find((a) => a === awning) ?? "sap"}-${state}.png`;

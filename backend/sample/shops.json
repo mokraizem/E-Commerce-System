@@ -15,60 +15,69 @@
         "description": "A plain white mug with a comfortable handle. Holds 300 ml and goes in the dishwasher.",
         "price": 18,
         "stock": 24,
-        "photo": "mug.jpg"
+        "photo": "mug.jpg",
+        "category": "Kitchen"
       },
       {
         "title": "Speckled cups and jar",
         "description": "Four small cups and a tall jar in speckled stoneware, each glazed by hand, so no two are quite the same.",
         "price": 74,
         "stock": 6,
-        "photo": "cups.jpg"
+        "photo": "cups.jpg",
+        "category": "Kitchen"
       },
       {
         "title": "Grey bottle vases, set of three",
         "description": "Three narrow vases for a stem or two. The tallest is 24 cm.",
         "price": 62,
         "stock": 8,
-        "photo": "bottles.jpg"
+        "photo": "bottles.jpg",
+        "category": "Kitchen"
       },
       {
         "title": "Sky blue plates, set of four",
         "description": "Dinner plates with an uneven edge and a soft blue glaze. 26 cm across.",
         "price": 88,
         "stock": 10,
-        "photo": "plates.jpg"
+        "photo": "plates.jpg",
+        "category": "Kitchen"
       },
       {
         "title": "Wide shoulder vase",
         "description": "A round, matt vase in warm white. It stands well on its own, or with one big branch.",
         "price": 95,
         "stock": 4,
-        "photo": "shoulder-vase.jpg"
+        "photo": "shoulder-vase.jpg",
+        "category": "Kitchen"
       },
       {
         "title": "Bottle and two cups",
         "description": "A tall bottle with two cups, in white stoneware with dark specks.",
         "price": 58,
         "stock": 7,
-        "photo": "sake.jpg"
+        "photo": "sake.jpg",
+        "category": "Kitchen"
       },
       {
         "title": "Orange casserole with lid",
         "description": "Heavy, enamelled and happy on any stove or in the oven. Enough for four to six people.",
         "price": 129,
         "stock": 5,
-        "photo": "casserole.jpg"
+        "photo": "casserole.jpg",
+        "category": "Kitchen"
       },
       {
         "title": "Turned wood vases, pair",
         "description": "Two small vases turned from solid wood, with a glass tube inside for the water.",
         "price": 46,
         "stock": 9,
-        "photo": "wood-vases.jpg"
+        "photo": "wood-vases.jpg",
+        "category": "Kitchen"
       }
     ],
     "packs": 2,
-    "arrives": 4
+    "arrives": 4,
+    "returns": 30
   },
   {
     "email": "paper@example.com",
@@ -90,7 +99,9 @@
         "stock": 30,
         "picture": "books.webp",
         "width": 23.4,
-        "height": 11.9
+        "height": 11.9,
+        "category": "Paper",
+        "model": "books.glb"
       },
       {
         "title": "Pencil cup",
@@ -99,9 +110,12 @@
         "stock": 18,
         "picture": "pencils.webp",
         "width": 9.7,
-        "height": 19.9
+        "height": 19.9,
+        "category": "Paper",
+        "model": "pencils.glb"
       }
-    ]
+    ],
+    "returns": 30
   },
   {
     "email": "wheels@example.com",
@@ -123,7 +137,9 @@
         "stock": 12,
         "picture": "train.webp",
         "width": 19.7,
-        "height": 12.9
+        "height": 12.9,
+        "category": "Toys",
+        "model": "train.glb"
       },
       {
         "title": "Stacking rings",
@@ -132,9 +148,12 @@
         "stock": 16,
         "picture": "rings.webp",
         "width": 11.1,
-        "height": 16.5
+        "height": 16.5,
+        "category": "Toys",
+        "model": "rings.glb"
       }
-    ]
+    ],
+    "returns": 30
   },
   {
     "email": "sapling@example.com",
@@ -156,7 +175,9 @@
         "stock": 9,
         "picture": "snake.webp",
         "width": 15,
-        "height": 47.4
+        "height": 47.4,
+        "category": "Plants",
+        "model": "snake.glb"
       },
       {
         "title": "Small cactus",
@@ -165,9 +186,12 @@
         "stock": 20,
         "picture": "cactus.webp",
         "width": 10.6,
-        "height": 21.4
+        "height": 21.4,
+        "category": "Plants",
+        "model": "cactus.glb"
       }
-    ]
+    ],
+    "returns": 30
   },
   {
     "email": "desk@example.com",
@@ -180,34 +204,87 @@
     ],
     "delivery": 6,
     "packs": 1,
-    "arrives": 2,
+    "arrives": 1,
     "products": [
       {
         "title": "Desk lamp",
         "description": "A steel lamp with a shade that tilts. Its warm light sits 36 cm above the desk.",
         "price": 139,
         "stock": 7,
-        "picture": "lamp.webp",
         "width": 21.6,
-        "height": 41.6
+        "height": 41.6,
+        "category": "Desk",
+        "model": "lamp.glb",
+        "finishes": [
+          {
+            "name": "Yellow",
+            "picture": "lamp.webp"
+          },
+          {
+            "name": "Petrol",
+            "picture": "lamp-petrol.webp"
+          },
+          {
+            "name": "Chalk",
+            "picture": "lamp-chalk.webp"
+          }
+        ]
       },
       {
         "title": "Compact keyboard",
         "description": "A 60% keyboard in petrol, with quiet switches.",
         "price": 159,
         "stock": 11,
-        "picture": "keyboard.webp",
         "width": 32.1,
-        "height": 11.8
+        "height": 11.8,
+        "category": "Desk",
+        "model": "keyboard.glb",
+        "finishes": [
+          {
+            "name": "Petrol",
+            "picture": "keyboard.webp"
+          },
+          {
+            "name": "Yellow",
+            "picture": "keyboard-yellow.webp"
+          },
+          {
+            "name": "Chalk",
+            "picture": "keyboard-chalk.webp"
+          }
+        ]
       },
       {
         "title": "Charging stand",
         "description": "Holds a phone upright while it charges.",
         "price": 59,
         "stock": 14,
-        "picture": "stand.webp",
         "width": 10.2,
-        "height": 12.3
+        "height": 12.3,
+        "category": "Desk",
+        "model": "stand.glb",
+        "finishes": [
+          {
+            "name": "Yellow",
+            "picture": "stand.webp"
+          },
+          {
+            "name": "Petrol",
+            "picture": "stand-petrol.webp"
+          },
+          {
+            "name": "Chalk",
+            "picture": "stand-chalk.webp"
+          }
+        ]
+      }
+    ],
+    "returns": 30,
+    "alsoSells": [
+      {
+        "title": "Over-ear headphones",
+        "price": 244,
+        "stock": 6
       }
     ]
   },
@@ -226,30 +303,147 @@
     "products": [
       {
         "title": "Over-ear headphones",
-        "description": "Closed headphones with soft pads that you can replace yourself.",
+        "description": "Wired or wireless, 38 hours on a charge. Every worn part can be replaced.",
         "price": 249,
         "stock": 8,
-        "picture": "phones.webp",
         "width": 20,
-        "height": 18.4
+        "height": 18.4,
+        "category": "Sound",
+        "model": "phones.glb",
+        "finishes": [
+          {
+            "name": "Petrol",
+            "picture": "phones.webp"
+          },
+          {
+            "name": "Yellow",
+            "picture": "phones-yellow.webp"
+          },
+          {
+            "name": "Chalk",
+            "picture": "phones-chalk.webp"
+          }
+        ],
+        "parts": [
+          "Cushions, pair",
+          "Driver",
+          "Headband strip"
+        ]
       },
       {
         "title": "Shelf speaker",
         "description": "A cloth-covered speaker that is 18 cm tall.",
         "price": 179,
         "stock": 6,
-        "picture": "speaker.webp",
         "width": 9.5,
-        "height": 18.2
+        "height": 18.2,
+        "category": "Sound",
+        "model": "speaker.glb",
+        "finishes": [
+          {
+            "name": "Petrol",
+            "picture": "speaker.webp"
+          },
+          {
+            "name": "Yellow",
+            "picture": "speaker-yellow.webp"
+          },
+          {
+            "name": "Chalk",
+            "picture": "speaker-chalk.webp"
+          }
+        ]
       },
       {
         "title": "Earbuds and case",
         "description": "Two earbuds in a yellow case that charges them.",
         "price": 129,
         "stock": 15,
-        "picture": "buds.webp",
         "width": 6.2,
-        "height": 4.9
+        "height": 4.9,
+        "category": "Sound",
+        "model": "buds.glb",
+        "finishes": [
+          {
+            "name": "Yellow",
+            "picture": "buds.webp"
+          },
+          {
+            "name": "Petrol",
+            "picture": "buds-petrol.webp"
+          },
+          {
+            "name": "Chalk",
+            "picture": "buds-chalk.webp"
+          }
+        ]
+      },
+      {
+        "title": "Cushions, pair",
+        "description": "Two soft pads for the over-ear headphones. They twist off and on by hand.",
+        "price": 24,
+        "stock": 40,
+        "category": "Sound",
+        "picture": "cushions.webp",
+        "width": 17.9,
+        "height": 8.1
+      },
+      {
+        "title": "Driver",
+        "description": "The part that makes the sound. One piece, for either side of the over-ear headphones.",
+        "price": 39,
+        "stock": 40,
+        "category": "Sound",
+        "picture": "driver.webp",
+        "width": 5.3,
+        "height": 5.3
+      },
+      {
+        "title": "Headband strip",
+        "description": "The padded strip under the band of the over-ear headphones. It clips in.",
+        "price": 14,
+        "stock": 40,
+        "category": "Sound",
+        "picture": "strip.webp",
+        "width": 13.2,
+        "height": 5.0
+      }
+    ],
+    "returns": 30
+  },
+  {
+    "email": "second@example.com",
+    "password": "vendorvendor12",
+    "name": "Second Listen",
+    "about": "Listening gear that somebody else has finished with. We test it, clean it and give it new pads.",
+    "awning": "kiln",
+    "sells": [
+      "Sound"
+    ],
+    "delivery": 8,
+    "packs": 2,
+    "arrives": 5,
+    "returns": 30,
+    "products": [],
+    "alsoSells": [
+      {
+        "title": "Over-ear headphones",
+        "price": 179,
+        "stock": 2,
+        "condition": "used",
+        "finishes": [
+          "Petrol",
+          "Yellow"
+        ]
+      },
+      {
+        "title": "Shelf speaker",
+        "price": 118,
+        "stock": 1,
+        "condition": "used",
+        "finishes": [
+          "Chalk"
+        ]
       }
     ]
   }

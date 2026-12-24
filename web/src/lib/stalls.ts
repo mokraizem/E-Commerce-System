@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import audioEmpty from "@/assets/stalls/audio-empty.webp";
 import audioOpen from "@/assets/stalls/audio-open.webp";
 import deskEmpty from "@/assets/stalls/desk-empty.webp";
@@ -93,6 +94,14 @@ export function lookOf(id?: string): Look {
   return { color, onColor, tint, dot };
 }
 
+/** A shop's colours for the classes `bg-(--tint)`, `bg-(--shop)` and `text-(--on-shop)`. */
+export const paintOf = ({ color, onColor, tint }: Look) =>
+  ({
+    "--tint": `light-dark(${tint}, color-mix(in srgb, ${color} 34%, var(--color-paper)))`,
+    "--shop": color,
+    "--on-shop": onColor,
+  }) as CSSProperties;
+
 export const awningIds = awnings.map((a) => a.id) as [AwningId, ...AwningId[]];
 
 export const categories = [
@@ -119,7 +128,9 @@ export const STALL = {
 
 /** Goods are drawn larger than the stall, or a mug would be a dot. */
 const UNITS_PER_CM = 1.75;
-const PRINT = 30;
+/** How large a photo stands next to things with a true size, in centimetres. */
+export const PRINT_CM = 17;
+const PRINT = PRINT_CM * UNITS_PER_CM;
 const SPACE = { width: 100, height: 84, gap: 5 };
 
 /** Puts a shop's first products on its counter. Photos stand there as prints. */
