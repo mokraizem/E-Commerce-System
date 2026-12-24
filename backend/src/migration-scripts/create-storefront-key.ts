@@ -13,7 +13,7 @@ export default async function createStorefrontKey({ container }: ExecArgs) {
     entity: "sales_channel",
     fields: ["id"],
   });
-  let channel = channels[0];
+  let channel: { id: string } | undefined = channels[0];
   if (!channel) {
     const { result } = await createSalesChannelsWorkflow(container).run({
       input: { salesChannelsData: [{ name: "Market" }] },

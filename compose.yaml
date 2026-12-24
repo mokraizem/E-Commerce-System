@@ -5,7 +5,6 @@ name: e-commerce
 x-backend: &backend
   build:
     context: ./backend
-    dockerfile: ../docker/backend.Dockerfile
     target: dev
   depends_on:
     db:

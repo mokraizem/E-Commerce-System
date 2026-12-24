@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-24. Status: **design approved. Steps 1 to 5 (Docker, backend proof, design system, animation setup, accounts and roles) are done. Step 6 (home and the market street) is next.**
 
-Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts `web/` online there by itself. **The backend is not online yet,** so signing in and shops only work on your own computer until it has a host.
+Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts the site and the backend online there by themselves. How that works, and what is still missing online, is under "The live site" in section 3.
 
 This file is the single source of truth. Every decision, step and open question goes here, and it is updated at the end of each step.
 
@@ -192,7 +192,16 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 
 The backend, database and test mailbox start with `up` and `start`. `down` keeps the data and the uploaded photos.
 
-**Settings the backend needs when it goes online:** `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `COOKIE_SECRET`, the four `*_CORS` addresses, `SITE_URL` (the site's address, used in emails and photo links), `SMTP_URL` and `MAIL_FROM` (the email service), and a file store for photos, because the local folder is only for development. The site needs `BACKEND_URL`.
+### The live site
+
+Vercel builds `web/` and `backend/` from `vercel.json` and puts both online together. The site calls the backend over a private address (`BACKEND_URL`, filled in by Vercel), so the backend can't be opened from the internet.
+
+- `backend/live.mjs` starts the live backend. After each new version it first updates the database, which took about 40 seconds in a test with Vercel's limits.
+- After 5 minutes without visitors the backend goes to sleep. Waking it took about 10 seconds in the same test.
+- **Settings in Vercel:** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` come from the Neon database. `JWT_SECRET`, `COOKIE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are added by hand. The last two create the first admin, once.
+- **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. A lasting store for uploaded photos, needed before vendors can add products. Redis (`REDIS_URL`), which the live backend works without for now. A limit on sign-in attempts (step 13).
+- The free Hobby plan is only for personal or non-commercial use. Real sales need a paid plan.
+- `dev sample` is never used online, because that vendor's password is public.
 
 ## 4. Design system
 
@@ -423,7 +432,8 @@ E-Commerce/
   plan.md
   dev.bat               everyday commands
   compose.yaml
-  docker/               Dockerfiles
+  vercel.json           what Vercel puts online
+  docker/               the site's Dockerfile
   web/
     src/app/(shop)/     public pages, sign-in, customer account, vendor pages
     src/app/office/     admin sign-in and dashboard
@@ -437,6 +447,8 @@ E-Commerce/
     public/             images, models
     tests/              unit and browser tests
   backend/
+    Dockerfile          for your computer (dev) and for Vercel (live)
+    live.mjs            starts the live backend
     src/modules/        vendor approval, commission, payment methods
     src/providers/      Stripe, PayPal, cash on delivery
     src/workflows/      split orders, payouts, refunds

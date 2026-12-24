@@ -23,3 +23,18 @@ COPY --chown=node:node . .
 RUN mkdir -p static
 EXPOSE 9000
 CMD ["npm", "run", "dev"]
+
+FROM deps AS build
+COPY --chown=node:node . .
+RUN npx medusa build && npm prune --omit=dev
+
+# The live backend on Vercel.
+FROM base AS live
+ENV NODE_ENV=production PORT=80
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/.medusa/server ./
+COPY --from=build --chown=node:node /app/emails ./emails
+COPY --from=build --chown=node:node /app/live.mjs ./
+RUN mkdir -p static
+EXPOSE 80
+CMD ["node", "live.mjs"]

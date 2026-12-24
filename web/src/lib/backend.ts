@@ -18,7 +18,7 @@ async function send<T>(
   { body, token, shop }: Options,
   extra?: Record<string, string>,
 ): Promise<Answer<T>> {
-  const response = await fetch(url + path, {
+  const response = await fetch(new URL(path, url), {
     method,
     cache: "no-store",
     headers: {
