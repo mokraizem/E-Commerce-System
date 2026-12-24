@@ -196,7 +196,7 @@ The backend, database and test mailbox start with `up` and `start`. `down` keeps
 
 Vercel builds `web/` and `backend/` from `vercel.json` and puts both online together. The site calls the backend over a private address (`BACKEND_URL`, filled in by Vercel), so the backend can't be opened from the internet.
 
-- `backend/live.mjs` starts the live backend. After each new version it first updates the database, which took about 40 seconds in a test with Vercel's limits.
+- `backend/live.mjs` starts the live backend. After each new version it first updates the database, which took about 40 seconds in a test with Vercel's limits. Its port opens at once and visitors wait until it's ready, because Vercel stops a server that takes no connections within 30 seconds.
 - After 5 minutes without visitors the backend goes to sleep. Waking it took about 10 seconds in the same test.
 - **Settings in Vercel:** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` come from the Neon database. `JWT_SECRET`, `COOKIE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are added by hand. The last two create the first admin, once.
 - **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. A lasting store for uploaded photos, needed before vendors can add products. Redis (`REDIS_URL`), which the live backend works without for now. A limit on sign-in attempts (step 13).
