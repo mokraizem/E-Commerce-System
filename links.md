@@ -1,0 +1,50 @@
+# Links
+
+Every page of the marketplace. **On this PC** works while `dev start` or `dev up` is running, **Live** is the public site.
+
+Addresses with NAME or ID are patterns, not links: put a shop's or product's own part there. For example, Plants Store on this PC is <http://localhost:3000/shops/plants-store>. The easiest way to a product is to click it in `/browse`.
+
+## Everyone
+
+| Page | On this PC | Live | What it is for | Who can open it |
+|---|---|---|---|---|
+| `/` | <http://localhost:3000/> | <https://mokraizem-marketplace.vercel.app/> | Home: the market street, search and the bag | Everyone |
+| `/browse` | <http://localhost:3000/browse> | <https://mokraizem-marketplace.vercel.app/browse> | All products, with filters for category, shop and price | Everyone |
+| `/shops/NAME` | `http://localhost:3000/shops/NAME` | `https://mokraizem-marketplace.vercel.app/shops/NAME` | One shop and its products | Everyone, once the shop is open |
+| `/products/NAME` | `http://localhost:3000/products/NAME` | `https://mokraizem-marketplace.vercel.app/products/NAME` | One product and the shops that sell it | Everyone |
+| `/sign-in` | <http://localhost:3000/sign-in> | <https://mokraizem-marketplace.vercel.app/sign-in> | Sign in as a buyer or a vendor | Everyone |
+| `/sign-in?as=vendor` | <http://localhost:3000/sign-in?as=vendor> | <https://mokraizem-marketplace.vercel.app/sign-in?as=vendor> | The same page, starting on vendor | Everyone |
+| `/join` | <http://localhost:3000/join> | <https://mokraizem-marketplace.vercel.app/join> | Register as a buyer or a vendor | Everyone |
+| `/join?as=vendor` | <http://localhost:3000/join?as=vendor> | <https://mokraizem-marketplace.vercel.app/join?as=vendor> | The same page, starting on vendor | Everyone |
+| `/forgot-password` | <http://localhost:3000/forgot-password> | <https://mokraizem-marketplace.vercel.app/forgot-password> | Ask for an email to set a new password | Everyone |
+| `/new-password` | <http://localhost:3000/new-password> | <https://mokraizem-marketplace.vercel.app/new-password> | Set the new password | Whoever has the link from that email |
+
+## Customers
+
+| Page | On this PC | Live | What it is for | Who can open it |
+|---|---|---|---|---|
+| `/account` | <http://localhost:3000/account> | <https://mokraizem-marketplace.vercel.app/account> | The customer's own page. Purchases come here later | Signed-in customers |
+
+## Vendors
+
+| Page | On this PC | Live | What it is for | Who can open it |
+|---|---|---|---|---|
+| `/vendor` | <http://localhost:3000/vendor> | <https://mokraizem-marketplace.vercel.app/vendor> | Apply to open a shop and see its status | Signed-in vendors |
+| `/vendor/products` | <http://localhost:3000/vendor/products> | <https://mokraizem-marketplace.vercel.app/vendor/products> | Change prices and stock, reorder, hide or delete products, set delivery | Vendors with an open shop |
+| `/vendor/products/new` | <http://localhost:3000/vendor/products/new> | <https://mokraizem-marketplace.vercel.app/vendor/products/new> | Add a product with photos and a price | Vendors with an open shop |
+| `/vendor/products/ID` | `http://localhost:3000/vendor/products/ID` | `https://mokraizem-marketplace.vercel.app/vendor/products/ID` | Change one product | The vendor who owns it |
+
+## Admins
+
+| Page | On this PC | Live | What it is for | Who can open it |
+|---|---|---|---|---|
+| `/office` | <http://localhost:3000/office> | <https://mokraizem-marketplace.vercel.app/office> | Admin dashboard: applications, shops, products, customers, commission and categories, log | Admins. No page links to it |
+
+## Only on this PC
+
+| Address | What it is for |
+|---|---|
+| <http://localhost:8025> | Test mailbox. It catches every email the site sends |
+| <http://localhost:9000/health> | Says OK when the backend is running |
+
+Checkout has no page yet. When a page is added, add it here and in `plan.md`, section 7.
