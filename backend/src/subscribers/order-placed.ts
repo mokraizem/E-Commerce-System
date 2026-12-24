@@ -90,7 +90,7 @@ export default async function orderPlaced({
         replyTo: first.email ?? undefined,
         subject: `New order for ${order.seller!.name}`,
         text: `Order ${order.display_id}, ${dollars(order.total)} with delivery\n${goods}\n\nSend it to:\n${address}`,
-        button: { label: "Go to your shop", url: `${siteUrl}/vendor` },
+        button: { label: "See your orders", url: `${siteUrl}/vendor/orders` },
         footer: "Reply to this email to write to the customer.",
         picture: {
           file: stallPicture(order.seller!.metadata?.awning, "open"),

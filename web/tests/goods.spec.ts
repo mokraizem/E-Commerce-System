@@ -1,63 +1,16 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Locator,
-  type Page,
-  test,
-} from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { api, enter, type OwnShop, openShop, sell } from "./own-shop";
 
 // What a vendor does with their own products, and what customers then see.
-const api = process.env.API_URL ?? "http://browser-test-backend:9000";
-const password = "test-only-password";
-const admin = "office@example.com";
-
 let id: string;
-let shop: { id: string; handle: string; token: string };
+let shop: OwnShop;
 let errors: string[];
-
-async function openShop(request: APIRequestContext, email: string) {
-  const post = async (path: string, data: object, token = "") => {
-    const answer = await request.post(api + path, {
-      headers: { authorization: `Bearer ${token}` },
-      data,
-    });
-    expect(answer.ok(), `${path}: ${answer.status()}`).toBe(true);
-    return answer.json();
-  };
-  const fresh = await post("/auth/member/emailpass/register", {
-    email,
-    password,
-  });
-  const { seller } = await post(
-    "/vendor/sellers",
-    {
-      name: `Shop ${id}`,
-      email,
-      member_email: email,
-      currency_code: "usd",
-      metadata: { awning: "kiln", sells: ["Kitchen", "Desk"] },
-    },
-    fresh.token,
-  );
-  const office = await post("/auth/user/emailpass", { email: admin, password });
-  await post(`/admin/sellers/${seller.id}/approve`, {}, office.token);
-  const { token } = await post("/auth/member/emailpass", { email, password });
-  return { id: seller.id, handle: seller.handle, token };
-}
 
 test.beforeEach(async ({ page, request, baseURL }) => {
   id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
   const email = `goods-${id}@example.com`;
-  shop = await openShop(request, email);
-  await page.context().addCookies([
-    {
-      name: "session",
-      value: encodeURIComponent(
-        JSON.stringify({ token: shop.token, email, name: "" }),
-      ),
-      url: baseURL,
-    },
-  ]);
+  shop = await openShop(request, email, `Shop ${id}`);
+  await enter(page, shop, baseURL);
   errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
 });
@@ -101,43 +54,11 @@ const row = (page: Page, name: string) =>
 
 /** Puts products in the shop without the form. */
 async function stock(page: Page, names: string[]) {
-  await page.goto("/vendor/products/new");
-  const { buffer } = await photo(page, "teal");
-  const headers = {
-    authorization: `Bearer ${shop.token}`,
-    "x-seller-id": shop.id,
-  };
-  const sent = await page.request.post(`${api}/vendor/uploads`, {
-    headers,
-    multipart: { files: { name: "a.png", mimeType: "image/png", buffer } },
-  });
-  const { url } = (await sent.json()).files[0];
-  const key = (await (await page.request.get(`${api}/storefront`)).json())
-    .publishable_key;
-  const found = await page.request.get(`${api}/store/product-categories`, {
-    headers: { "x-publishable-api-key": key },
-  });
-  const category = (await found.json()).product_categories[0].id;
-  // The newest comes first, so the last name goes in first.
-  for (const name of names.toReversed()) {
-    const answer = await page.request.post(`${api}/vendor/goods`, {
-      headers,
-      data: {
-        name: `${name} ${id}`,
-        about: "",
-        price: 20,
-        stock: 5,
-        category,
-        photos: [url],
-        width: null,
-        height: null,
-        cutout: false,
-        hidden: false,
-        delivery: { fee: 5, packs: 1, arrives: 3 },
-      },
-    });
-    expect(answer.status(), await answer.text()).toBe(201);
-  }
+  await sell(
+    page.request,
+    shop,
+    names.map((name) => `${name} ${id}`),
+  );
   await page.goto("/vendor/products");
 }
 

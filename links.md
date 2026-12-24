@@ -33,6 +33,8 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 | Page | On this PC | Live | What it is for | Who can open it |
 |---|---|---|---|---|
 | `/vendor` | <http://localhost:3000/vendor> | <https://mokraizem-marketplace.vercel.app/vendor> | Apply to open a shop and see its status | Signed-in vendors |
+| `/vendor/orders` | <http://localhost:3000/vendor/orders> | <https://mokraizem-marketplace.vercel.app/vendor/orders> | Pack orders and hand them to the courier, with the address of each | Vendors with an open shop |
+| `/vendor/payments` | <http://localhost:3000/vendor/payments> | <https://mokraizem-marketplace.vercel.app/vendor/payments> | Turn the ways to pay on and off | Vendors with an open shop |
 | `/vendor/products` | <http://localhost:3000/vendor/products> | <https://mokraizem-marketplace.vercel.app/vendor/products> | Change prices and stock, reorder, hide or delete products, set delivery | Vendors with an open shop |
 | `/vendor/products/new` | <http://localhost:3000/vendor/products/new> | <https://mokraizem-marketplace.vercel.app/vendor/products/new> | Add a product with photos and a price | Vendors with an open shop |
 | `/vendor/products/ID` | `http://localhost:3000/vendor/products/ID` | `https://mokraizem-marketplace.vercel.app/vendor/products/ID` | Change one product | The vendor who owns it |

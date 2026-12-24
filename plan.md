@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done. The vendor dashboard and the admin dashboard (steps 8 and 12) are being built next, then the checkout (step 9, done with test payments).**
+Last updated: 2026-12-24. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done, and so are the admin dashboard (step 12) and the checkout with test payments (step 9). Of the vendor dashboard (step 8), products, orders and ways to pay are done. The shop's own settings come next.**
 
 Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts the site and the backend online there by themselves. How that works, and what is still missing online, is under "The live site" in section 3.
 
@@ -96,8 +96,9 @@ How it works now (step 9):
 3. `POST /storefront/checkout` checks stock, prices, delivery and the shops' ways to pay again. If the total isn't exactly what the customer saw, nothing is ordered.
 4. One payment, one order per shop, 10% commission on the goods and not on delivery. A double click or a lost connection can't buy twice.
 5. The customer gets a receipt and every shop gets its own part by email. `/orders/ID` shows the parcels, only to the customer who ordered.
+6. The vendor moves a parcel from To pack to Packed to With the courier on `/vendor/orders`. The customer sees each step on `/orders/ID` and gets an email when it leaves. A packed parcel can go back to be packed, one that left can't. A parcel stays in the vendor's list for 30 days after it left.
 
-**Ways to pay:** a shop's choice is the list `payments` in its metadata, with `card`, `paypal` and `cash`. A shop without the list takes cards. The switches for vendors come with step 8's shop settings.
+**Ways to pay:** a shop's choice is the list `payments` in its metadata, with `card`, `paypal` and `cash`. A shop without the list takes cards. Vendors turn them on and off on `/vendor/payments`. A way the market can't take yet can't be turned on, and with nothing on, nobody can buy from the shop.
 
 **Test payments only.** Outside the live site, "Card" uses Medusa's built-in test payment, which accepts everything and moves no money. The page says so. On the live site no way to pay exists yet, so nobody can order there. To connect a card company: add its provider to `backend/medusa-config.ts`, name it in `backend/src/lib/payments.ts`, and add its card field to the payment page.
 
@@ -153,7 +154,8 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | Vendors publish products without a check | Off by default | Switched on, because vendors have full control of their shop |
 | Working out payouts and refunds | Yes, but nothing starts them | We start them from our own job, step 10 |
 | Stripe payouts to vendors | A package is listed in its README, untested | Test in step 10 |
-| Payment methods chosen per shop | No | Build in step 8 |
+| Payment methods chosen per shop | No | Added in `backend/src/lib/payments.ts` |
+| Packing and sending a shop's own orders | Yes, for part of an order or all of it | Use it for whole orders, with one simple list of our own in `backend/src/lib/parcels.ts` |
 | PayPal for several vendors, cash on delivery commission | No | Build in step 10 |
 | Vendor identity checks, automated split payouts | Paid edition only | Stripe does its own identity checks. The rest is ours |
 
@@ -393,6 +395,8 @@ The home page (step 6) added these:
 | `/orders/ID` | The parcels of one order and where they are | The customer who ordered |
 | `/account` | The customer's own page. Orders and returns join it in step 11 | Customers, others go to `/sign-in` |
 | `/vendor` | Apply to open a shop, see whether it is approved, what the vendor keeps of a sale | Vendors, others go to `/join` |
+| `/vendor/orders` | The shop's orders: what to pack, what is packed, what is with the courier | Vendors with an open shop |
+| `/vendor/payments` | The ways to pay that the shop takes. What the shop earned joins it in step 10 | Vendors with an open shop |
 | `/vendor/products` | The shop's products: price, stock, order, hiding, deleting, delivery | Vendors with an open shop |
 | `/vendor/products/new` | Add a product with photos and a price | Vendors with an open shop |
 | `/vendor/products/ID` | Change one product | The vendor whose product it is |
@@ -463,7 +467,7 @@ How the data works:
 | Create account and sign-in page | Hover or click a side, buyer or seller, and it opens | Motion | Tab |
 | Open a shop | The stall changes while the form is filled in. Drag sample goods onto the counter | Three.js, Anime.js | Form and buttons |
 | What you keep | Slide the price and see the commission | Anime.js | Arrow keys |
-| Orders | Drag an order from To pack to Packed to With the courier. Double-click for the address | Motion | Button on each order |
+| Orders | Drag an order from To pack to Packed to With the courier. Double-click for the address | Motion | Button on each order. On a phone a finger scrolls, and the order flies to its next column by itself |
 | Products and stock | Change price and stock in the row, show, hide or delete a product, bring back the last deleted one. Rows can be dragged into the order customers see | GSAP Flip, Motion | Buttons, arrow keys on the handle of a row |
 | Add or change a product | Drop photos on the left half and drag them into order. The price tag swings when the price changes. The size stands next to a mug | Anime.js, GSAP Flip | Choose photos, "Put it first" |
 | Empty counter, product saved | Turn the stall. Drop a photo onto the empty one to start | Three.js | Buttons |
@@ -498,6 +502,7 @@ E-Commerce/
   docker/               the site's Dockerfile
   web/
     src/app/(shop)/     public pages, sign-in, customer account, vendor pages
+    src/app/vendor/     orders, products and payments of a vendor's own shop
     src/app/office/     admin sign-in and dashboard
     src/app/actions.ts  everything a form can do: sign in, open a shop, approve
     src/sections/       one folder per section in section 7
@@ -536,7 +541,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Done: sign-up, sign-in, the window, opening a shop, approving and declining, applying again, forgotten passwords, three emails |
 | 6 | Home and the market street | `feat: add home and market street` | Done: the 3D street, search, true-size shelf, bag with parcels, your own stall, footer |
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, finishes, shops compared, spare parts |
-| 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders, payment methods and shop settings follow |
+| 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders and ways to pay done: columns to drag between, addresses, the email when a parcel leaves, switches for the ways to pay. Shop settings (sign, awning, closing for a while) follow |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | Done with test payments: bag by shop, saved for later, address, one payment, an order per shop, commission, emails, parcels page. A real card company waits for the country |
 | 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
 | 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | |
@@ -605,6 +610,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | The checkout is built with test payments, and the card company is chosen once the country is known |
 | 2026-12-24 | The total a customer sees is the only amount that can be charged. If a price changed in between, the order is refused with the reason |
 | 2026-12-24 | The email field from the design is left out at checkout, because whoever pays is signed in. The page says where the receipt goes |
+| 2026-12-24 | The vendor's page from the design is split into Orders, Products and Payments, because one page with everything gets long on a phone. The look stays as approved |
+| 2026-12-24 | A vendor sends an order whole, in one parcel. Nobody marks a parcel as arrived yet, that comes with the customer's dashboard in step 11 |
 
 ## 12. Sources
 

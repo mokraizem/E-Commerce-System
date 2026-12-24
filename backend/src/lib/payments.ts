@@ -1,5 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import {
+  ContainerRegistrationKeys,
+  MedusaError,
+} from "@medusajs/framework/utils";
+import { updateSellersWorkflow } from "@mercurjs/core/workflows";
 
 /** The ways to pay that a shop can turn on. */
 export const METHODS = ["card", "paypal", "cash"] as const;
@@ -40,4 +44,38 @@ export async function shopsRefusing(
   return data
     .filter((seller) => !methodsOf(seller.metadata).includes(method))
     .map((seller) => seller.name);
+}
+
+async function metadataOf(container: MedusaContainer, shop: string) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({
+    entity: "seller",
+    fields: ["metadata"],
+    filters: { id: shop },
+  });
+  return data[0]?.metadata;
+}
+
+export const methodsOfShop = async (container: MedusaContainer, shop: string) =>
+  methodsOf(await metadataOf(container, shop));
+
+/** Sets what a shop takes. With nothing on, nobody can buy from it. */
+export async function setMethods(
+  container: MedusaContainer,
+  shop: string,
+  methods: Method[],
+) {
+  const metadata = await metadataOf(container, shop);
+  const before = methodsOf(metadata);
+  if (methods.some((m) => !providers[m] && !before.includes(m)))
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      "The market can't take this way to pay yet.",
+    );
+  await updateSellersWorkflow(container).run({
+    input: {
+      selector: { id: shop },
+      update: { metadata: { ...metadata, payments: methods } },
+    },
+  });
 }

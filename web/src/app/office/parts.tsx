@@ -1,16 +1,12 @@
 "use client";
 
 import * as m from "motion/react-m";
-import {
-  type ReactNode,
-  useState,
-  useSyncExternalStore,
-  useTransition,
-} from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import type { Result } from "@/app/actions";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { TextArea } from "@/components/text-field";
+import { useHere } from "@/lib/use-here";
 
 /** Grey on the white page, with white fields and chips on it. */
 export const PANEL =
@@ -225,15 +221,9 @@ export function Reason({
   );
 }
 
-const never = () => () => {};
-
 /** A date in the reader's own time zone, which the server doesn't know. */
 export function When({ at, time }: { at: string; time?: boolean }) {
-  const here = useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
+  const here = useHere();
   const text = new Intl.DateTimeFormat("en", {
     day: "numeric",
     month: "short",

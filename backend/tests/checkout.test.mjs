@@ -221,3 +221,81 @@ test("an order is only for the person who made it", async () => {
   assert.equal((await look(other)).status, 404);
   assert.equal((await look({})).status, 401);
 });
+
+test("a shop packs and sends its own parcels, and the customer hears of it", async () => {
+  const post = await openShop("post");
+  const pot = await sell(post, "Pot", 10, 5, 2);
+  assert.equal((await buy(order([one(pot, 2)], 22))).status, 201);
+  const [{ id: group }] = (await groups(buyer)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+  const list = async (shop = post) => (await ok("GET", "/vendor/parcels", shop.headers)).parcels;
+  const [parcel, ...others] = await list();
+  assert.equal(others.length, 0);
+  assert.equal(parcel.stage, "waiting");
+  assert.equal(parcel.items[0].count, 2);
+  // Packed in one day and there in three.
+  assert.equal(new Date(parcel.arrives_by) - new Date(parcel.send_by), 2 * 24 * 60 * 60 * 1000);
+  assert.deepEqual(parcel.address, { name: "Sam de Vries", street: "1 Test Street", city: "10001 Test", country: "us" });
+
+  const move = (stage, headers = post.headers) => call("POST", `/vendor/parcels/${parcel.id}`, headers, { stage });
+  const customerSees = async () => (await ok("GET", `/storefront/orders/${group}`, buyer)).parcels[0].stage;
+  // Nobody else can see it or touch it.
+  assert.ok((await list(clay)).every((p) => p.id !== parcel.id));
+  assert.equal((await move("packed", clay.headers)).status, 404);
+  assert.equal((await move("packed", buyer)).status, 401);
+  assert.equal((await move("eaten")).status, 400);
+
+  // Twice at the same moment packs it once.
+  const twice = await Promise.all([move("packed"), move("packed")]);
+  assert.deepEqual(twice.map((t) => t.status), [204, 204], JSON.stringify(twice));
+  assert.equal((await list())[0].stage, "packed");
+  assert.equal(await customerSees(), 1);
+  assert.equal(await left(pot), 3);
+
+  assert.equal((await move("waiting")).status, 204);
+  assert.equal((await list())[0].stage, "waiting");
+  assert.equal(await customerSees(), 0);
+  assert.equal(await left(pot), 3);
+
+  // Straight from the shelf to the courier. From there it doesn't come back.
+  assert.equal((await move("sent")).status, 204);
+  assert.equal((await list())[0].stage, "sent");
+  assert.equal(await customerSees(), 2);
+  assert.equal(await left(pot), 3);
+  assert.match((await move("packed")).data.message, /already with the courier/);
+
+  for (let i = 0; ; i++) {
+    const query = encodeURIComponent(`to:${email("buyer")} subject:"on its way"`);
+    const { messages } = await (await fetch(`${MAIL}/api/v1/search?query=${query}`)).json();
+    if (messages.length) {
+      assert.equal(messages.length, 1);
+      const { Text } = await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json();
+      assert.match(Text, /2 × Pot/);
+      assert.match(Text, new RegExp(`/orders/${group}`));
+      break;
+    }
+    assert.ok(i < 40, "No email about the parcel");
+    await new Promise((done) => setTimeout(done, 250));
+  }
+});
+
+test("a shop chooses how customers can pay it", async () => {
+  const till = await openShop("till");
+  const cup = await sell(till, "Cup", 10, 5, 2);
+  const set = (methods) => call("POST", "/vendor/payments", till.headers, { methods });
+  const taken = async () =>
+    (await ok("GET", "/vendor/payments", till.headers)).methods.filter((m) => m.on).map((m) => m.id);
+  assert.deepEqual(await taken(), ["card"]);
+
+  assert.equal((await set([])).status, 204);
+  assert.deepEqual(await taken(), []);
+  assert.match((await buy(order([one(cup)], 12))).data.message, /can't be paid this way/);
+  assert.match((await set(["paypal"])).data.message, /can't take this way to pay yet/);
+  assert.equal((await set(["gold"])).status, 400);
+  assert.equal((await call("POST", "/vendor/payments", buyer, { methods: ["card"] })).status, 401);
+
+  // The rest of what the shop saved is still there.
+  assert.equal((await set(["card"])).status, 204);
+  assert.deepEqual((await ok("GET", "/vendor/goods", till.headers)).delivery, { fee: 2, packs: 1, arrives: 3 });
+  assert.equal((await buy(order([one(cup)], 12))).status, 201);
+});

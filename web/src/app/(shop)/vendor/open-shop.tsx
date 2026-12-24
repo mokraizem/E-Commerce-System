@@ -193,8 +193,14 @@ function Status({ shop, onEdit }: { shop: VendorShop; onEdit: () => void }) {
         {status === "open" && (
           <>
             <Link
-              href="/vendor/products"
+              href="/vendor/orders"
               className="inline-flex min-h-13 items-center rounded-full bg-ink px-6 font-semibold text-paper transition hover:bg-ink/85 active:scale-97"
+            >
+              Your orders
+            </Link>
+            <Link
+              href="/vendor/products"
+              className="inline-flex min-h-13 items-center rounded-full bg-ink/8 px-6 font-semibold transition hover:bg-ink/14 active:scale-97"
             >
               Your products
             </Link>

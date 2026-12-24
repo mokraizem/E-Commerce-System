@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const lateTests = ["goods.spec.ts", "office.spec.ts"];
+const lateTests = ["goods.spec.ts", "office.spec.ts", "orders.spec.ts"];
 
 export default defineConfig({
   testDir: "./tests",
