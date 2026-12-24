@@ -29,6 +29,8 @@ export type Offer = {
   price: number;
   condition: { code: string; label: string };
   in_stock: boolean;
+  /** How many can be bought. Nothing when the shop doesn't count them. */
+  stock: number | null;
 };
 
 const COLUMNS = `
@@ -38,6 +40,7 @@ const COLUMNS = `
     then v.title end as finish,
   c.price, coalesce(k.code, 'new') as condition_code, coalesce(k.label, 'New') as condition_label,
   not o.manage_inventory or o.allow_backorder or coalesce(i.stock, 0) > 0 as in_stock,
+  case when o.manage_inventory and not o.allow_backorder then coalesce(i.stock, 0) end as stock,
   s.created_at as shop_opened,
   case when jsonb_typeof(o.metadata->'place') = 'number' then (o.metadata->>'place')::int end as place_in_shop,
   case when jsonb_typeof(s.metadata->'arrives') = 'number' then (s.metadata->>'arrives')::numeric end as arrives`;
@@ -74,8 +77,9 @@ const ORDER = {
   fast: "arrives nulls last, price, id",
 };
 
-type Row = Omit<Offer, "price" | "condition"> & {
+type Row = Omit<Offer, "price" | "condition" | "stock"> & {
   price: string;
+  stock: string | null;
   condition_code: string;
   condition_label: string;
 };
@@ -92,6 +96,7 @@ const toOffer = (row: Row): Offer => ({
   price: Number(row.price),
   condition: { code: row.condition_code, label: row.condition_label },
   in_stock: row.in_stock,
+  stock: row.stock === null ? null : Number(row.stock),
 });
 
 /** What is on sale. The store API can't sort by price or filter by category across shops, so this asks the database. */
@@ -159,6 +164,13 @@ export async function listOffers(container: MedusaContainer, product: string) {
   return rows.map(toOffer) as Offer[];
 }
 
+/** These offers as they are now. The ones that are no longer on sale are left out. */
+export async function findOffers(container: MedusaContainer, ids: string[]) {
+  const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  const { rows } = await db.raw(`select ${COLUMNS} ${ON_SALE} and o.id = any(:ids)`, { ids });
+  return rows.map(toOffer) as Offer[];
+}
+
 /** The shops behind these offers, with what a visitor may know about them. */
 export async function listSellers(container: MedusaContainer, offers: Offer[]) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
@@ -169,3 +181,7 @@ export async function listSellers(container: MedusaContainer, offers: Offer[]) {
   });
   return data;
 }
+
+/** The finish of something that was sold. A product with one variant has a placeholder instead. */
+export const finishOf = (variant?: string | null) =>
+  variant && !["Default", "One size"].includes(variant) ? variant : null;

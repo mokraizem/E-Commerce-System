@@ -3,14 +3,18 @@ import { cache } from "react";
 import { backend } from "./backend";
 import type {
   Category,
+  CheckoutOptions,
   Filter,
   Found,
+  Method,
   Product,
   ProductPage,
   Rates,
+  SentParcel,
   Shop,
   Stocked,
 } from "./market";
+import { methods } from "./market";
 import { awningIds, lookOf } from "./stalls";
 
 // A vendor writes the metadata, so nothing in it can be trusted to be there or to have the right type.
@@ -35,6 +39,7 @@ type OfferAnswer = {
   price: number;
   condition: { code: string; label: string };
   in_stock: boolean;
+  stock: number | null;
 };
 type CatalogAnswer = {
   products: OfferAnswer[];
@@ -128,7 +133,6 @@ export const browseProducts = (
     offset,
   });
 
-/** The price of the most expensive thing in the market. */
 /** What the market keeps of a sale. An admin sets it. */
 export async function getCommission() {
   const answer = await backend.get<{ commission: Rates }>("/storefront");
@@ -136,6 +140,7 @@ export async function getCommission() {
   return answer.data.commission;
 }
 
+/** The price of the most expensive thing in the market. */
 export async function getHighestPrice() {
   const { products } = await findInCatalog({ sort: "high", limit: 1 });
   return products[0]?.price ?? 0;
@@ -202,6 +207,50 @@ export async function getProduct(
   };
 }
 
+/** These offers as they are now. What is no longer for sale is missing. */
+export async function findOffers(ids: string[]) {
+  const found = await backend.post<CatalogAnswer>("/storefront/bag", {
+    body: { offers: ids },
+  });
+  if (!found.ok) throw new Error(`Bag: ${found.message}`);
+  const { products, sellers } = found.data;
+  return toProducts(products, sellers.map(toShop));
+}
+
+/** The ways to pay and where to send it. Nothing while the market can't take orders. */
+export async function getCheckout(token: string) {
+  const answer = await backend
+    .get<CheckoutOptions>("/storefront/checkout", { token })
+    .catch(() => undefined);
+  return answer?.ok ? answer.data : undefined;
+}
+
+type ParcelAnswer = Omit<SentParcel, "shop" | "items"> & {
+  seller: SellerAnswer;
+  items: (Omit<SentParcel["items"][number], "image"> & {
+    thumbnail: string | null;
+  })[];
+};
+
+/** What each shop sends for one order, or nothing if it isn't this customer's. */
+export async function getOrder(id: string, token: string) {
+  const answer = await backend.get<{ parcels: ParcelAnswer[] }>(
+    `/storefront/orders/${encodeURIComponent(id)}`,
+    { token },
+  );
+  if (!answer.ok) return;
+  return answer.data.parcels.map<SentParcel>(
+    ({ seller, items, ...parcel }) => ({
+      ...parcel,
+      shop: toShop(seller),
+      items: items.map(({ thumbnail, ...item }) => ({
+        ...item,
+        image: filePath(thumbnail),
+      })),
+    }),
+  );
+}
+
 type Query = {
   q?: string;
   category?: string;
@@ -238,6 +287,7 @@ function toProducts(offers: OfferAnswer[], shops: Shop[]) {
       condition:
         offer.condition.code === "new" ? undefined : offer.condition.label,
       soldOut: !offer.in_stock,
+      stock: offer.stock ?? undefined,
       price: offer.price,
       image: filePath(offer.thumbnail),
       size:
@@ -250,7 +300,8 @@ function toProducts(offers: OfferAnswer[], shops: Shop[]) {
 }
 
 function toShop({ id, handle, name, metadata }: SellerAnswer): Shop {
-  const { awning, sells, packs, arrives, delivery, returns } = metadata ?? {};
+  const { awning, sells, packs, arrives, delivery, returns, payments } =
+    metadata ?? {};
   const known = awningIds.find((a) => a === awning) ?? awningIds[0];
   return {
     ...lookOf(known),
@@ -263,8 +314,14 @@ function toShop({ id, handle, name, metadata }: SellerAnswer): Shop {
     arrives: amount(arrives),
     delivery: amount(delivery),
     returns: amount(returns),
+    // A shop that never chose takes cards, like in the backend.
+    pays: Array.isArray(payments)
+      ? methodIds.filter((m) => payments.includes(m))
+      : ["card"],
   };
 }
+
+const methodIds = Object.keys(methods) as Method[];
 
 const amount = (value: unknown) =>
   typeof value === "number" && value >= 0 ? value : undefined;

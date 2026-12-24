@@ -72,7 +72,10 @@ test("a visitor fills a bag, then signs up in a window to pay", async ({
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(bag).toHaveText("Bag, 1");
   await page.getByRole("button", { name: "Check out" }).click();
-  await expect(page.getByText("You are signed in and can pay.")).toBeVisible();
+  await page.waitForURL("**/bag");
+  await expect(page.getByRole("region", { name: "In your bag" })).toContainText(
+    "White everyday mug",
+  );
 });
 
 test("the window closes by dragging it down", async ({ page }) => {

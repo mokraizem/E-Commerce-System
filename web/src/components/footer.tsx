@@ -12,6 +12,7 @@ export function Footer({ shops, openShop, signedIn }: Props) {
       <div className="page-width grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-8 gap-y-10">
         <Column title="Buy">
           <Item href="/browse">All products</Item>
+          <Item href="/bag">Your bag</Item>
         </Column>
         {shops.length > 0 && (
           <Column title="Shops">

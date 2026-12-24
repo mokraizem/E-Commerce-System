@@ -117,27 +117,32 @@ test("the first product also sets up delivery, and can be bought", async () => {
   assert.equal(goods.borrowed, false);
   assert.deepEqual((await goodsOf(clay)).delivery, delivery);
 
-  const { regions } = await ok("GET", "/store/regions", store);
-  const { cart } = await ok("POST", "/store/carts", store, {
+  // Only someone with an account can buy.
+  const email = `buyer-${run}@example.com`;
+  const { token } = await ok("POST", "/auth/customer/emailpass/register", {}, { email, password });
+  await ok("POST", "/store/customers", { ...store, ...bearer(token) }, { email });
+  const buyer = { ...store, ...(await signIn("customer", email)) };
+  const { regions } = await ok("GET", "/store/regions", buyer);
+  const { cart } = await ok("POST", "/store/carts", buyer, {
     region_id: regions[0].id,
-    email: `buyer-${run}@example.com`,
+    email,
     shipping_address: {
       first_name: "Test", last_name: "Buyer", address_1: "1 Test Street",
       city: "Test", postal_code: "10001", country_code: regions[0].countries[0].iso_2,
     },
   });
-  await ok("POST", `/store/carts/${cart.id}/line-items`, store, { offer_id: goods.id, quantity: 2 });
-  const { shipping_options } = await ok("GET", `/store/shipping-options?cart_id=${cart.id}`, store);
+  await ok("POST", `/store/carts/${cart.id}/line-items`, buyer, { offer_id: goods.id, quantity: 2 });
+  const { shipping_options } = await ok("GET", `/store/shipping-options?cart_id=${cart.id}`, buyer);
   const [option] = Array.isArray(shipping_options)
     ? shipping_options
     : Object.values(shipping_options).flat();
   assert.equal(option.amount, 6);
-  await ok("POST", `/store/carts/${cart.id}/shipping-methods`, store, { option_id: option.id });
-  const { payment_collection } = await ok("POST", "/store/payment-collections", store, { cart_id: cart.id });
-  await ok("POST", `/store/payment-collections/${payment_collection.id}/payment-sessions`, store, {
+  await ok("POST", `/store/carts/${cart.id}/shipping-methods`, buyer, { option_id: option.id });
+  const { payment_collection } = await ok("POST", "/store/payment-collections", buyer, { cart_id: cart.id });
+  await ok("POST", `/store/payment-collections/${payment_collection.id}/payment-sessions`, buyer, {
     provider_id: "pp_system_default",
   });
-  await ok("POST", `/store/carts/${cart.id}/complete`, store);
+  await ok("POST", `/store/carts/${cart.id}/complete`, buyer);
 
   // Two are sold but not sent. The vendor counts what is left to sell.
   assert.equal((await goodsOf(clay)).goods[0].stock, 3);

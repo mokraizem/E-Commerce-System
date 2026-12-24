@@ -78,6 +78,7 @@ export const toStreet = ({
   name,
   awning,
   sells,
+  pays: [],
 });
 
 /** What was just saved, as it stands on the counter. */

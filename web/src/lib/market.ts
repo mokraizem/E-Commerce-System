@@ -14,6 +14,15 @@ export type Shop = Look & {
   delivery?: number;
   /** Days in which a customer can send something back. */
   returns?: number;
+  /** The ways to pay that the vendor turned on. */
+  pays: Method[];
+};
+
+export type Method = "card" | "paypal" | "cash";
+export const methods: Record<Method, string> = {
+  card: "Card",
+  paypal: "PayPal",
+  cash: "Cash on delivery",
 };
 
 export type Product = {
@@ -27,6 +36,8 @@ export type Product = {
   /** Says so when it isn't new. */
   condition?: string;
   soldOut: boolean;
+  /** How many are left, if the shop counts them. */
+  stock?: number;
   price: number;
   /** The address of the photo, or nothing. */
   image: string;
@@ -60,6 +71,44 @@ export type ProductPage = {
   more: Product[];
   /** Spare parts, and the shop that sells them. */
   parts: Product[];
+};
+
+export type Address = {
+  name: string;
+  street: string;
+  city: string;
+  postcode: string;
+  country: string;
+};
+
+/** What the payment page needs to know. */
+export type CheckoutOptions = {
+  /** The ways to pay that work. With `test`, no money moves. */
+  methods: { id: Method; test: boolean }[];
+  countries: { code: string; name: string }[];
+  /** Where the last order went. */
+  address?: Address;
+};
+
+/** What one shop sends for an order. */
+export type SentParcel = {
+  number: number;
+  shop: Shop;
+  total: number;
+  delivery: number;
+  paid: boolean;
+  refunded: boolean;
+  cancelled: boolean;
+  /** 0 ordered, 1 packed, 2 on its way, 3 at the door. */
+  stage: number;
+  items: {
+    id: string;
+    name: string;
+    finish: string | null;
+    image: string;
+    count: number;
+    price: number;
+  }[];
 };
 
 export type Category = { handle: string; name: string };

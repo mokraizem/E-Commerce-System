@@ -38,7 +38,7 @@ export async function sendMail(letter: Letter) {
 <tr><td align="center" valign="bottom" style="padding:24px 24px 0;background:${picture.background};line-height:0"><img src="cid:picture" alt="" width="200" style="display:block"></td></tr>
 <tr><td style="padding:28px;${font};font-size:17px;line-height:1.47;color:#15181a">
 <h1 style="margin:0;font-size:28px;line-height:1.1;letter-spacing:-0.02em">${escape(subject)}</h1>
-<p style="margin:16px 0 24px">${escape(text)}</p>
+<p style="margin:16px 0 24px">${escape(text).replaceAll("\n", "<br>")}</p>
 <a href="${escape(button.url)}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:${button.color ?? "#15181a"};color:#ffffff;font-weight:600;text-decoration:none">${escape(button.label)}</a>
 <p style="margin:24px 0 0;font-size:15px;color:#5d656a">${escape(footer)}</p>
 </td></tr></table></body></html>`,

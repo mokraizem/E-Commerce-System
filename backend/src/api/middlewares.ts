@@ -77,6 +77,14 @@ export default defineMiddlewares({
     },
     { matcher: "/vendor/*", middlewares: [requireApprovedShop] },
     {
+      matcher: "/storefront/checkout",
+      middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
+    },
+    {
+      matcher: "/storefront/orders/*",
+      middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
+    },
+    {
       matcher: "/storefront/questions",
       middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
     },

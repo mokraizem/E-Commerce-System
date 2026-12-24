@@ -4,10 +4,11 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { type Ref, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Ref } from "react";
 import { Button } from "@/components/button";
 import { PRODUCT_DRAG_TYPE } from "@/components/product-card";
-import { type BagItem, useBag } from "@/lib/bag";
+import { type Parcel, parcelsOf, useBag } from "@/lib/bag";
 import { arrival, type Product, plural, withFinish } from "@/lib/market";
 import { useSignInWindow } from "@/lib/sign-in-window";
 
@@ -21,15 +22,14 @@ type Props = { products: Product[]; signedIn: boolean };
 export function Parcels({ products, signedIn }: Props) {
   const { items, dragged, add, take, empty } = useBag();
   const openSignIn = useSignInWindow((w) => w.open);
-  const [paying, setPaying] = useState(false);
+  const router = useRouter();
 
-  const parcels = Object.values(
-    Object.groupBy(items, (i) => i.product.shop.id),
-  ).filter((p) => p !== undefined);
-  const goods = items.reduce((sum, i) => sum + i.product.price * i.count, 0);
-  const fees = parcels.map(([first]) => first?.product.shop.delivery);
-  const delivery = fees.reduce<number>((sum, fee) => sum + (fee ?? 0), 0);
-  const isFull = !fees.includes(undefined);
+  const parcels = parcelsOf(items);
+  const total = parcels.reduce(
+    (sum, p) => sum + p.goods + (p.shop.delivery ?? 0),
+    0,
+  );
+  const isFull = parcels.every((p) => p.shop.delivery !== undefined);
 
   return (
     <section
@@ -102,11 +102,7 @@ export function Parcels({ products, signedIn }: Props) {
         <div className="mt-8 flex min-h-80 flex-wrap items-end gap-x-6 gap-y-8">
           <AnimatePresence mode="popLayout">
             {parcels.map((parcel) => (
-              <Parcel
-                key={parcel[0]?.product.shop.id}
-                items={parcel}
-                onTake={take}
-              />
+              <Box key={parcel.shop.id} parcel={parcel} onTake={take} />
             ))}
             {!parcels.length && (
               <m.p
@@ -126,7 +122,7 @@ export function Parcels({ products, signedIn }: Props) {
             {parcels.length ? (
               <>
                 <span>{plural(parcels.length, "parcel")},</span>
-                <Amount value={goods + delivery} label="Bag total" />
+                <Amount value={total} label="Bag total" />
                 <span>{isFull ? "with delivery" : "plus delivery"}</span>
               </>
             ) : (
@@ -143,34 +139,26 @@ export function Parcels({ products, signedIn }: Props) {
             </Button>
             <Button
               disabled={!items.length}
-              onClick={() => (signedIn ? setPaying(true) : openSignIn())}
+              onClick={() => (signedIn ? router.push("/bag") : openSignIn())}
               className="min-h-14 bg-white! px-7 text-[19px] text-[#15181a]! hover:bg-white/85!"
             >
               Check out
             </Button>
           </div>
         </div>
-        {paying && signedIn && items.length > 0 && (
-          <p role="status" className="mt-3">
-            You are signed in and can pay. The checkout itself comes in a later
-            step.
-          </p>
-        )}
       </div>
     </section>
   );
 }
 
-type ParcelProps = { items: BagItem[]; onTake: (id: string) => void };
+type BoxProps = { parcel: Parcel; onTake: (id: string) => void };
 
 /** An open box with what one shop sends. */
-function Parcel({
-  items,
+function Box({
+  parcel: { shop, items },
   onTake,
   ref,
-}: ParcelProps & { ref?: Ref<HTMLDivElement> }) {
-  const shop = items[0]?.product.shop;
-  if (!shop) return null;
+}: BoxProps & { ref?: Ref<HTMLDivElement> }) {
   return (
     <m.section
       ref={ref}

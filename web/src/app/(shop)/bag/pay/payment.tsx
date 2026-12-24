@@ -1,0 +1,323 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { Button } from "@/components/button";
+import { TextField } from "@/components/text-field";
+import { type Parcel, useBag } from "@/lib/bag";
+import {
+  type CheckoutOptions,
+  dollars,
+  type Method,
+  methods,
+  plural,
+} from "@/lib/market";
+import { paintOf } from "@/lib/stalls";
+import { placeOrder } from "../actions";
+import { Steps } from "../steps";
+import { onTotal, sumOf, Total } from "../total";
+import { useFreshBag } from "../use-fresh-bag";
+
+const FORM = "address";
+const paidBy: Record<Method, string> = {
+  card: "By card",
+  paypal: "With PayPal",
+  cash: "Cash at the door",
+};
+
+type Props = {
+  buyer: { name: string; email: string };
+  options?: CheckoutOptions;
+};
+
+/** Paying for what is in the bag. A bag that can't be ordered goes back to its own page, which says why. */
+export function Payment(props: Props) {
+  const router = useRouter();
+  const { parcels, loaded, isReady, check } = useFreshBag();
+  const [placed, setPlaced] = useState(false);
+  const goBack = loaded && !isReady && !placed;
+  useEffect(() => {
+    if (goBack) router.replace("/bag");
+  }, [goBack, router]);
+
+  if (placed)
+    return (
+      <h1 role="status" className="mt-15 text-display text-balance">
+        Your order is placed
+      </h1>
+    );
+  // The bag is read in the browser, so the server can't show this yet.
+  if (!loaded || !isReady) return null;
+  return (
+    <Checkout
+      {...props}
+      parcels={parcels}
+      onRefused={check}
+      onPlaced={() => setPlaced(true)}
+    />
+  );
+}
+
+type CheckoutProps = Props & {
+  parcels: Parcel[];
+  onRefused: () => Promise<void>;
+  onPlaced: () => void;
+};
+
+/** How to pay and where it goes. Only what every shop in the bag accepts can be used. */
+function Checkout(props: CheckoutProps) {
+  const { parcels, buyer, options, onRefused, onPlaced } = props;
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  const [error, setError] = useState("");
+  const ways = options?.methods ?? [];
+  const takenBy = (id: Method) =>
+    parcels.filter((p) => p.shop.pays.includes(id)).length;
+  const [picked, pick] = useState(
+    () => ways.find((w) => takenBy(w.id) === parcels.length)?.id,
+  );
+  const way = ways.find((w) => w.id === picked);
+  const covers = !!way && takenBy(way.id) === parcels.length;
+  const countries = options?.countries ?? [];
+  const last = options?.address;
+
+  function submit(form: FormData) {
+    if (!way) return;
+    setError("");
+    const { items, order, empty } = useBag.getState();
+    start(async () => {
+      const answer = await placeOrder(
+        {
+          key: order,
+          items: items.map((i) => ({ offer: i.product.id, count: i.count })),
+          method: way.id,
+          total: sumOf(parcels),
+        },
+        form,
+      ).catch(() => ({
+        error: "We can't reach the market right now. Try again soon.",
+      }));
+      if ("error" in answer) {
+        setError(answer.error);
+        await onRefused().catch(() => {});
+        return;
+      }
+      onPlaced();
+      empty();
+      router.replace(`/orders/${answer.order}?new=1`);
+    });
+  }
+
+  return (
+    <>
+      <Steps now="pay" onBag={() => router.push("/bag")} />
+      <h1 className="mt-4 mb-8 text-[clamp(40px,5vw,64px)] leading-[0.96] font-extrabold tracking-[-0.035em] text-balance">
+        How do you want to pay?
+      </h1>
+      <div className="flex flex-wrap items-start gap-x-16 gap-y-10">
+        <div className="min-w-0 flex-[999_1_560px] max-sm:basis-full">
+          <section aria-label="Payment">
+            <p className="mb-4 max-w-[60ch]">
+              {ways.length
+                ? "Each shop decides what it accepts."
+                : "Paying isn't possible here yet. Your bag stays as it is until it is."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {ways.map(({ id, test }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={id === picked}
+                  onClick={() => pick(id)}
+                  className="min-h-21 max-w-90 flex-[1_1_170px] rounded-3xl bg-fill px-5 py-3 text-left transition duration-300 ease-settle hover:-translate-y-1 active:scale-97 aria-pressed:shadow-[inset_0_0_0_3px_var(--color-ink)]"
+                >
+                  <strong className="block text-[19px]">
+                    {methods[id]}
+                    {test && ", as a test"}
+                  </strong>
+                  {takenBy(id)} of {plural(parcels.length, "shop")}
+                </button>
+              ))}
+            </div>
+            {way?.test && (
+              <p className="mt-4 max-w-[60ch] font-semibold">
+                This market still runs with test payments. You don't enter a
+                card, and no money moves.
+              </p>
+            )}
+            <ul className="mt-4 flex flex-col gap-2">
+              {parcels.map((parcel) => (
+                <Row
+                  key={parcel.shop.id}
+                  parcel={parcel}
+                  ways={ways.map((w) => w.id)}
+                  picked={picked}
+                />
+              ))}
+            </ul>
+          </section>
+          <section aria-labelledby="where" className="mt-12">
+            <h2
+              id="where"
+              className="text-[32px] leading-[1.05] font-bold tracking-[-0.02em]"
+            >
+              Where should it go?
+            </h2>
+            <form
+              id={FORM}
+              noValidate
+              onInput={() => setError("")}
+              onSubmit={(event) => {
+                event.preventDefault();
+                submit(new FormData(event.currentTarget));
+              }}
+              className="mt-5 flex flex-wrap gap-3 [--color-field:light-dark(#e9ecee,#1f3b41)]"
+            >
+              <TextField
+                label="Full name"
+                name="name"
+                autoComplete="name"
+                maxLength={200}
+                defaultValue={last?.name ?? buyer.name}
+                className="basis-full"
+              />
+              <TextField
+                label="Street and number"
+                name="street"
+                autoComplete="street-address"
+                maxLength={200}
+                defaultValue={last?.street}
+                className="basis-full"
+              />
+              <TextField
+                label="City"
+                name="city"
+                autoComplete="address-level2"
+                maxLength={200}
+                defaultValue={last?.city}
+                className="flex-[2_1_220px]"
+              />
+              <TextField
+                label="Postcode"
+                name="postcode"
+                autoComplete="postal-code"
+                maxLength={20}
+                defaultValue={last?.postcode}
+                className="flex-[1_1_140px]"
+              />
+              {countries.length === 1 ? (
+                <input
+                  type="hidden"
+                  name="country"
+                  value={countries[0]?.code}
+                />
+              ) : (
+                <label className="basis-full rounded-sheet-inner bg-field px-5 pt-2.5 pb-2 hover:shadow-[inset_0_0_0_2px_var(--color-ink)]">
+                  <span className="block text-small font-semibold">
+                    Country
+                  </span>
+                  <select
+                    name="country"
+                    autoComplete="country"
+                    defaultValue={last?.country ?? ""}
+                    className="h-8 w-full bg-transparent text-[19px] font-semibold"
+                  >
+                    <option value="">Choose one</option>
+                    {countries.map(({ code, name }) => (
+                      <option key={code} value={code}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </form>
+            <p className="mt-4">
+              {countries.length === 1 &&
+                `The market delivers in ${countries[0]?.name} for now. `}
+              Your receipt goes to {buyer.email}.
+            </p>
+          </section>
+        </div>
+        <Total
+          label="Payments"
+          parcels={parcels}
+          below={
+            <>
+              <Button
+                type="submit"
+                form={FORM}
+                disabled={busy || !covers}
+                className={onTotal}
+              >
+                {busy ? "One moment" : "Place the order"}
+              </Button>
+              <p role="alert" className="mt-3 font-semibold text-alert">
+                {error}
+              </p>
+            </>
+          }
+        >
+          <strong className="block text-[24px] leading-[1.2]">
+            {covers
+              ? "One payment covers everything"
+              : "Your bag can't be paid yet"}
+          </strong>
+          {way && covers && (
+            <div className="mt-3 border-t border-white/25 pt-3">
+              <p className="flex justify-between gap-3 font-semibold">
+                <span>{paidBy[way.id]}</span>
+                <span>{dollars(sumOf(parcels))}</span>
+              </p>
+              <p>{parcels.map((p) => p.shop.name).join(", ")}</p>
+            </div>
+          )}
+        </Total>
+      </div>
+    </>
+  );
+}
+
+/** One shop, what it gets, and which of the ways to pay it accepts. */
+function Row({
+  parcel,
+  ways,
+  picked,
+}: {
+  parcel: Parcel;
+  ways: Method[];
+  picked?: Method;
+}) {
+  const { shop } = parcel;
+  const taken = ways.filter((id) => shop.pays.includes(id));
+  return (
+    <li
+      style={paintOf(shop)}
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-3xl bg-(--tint) px-5 py-4"
+    >
+      <span className="flex items-center gap-2.5 text-[19px]">
+        <span
+          aria-hidden="true"
+          className="size-3.5 flex-none rounded-full"
+          style={{ background: shop.dot }}
+        />
+        <strong>{shop.name}</strong>
+        <span>{dollars(sumOf([parcel]))}</span>
+      </span>
+      {taken.length ? (
+        <span className="font-semibold">
+          {taken.map((id) => methods[id]).join(", ")}
+        </span>
+      ) : (
+        ways.length > 0 && (
+          <span className="font-semibold">Can't be paid here yet</span>
+        )
+      )}
+      {picked && !shop.pays.includes(picked) && (
+        <p className="basis-full">
+          Save this shop's things for later to order the rest.
+        </p>
+      )}
+    </li>
+  );
+}

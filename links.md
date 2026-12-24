@@ -12,6 +12,7 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 | `/browse` | <http://localhost:3000/browse> | <https://mokraizem-marketplace.vercel.app/browse> | All products, with filters for category, shop and price | Everyone |
 | `/shops/NAME` | `http://localhost:3000/shops/NAME` | `https://mokraizem-marketplace.vercel.app/shops/NAME` | One shop and its products | Everyone, once the shop is open |
 | `/products/NAME` | `http://localhost:3000/products/NAME` | `https://mokraizem-marketplace.vercel.app/products/NAME` | One product and the shops that sell it | Everyone |
+| `/bag` | <http://localhost:3000/bag> | <https://mokraizem-marketplace.vercel.app/bag> | The bag, sorted by shop, and what is saved for later | Everyone |
 | `/sign-in` | <http://localhost:3000/sign-in> | <https://mokraizem-marketplace.vercel.app/sign-in> | Sign in as a buyer or a vendor | Everyone |
 | `/sign-in?as=vendor` | <http://localhost:3000/sign-in?as=vendor> | <https://mokraizem-marketplace.vercel.app/sign-in?as=vendor> | The same page, starting on vendor | Everyone |
 | `/join` | <http://localhost:3000/join> | <https://mokraizem-marketplace.vercel.app/join> | Register as a buyer or a vendor | Everyone |
@@ -23,6 +24,8 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 
 | Page | On this PC | Live | What it is for | Who can open it |
 |---|---|---|---|---|
+| `/bag/pay` | <http://localhost:3000/bag/pay> | <https://mokraizem-marketplace.vercel.app/bag/pay> | Pay: method, address and total. On this PC it is a test and no money moves. The live site has no way to pay yet | Signed-in customers |
+| `/orders/ID` | `http://localhost:3000/orders/ID` | `https://mokraizem-marketplace.vercel.app/orders/ID` | The parcels of one order and where they are | The customer who ordered |
 | `/account` | <http://localhost:3000/account> | <https://mokraizem-marketplace.vercel.app/account> | The customer's own page. Purchases come here later | Signed-in customers |
 
 ## Vendors
@@ -47,4 +50,4 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 | <http://localhost:8025> | Test mailbox. It catches every email the site sends |
 | <http://localhost:9000/health> | Says OK when the backend is running |
 
-Checkout has no page yet. When a page is added, add it here and in `plan.md`, section 7.
+When a page is added, add it here and in `plan.md`, section 7.

@@ -80,23 +80,29 @@ export function NavBar({ role }: { role?: Role }) {
             setOver(false);
             add(dragged);
           }}
-          className={`inline-flex min-h-11 items-center rounded-full bg-ink px-4 whitespace-nowrap max-sm:px-3 text-paper transition-transform duration-300 ease-settle ${over ? "scale-125" : ""}`}
+          className={`rounded-full bg-ink whitespace-nowrap text-paper transition-transform duration-300 ease-settle hover:bg-ink/85 ${over ? "scale-125" : ""}`}
         >
-          {over ? (
-            "Drop to add"
-          ) : (
-            <>
-              Bag,&nbsp;
-              {/* A new key makes React replace the number, so it drops in on every change. */}
-              <m.span
-                key={count}
-                initial={count ? { y: -14, opacity: 0 } : false}
-                animate={{ y: 0, opacity: 1 }}
-              >
-                {count}
-              </m.span>
-            </>
-          )}
+          <Link
+            href="/bag"
+            draggable={false}
+            className="inline-flex min-h-11 items-center px-4 max-sm:px-3"
+          >
+            {over ? (
+              "Drop to add"
+            ) : (
+              <>
+                Bag,&nbsp;
+                {/* A new key makes React replace the number, so it drops in on every change. */}
+                <m.span
+                  key={count}
+                  initial={count ? { y: -14, opacity: 0 } : false}
+                  animate={{ y: 0, opacity: 1 }}
+                >
+                  {count}
+                </m.span>
+              </>
+            )}
+          </Link>
         </output>
       </nav>
       <SignInWindow />
