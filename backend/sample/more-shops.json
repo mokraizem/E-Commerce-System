@@ -1,0 +1,609 @@
+[
+  {
+    "name": "Clay & Grain",
+    "products": [
+      {
+        "title": "Red clay teapot",
+        "description": "Unglazed clay that takes on the taste of your tea, so keep it to one kind. Enough for two small cups.",
+        "price": 64,
+        "stock": 6,
+        "photo": "red-clay-teapot.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "Patterned bowls, set of three",
+        "description": "Three stacking bowls in blue, pink and yellow. The right size for breakfast or a small salad.",
+        "price": 48,
+        "stock": 12,
+        "photo": "patterned-bowls.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "Carved serving board",
+        "description": "One thick piece of wood with a handle and grooves that follow the grain. Oil it now and then, and keep it out of the dishwasher.",
+        "price": 54,
+        "stock": 9,
+        "photo": "serving-board.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "Black footed bowl",
+        "description": "A deep bowl on a small foot, with a matt black glaze. Made for noodles and soup.",
+        "price": 36,
+        "stock": 10,
+        "photo": "footed-bowl.jpg",
+        "category": "Kitchen"
+      }
+    ]
+  },
+  {
+    "name": "Paper Street",
+    "products": [
+      {
+        "title": "Four soft-cover notebooks",
+        "description": "One each in mint, blue, peach and sand. The covers bend, so they fit in a coat pocket.",
+        "price": 32,
+        "stock": 22,
+        "photo": "soft-notebooks.jpg",
+        "category": "Paper"
+      },
+      {
+        "title": "Wrapped leather journal",
+        "description": "A dark red leather cover that folds over and ties with a cord. The marks in the leather are different on each one.",
+        "price": 46,
+        "stock": 8,
+        "photo": "leather-journal.jpg",
+        "category": "Paper"
+      },
+      {
+        "title": "Green day journal",
+        "description": "A thick journal with a ribbon and an elastic that holds it shut. The pen is not included.",
+        "price": 38,
+        "stock": 14,
+        "photo": "green-journal.jpg",
+        "category": "Paper"
+      },
+      {
+        "title": "Gold envelopes and cards",
+        "description": "Ten gold envelopes with ten blank white cards. The cards are heavy enough for a fountain pen.",
+        "price": 14,
+        "stock": 40,
+        "photo": "envelopes.jpg",
+        "category": "Paper"
+      },
+      {
+        "title": "Coloured pencils, 24 colours",
+        "description": "From black through red, yellow and blue to dark green. Sharpened and ready to use.",
+        "price": 26,
+        "stock": 25,
+        "photo": "colour-pencils.jpg",
+        "category": "Paper"
+      },
+      {
+        "title": "Gold fountain pen",
+        "description": "A ribbed metal pen with an engraved nib. It has some weight, which keeps long letters steady.",
+        "price": 68,
+        "stock": 5,
+        "photo": "fountain-pen.jpg",
+        "category": "Paper"
+      }
+    ]
+  },
+  {
+    "name": "Little Wheels",
+    "products": [
+      {
+        "title": "Wooden vintage car",
+        "description": "Long mudguards, round lamps and wheels that turn. Better on a shelf or with a careful child of six and up.",
+        "price": 58,
+        "stock": 7,
+        "photo": "wooden-car.jpg",
+        "category": "Toys"
+      },
+      {
+        "title": "Rocket building blocks",
+        "description": "Plain wooden cylinders, blocks and wedges. They make a rocket first, then whatever comes next.",
+        "price": 39,
+        "stock": 13,
+        "photo": "rocket-blocks.jpg",
+        "category": "Toys"
+      },
+      {
+        "title": "Letter blocks",
+        "description": "Wooden cubes with a coloured, raised letter on the sides. Big enough for small hands.",
+        "price": 28,
+        "stock": 18,
+        "photo": "letter-blocks.jpg",
+        "category": "Toys"
+      },
+      {
+        "title": "Interlocking cube puzzle",
+        "description": "Wooden bars that slide into each other and hold without glue. Taking it apart is the easy half.",
+        "price": 24,
+        "stock": 15,
+        "photo": "cube-puzzle.jpg",
+        "category": "Toys"
+      },
+      {
+        "title": "Bear with a bow tie",
+        "description": "Soft, brown and dressed for dinner. He sits up by himself.",
+        "price": 36,
+        "stock": 11,
+        "photo": "bow-tie-bear.jpg",
+        "category": "Toys"
+      }
+    ]
+  },
+  {
+    "name": "Sapling",
+    "products": [
+      {
+        "title": "Marble queen pothos",
+        "description": "Green and cream leaves on long stems. It grows almost anywhere and tells you when it is thirsty. Keep it away from cats and dogs.",
+        "price": 29,
+        "stock": 16,
+        "photo": "golden-pothos.jpg",
+        "category": "Plants"
+      },
+      {
+        "title": "Satin pothos",
+        "description": "Heart-shaped leaves with silver spots that hang down from a shelf. Water it when the top of the soil is dry. Not for pets that chew leaves.",
+        "price": 34,
+        "stock": 9,
+        "photo": "satin-pothos.jpg",
+        "category": "Plants"
+      },
+      {
+        "title": "Olive tree that needs no water",
+        "description": "Fabric leaves on a real-looking trunk, in a speckled pot. For the dark hallway where a living olive would give up.",
+        "price": 64,
+        "stock": 6,
+        "photo": "olive-tree.jpg",
+        "category": "Plants"
+      },
+      {
+        "title": "Pink orchid",
+        "description": "A moth orchid in bloom, in a white pot. Give it a little water once a week and the flowers last for weeks. Safe around cats and dogs.",
+        "price": 38,
+        "stock": 10,
+        "photo": "pink-orchid.jpg",
+        "category": "Plants"
+      },
+      {
+        "title": "Blue echeveria",
+        "description": "A rosette of thick, blue-green leaves in a clay pot. Lots of light, very little water. Safe around cats and dogs.",
+        "price": 15,
+        "stock": 24,
+        "photo": "echeveria.jpg",
+        "category": "Plants"
+      },
+      {
+        "title": "Palm that needs no light",
+        "description": "An artificial palm for an empty corner without a window. Bend the leaves into place and dust them twice a year. The basket is included.",
+        "price": 79,
+        "stock": 4,
+        "photo": "areca-palm.jpg",
+        "category": "Plants"
+      }
+    ]
+  },
+  {
+    "name": "Desk Dept",
+    "products": [
+      {
+        "title": "Tan swivel chair",
+        "description": "A round, stitched shell on five wheels. The lever on the side changes the height.",
+        "price": 219,
+        "stock": 5,
+        "photo": "swivel-chair.jpg",
+        "category": "Desk"
+      },
+      {
+        "title": "Grey upholstered chair",
+        "description": "A high, soft back on four wooden legs. For a desk that is also the dining table.",
+        "price": 189,
+        "stock": 6,
+        "photo": "grey-chair.jpg",
+        "category": "Desk"
+      },
+      {
+        "title": "Pink bendy lamp",
+        "description": "A metal shade on a neck that stays where you bend it. Takes an ordinary bulb.",
+        "price": 49,
+        "stock": 12,
+        "photo": "pink-lamp.jpg",
+        "category": "Desk"
+      },
+      {
+        "title": "Round black clock",
+        "description": "Large numbers that you can read from across the room, and an alarm. Runs on one battery.",
+        "price": 24,
+        "stock": 20,
+        "photo": "alarm-clock.jpg",
+        "category": "Desk"
+      },
+      {
+        "title": "Cordless mouse",
+        "description": "A small mouse with a wheel and rubber sides. Works for either hand.",
+        "price": 35,
+        "stock": 17,
+        "photo": "mouse.jpg",
+        "category": "Desk"
+      }
+    ]
+  },
+  {
+    "name": "North Audio",
+    "products": [
+      {
+        "title": "Pocket speaker",
+        "description": "A white speaker with a leather loop. Small enough for a coat pocket and loud enough for a kitchen.",
+        "price": 49,
+        "stock": 19,
+        "photo": "cube-speaker.jpg",
+        "category": "Sound"
+      },
+      {
+        "title": "Wired headphones",
+        "description": "Soft pads, a folding band and a cable. Nothing to charge and nothing to pair.",
+        "price": 59,
+        "stock": 14,
+        "photo": "wired-headphones.jpg",
+        "category": "Sound"
+      },
+      {
+        "title": "Sony travel speaker with strap",
+        "description": "An oval speaker that hangs on a tent, a tap or a bicycle. We check each one before it leaves.",
+        "price": 45,
+        "stock": 9,
+        "photo": "strap-speaker.jpg",
+        "category": "Sound"
+      },
+      {
+        "title": "Shure studio microphone",
+        "description": "The one you see in radio studios. It picks up the voice in front of it and leaves out most of the room. The arm is not included.",
+        "price": 399,
+        "stock": 3,
+        "photo": "broadcast-mic.jpg",
+        "category": "Sound"
+      }
+    ]
+  },
+  {
+    "name": "Second Listen",
+    "products": [
+      {
+        "title": "Technics turntable",
+        "description": "Direct drive, with a new needle and a checked motor. The wooden base and the felt mat come with it.",
+        "price": 690,
+        "stock": 1,
+        "photo": "turntable.jpg",
+        "category": "Sound",
+        "condition": "used"
+      },
+      {
+        "title": "Valve radio with a wooden case",
+        "description": "Warms up for half a minute, then fills the room. We replaced the old capacitors and cleaned the dial.",
+        "price": 185,
+        "stock": 1,
+        "photo": "valve-radio.jpg",
+        "category": "Sound",
+        "condition": "used"
+      },
+      {
+        "title": "Funai radio cassette recorder",
+        "description": "Radio and tape both work, and the belts are new. There is a scratch on the left side.",
+        "price": 95,
+        "stock": 2,
+        "photo": "boombox.jpg",
+        "category": "Sound",
+        "condition": "used"
+      },
+      {
+        "title": "Sony Walkman with headphones",
+        "description": "Plays at the right speed again after a new belt. The orange pads are new too.",
+        "price": 89,
+        "stock": 2,
+        "photo": "walkman.jpg",
+        "category": "Sound",
+        "condition": "used"
+      },
+      {
+        "title": "Teal suitcase record player",
+        "description": "Closes like a small case and has its own speakers. The needle is new.",
+        "price": 48,
+        "stock": 3,
+        "photo": "suitcase-player.jpg",
+        "category": "Sound",
+        "condition": "used"
+      },
+      {
+        "title": "Wind-up travel gramophone",
+        "description": "Plays 78s without electricity. Wind it with the handle, open the lid and put the needle down.",
+        "price": 240,
+        "stock": 1,
+        "photo": "gramophone.jpg",
+        "category": "Sound",
+        "condition": "used"
+      }
+    ]
+  },
+  {
+    "email": "coffee@example.com",
+    "password": "vendorvendor12",
+    "name": "Slow Kettle",
+    "about": "We roast on Tuesdays and post on Wednesdays. The pots and grinders are the ones we use ourselves.",
+    "awning": "toys",
+    "sells": [
+      "Coffee"
+    ],
+    "delivery": 5,
+    "packs": 1,
+    "arrives": 3,
+    "returns": 30,
+    "products": [
+      {
+        "title": "Stovetop moka pot",
+        "description": "Makes three small, strong cups on gas or electric. Rinse it with water only, no soap.",
+        "price": 34,
+        "stock": 16,
+        "photo": "moka-pot.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "Glass pour-over jug",
+        "description": "Brew and serve from the same jug. The wooden collar keeps your fingers off the hot glass.",
+        "price": 47,
+        "stock": 9,
+        "photo": "pour-over.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "French press",
+        "description": "A one-litre glass jug with a steel filter. Four minutes, then press.",
+        "price": 39,
+        "stock": 12,
+        "photo": "french-press.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "Hand grinder with a drawer",
+        "description": "Turn the handle and the coffee falls into the drawer. The screw on top sets how fine it gets.",
+        "price": 58,
+        "stock": 7,
+        "photo": "hand-grinder.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "Dark roast beans, 1 kg",
+        "description": "Chocolate and toasted nuts, low in acid. Good for espresso and for milk.",
+        "price": 32,
+        "stock": 30,
+        "photo": "open-beans.jpg",
+        "category": "Kitchen"
+      },
+      {
+        "title": "House blend, 250 g",
+        "description": "A medium roast for every day. Tell us how you brew it and we grind it to fit.",
+        "price": 13,
+        "stock": 45,
+        "photo": "kraft-coffee.jpg",
+        "category": "Kitchen"
+      }
+    ]
+  },
+  {
+    "email": "bags@example.com",
+    "password": "vendorvendor12",
+    "name": "Saddle Stitch",
+    "about": "Bags cut and sewn by two people in one room. Send yours back in ten years and we will mend it.",
+    "awning": "desk",
+    "sells": [
+      "Bags"
+    ],
+    "delivery": 7,
+    "packs": 3,
+    "arrives": 4,
+    "returns": 30,
+    "products": [
+      {
+        "title": "Tan leather tote",
+        "description": "One big compartment and handles that go over a coat. The colour gets darker where you touch it.",
+        "price": 129,
+        "stock": 8,
+        "photo": "tan-tote.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Red-brown leather backpack",
+        "description": "Fits a 15-inch laptop, with a zipped pocket in front and one on each side.",
+        "price": 189,
+        "stock": 5,
+        "photo": "leather-backpack.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Buckled messenger bag",
+        "description": "Two buckles, two front pockets and a wide strap with a pad. It already looks well travelled.",
+        "price": 175,
+        "stock": 4,
+        "photo": "messenger-bag.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Woven leather bag",
+        "description": "Wide strips of leather, woven by hand, with a short gold chain. Soft enough to fold flat.",
+        "price": 168,
+        "stock": 3,
+        "photo": "woven-tote.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Small grey satchel",
+        "description": "Grained leather with two buckles and a handle on top. The long strap comes off.",
+        "price": 145,
+        "stock": 6,
+        "photo": "grey-satchel.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Small black backpack",
+        "description": "For a book, a bottle and a jumper. The flap closes with a strap.",
+        "price": 119,
+        "stock": 7,
+        "photo": "black-backpack.jpg",
+        "category": "Something else"
+      }
+    ]
+  },
+  {
+    "email": "knit@example.com",
+    "password": "vendorvendor12",
+    "name": "Cast On",
+    "about": "Jumpers, hats and throws in wool, and the yarn to make your own.",
+    "awning": "paper",
+    "sells": [
+      "Knitwear"
+    ],
+    "delivery": 5,
+    "packs": 2,
+    "arrives": 4,
+    "returns": 30,
+    "products": [
+      {
+        "title": "Rose cardigan with a white yoke",
+        "description": "The pattern goes all the way round the shoulders. Wool, with eleven buttons.",
+        "price": 148,
+        "stock": 4,
+        "photo": "yoke-cardigan.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Chestnut jumper",
+        "description": "A light, loose jumper with wide sleeves. Wash it by hand and dry it flat.",
+        "price": 128,
+        "stock": 6,
+        "photo": "brown-jumper.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Mustard ribbed beanie",
+        "description": "Thick ribs and a deep fold that covers your ears.",
+        "price": 32,
+        "stock": 15,
+        "photo": "mustard-beanie.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Rust beanie",
+        "description": "A soft hat in burnt orange, with a turned-up edge.",
+        "price": 29,
+        "stock": 13,
+        "photo": "rust-beanie.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Ribbed socks, three pairs",
+        "description": "Red, light blue and dark blue. Thick enough for boots.",
+        "price": 36,
+        "stock": 20,
+        "photo": "rib-socks.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Fringed wool throw",
+        "description": "Sand-coloured wool with long, twisted fringes. Covers two people on a sofa.",
+        "price": 96,
+        "stock": 7,
+        "photo": "fringed-throw.jpg",
+        "category": "Something else"
+      },
+      {
+        "title": "Yarn and crochet hook",
+        "description": "Three balls of thick yarn in blue, pink and yellow, and a metal hook to start with.",
+        "price": 24,
+        "stock": 18,
+        "photo": "yarn-hook.jpg",
+        "category": "Something else"
+      }
+    ]
+  },
+  {
+    "email": "camera@example.com",
+    "password": "vendorvendor12",
+    "name": "Half Frame",
+    "about": "Film cameras that work. We load a roll in each one and look at the pictures before we sell it.",
+    "awning": "audio",
+    "sells": [
+      "Film cameras"
+    ],
+    "delivery": 9,
+    "packs": 2,
+    "arrives": 4,
+    "returns": 30,
+    "products": [
+      {
+        "title": "Canon rangefinder, 40 mm",
+        "description": "A small metal camera with a sharp f/2.8 lens. New light seals, and the strap comes with it.",
+        "price": 145,
+        "stock": 2,
+        "photo": "canon-rangefinder.jpg",
+        "category": "Something else",
+        "condition": "used"
+      },
+      {
+        "title": "Nikon SLR with a lens",
+        "description": "Heavy, simple and made to last. The meter and all shutter speeds are tested.",
+        "price": 380,
+        "stock": 1,
+        "photo": "nikon-slr.jpg",
+        "category": "Something else",
+        "condition": "used"
+      },
+      {
+        "title": "Rolleiflex twin-lens camera",
+        "description": "You look down into it and the picture is square. It takes 120 film. The upper lens has light marks.",
+        "price": 790,
+        "stock": 1,
+        "photo": "rolleiflex.jpg",
+        "category": "Something else",
+        "condition": "used"
+      },
+      {
+        "title": "Polaroid Supercolor 1000",
+        "description": "The one with the rainbow. Takes SX-70 film, which you can still buy new.",
+        "price": 110,
+        "stock": 3,
+        "photo": "supercolor.jpg",
+        "category": "Something else",
+        "condition": "used"
+      },
+      {
+        "title": "Yellow Instax Mini 8",
+        "description": "Prints a small picture on the spot. It has a few light scratches, and new batteries.",
+        "price": 55,
+        "stock": 4,
+        "photo": "instax.jpg",
+        "category": "Something else",
+        "condition": "used"
+      },
+      {
+        "title": "Canon zoom lens, 24 to 105 mm",
+        "description": "An f/4 lens for Canon EF cameras. Clean glass, and the front takes 77 mm filters.",
+        "price": 395,
+        "stock": 2,
+        "photo": "zoom-lens.jpg",
+        "category": "Something else",
+        "condition": "used"
+      },
+      {
+        "title": "Colour film, 36 pictures",
+        "description": "One roll of 35 mm film for daylight. It fits every 35 mm camera in this shop.",
+        "price": 14,
+        "stock": 60,
+        "photo": "film-roll.jpg",
+        "category": "Something else"
+      }
+    ]
+  }
+]

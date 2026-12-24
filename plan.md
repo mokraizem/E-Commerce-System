@@ -204,7 +204,7 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `dev test`, `dev check`, `dev format` | Backend and browser tests, code check, fix code style |
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
-| `dev sample` | Adds seven sample vendors with open shops and products. "Clay & Grain" has real photos, the others have our own 3D pictures with true sizes, and most of those can be turned in 3D. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json`. Running it again is safe: it only ever replaces the sample shops' own products |
+| `dev sample` | Adds eleven sample vendors with open shops and 85 products: 62 with new real photos, the 8 older photos of "Clay & Grain", and our own 3D pictures with true sizes, most of which can be turned in 3D. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json` and `more-shops.json`. The browser tests add only the seven shops of `shops.json`. Running it again is safe: it only ever replaces the sample shops' own products |
 | `dev admin EMAIL PASSWORD` | Creates an admin, who signs in at http://localhost:3000/office |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
@@ -612,6 +612,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | The email field from the design is left out at checkout, because whoever pays is signed in. The page says where the receipt goes |
 | 2026-12-24 | The vendor's page from the design is split into Orders, Products and Payments, because one page with everything gets long on a phone. The look stays as approved |
 | 2026-12-24 | A vendor sends an order whole, in one parcel. Nobody marks a parcel as arrived yet, that comes with the customer's dashboard in step 11 |
+| 2026-12-24 | Requested by Mohammed: more shops and more products with real, sharp photos. Four new sample shops (Slow Kettle for coffee, Saddle Stitch for bags, Cast On for knitwear, Half Frame for film cameras). Every photo is at least 1100 pixels on its shorter side and was looked at in full size |
 
 ## 12. Sources
 

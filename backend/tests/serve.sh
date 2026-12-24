@@ -10,7 +10,7 @@ npx medusa user --email office@example.com --password test-only-password || true
 rm -f /tmp/ready
 (
   until wget -q -O /dev/null http://127.0.0.1:9000/health; do sleep 1; done
-  npx medusa exec ./src/scripts/add-sample-shops.ts
+  npx medusa exec ./src/scripts/add-sample-shops.ts few
   touch /tmp/ready
 ) &
 

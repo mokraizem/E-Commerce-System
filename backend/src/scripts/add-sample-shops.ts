@@ -14,9 +14,11 @@ import {
 import {
   approveSellerWorkflow,
   deleteOffersWorkflow,
+  updateOffersWorkflow,
   updateSellersWorkflow,
 } from "@mercurjs/core/workflows";
-import shops from "../../sample/shops.json";
+import moreShops from "../../sample/more-shops.json";
+import firstShops from "../../sample/shops.json";
 
 type Item = {
   title: string;
@@ -36,6 +38,8 @@ type Item = {
   model?: string;
   /** Titles of spare parts from the same shop. */
   parts?: string[];
+  /** Without this, it is new. */
+  condition?: string;
 };
 
 /** Something that another shop in the list made. */
@@ -48,7 +52,7 @@ type Resale = {
   finishes?: string[];
 };
 
-type Shop = Omit<(typeof shops)[number], "products" | "alsoSells"> & {
+type Shop = Omit<(typeof firstShops)[number], "products" | "alsoSells"> & {
   products: Item[];
   alsoSells?: Resale[];
 };
@@ -65,21 +69,34 @@ const currency_code = "usd";
 /** Raise this when the sample products get something new. Older ones are then replaced. */
 const VERSION = 2;
 
-/** Adds approved vendors with products and pictures (`dev sample`). Their password is public, so it only runs on your own computer. */
-export default async function addSampleShops({ container }: ExecArgs) {
+/** The first shops with their extra products, and then the new shops. */
+function allShops(): Shop[] {
+  const shops = structuredClone(firstShops) as Shop[];
+  for (const more of moreShops as (Partial<Shop> & Pick<Shop, "products">)[]) {
+    const shop = shops.find((s) => s.name === more.name);
+    if (shop) shop.products.push(...more.products);
+    else shops.push(more as Shop);
+  }
+  return shops;
+}
+
+/** Adds approved vendors with products and pictures (`dev sample`). Their password is public, so it only runs on your own computer. With "few" it adds only the first shops, which the browser tests count on. */
+export default async function addSampleShops({ container, args }: ExecArgs) {
   const { hostname } = new URL(process.env.SITE_URL!);
   if (process.env.NODE_ENV === "production" || hostname !== "localhost") {
     throw new Error("The sample shops are only for your own computer.");
   }
   await addRegion(container);
-  const all = shops as Shop[];
+  const all = args.includes("few") ? (firstShops as Shop[]) : allShops();
   const opened: Opened[] = [];
   for (const shop of all) opened.push(await openShop(container, shop));
   // The makers come first. The other shops sell what is already there.
   for (const [i, shop] of all.entries())
     await addProducts(container, shop, opened[i]);
   for (const [i, shop] of all.entries())
-    await addResales(container, shop, opened[i]);
+    await addResales(container, shop, all, opened[i]);
+  for (const [i, shop] of all.entries())
+    await keepOrder(container, shop, opened[i]);
 }
 
 type Container = ExecArgs["container"];
@@ -362,8 +379,12 @@ async function addProducts(container: Container, shop: Shop, opened: Opened) {
   }
 }
 
-async function addResales(container: Container, shop: Shop, opened: Opened) {
-  const all = shops as Shop[];
+async function addResales(
+  container: Container,
+  shop: Shop,
+  all: Shop[],
+  opened: Opened,
+) {
   for (const resale of shop.alsoSells ?? []) {
     const item = all
       .flatMap((s) => s.products)
@@ -392,12 +413,39 @@ async function addResales(container: Container, shop: Shop, opened: Opened) {
   }
 }
 
+/** Without a place, the newest product stands first. This keeps the order of the files, also when products come in later. An order that the vendor chose stays. */
+async function keepOrder(container: Container, shop: Shop, opened: Opened) {
+  const titles = [...shop.products, ...(shop.alsoSells ?? [])].map(
+    (p) => p.title,
+  );
+  const offers = await find(
+    container,
+    "offer",
+    ["id", "metadata", "product_variant.product.title"],
+    { seller_id: opened.id },
+  );
+  const loose = offers
+    .map(({ id, metadata, product_variant }) => ({
+      id,
+      isPlaced: metadata?.place != null,
+      place: titles.indexOf(product_variant?.product?.title),
+    }))
+    .filter((o) => !o.isPlaced && o.place >= 0);
+  if (!loose.length) return;
+  await updateOffersWorkflow(container).run({
+    input: {
+      offers: loose.map(({ id, place }) => ({ id, metadata: { place } })),
+      updated_by: opened.id,
+    },
+  });
+}
+
 /** Puts a product on sale in one shop, in each of its finishes. */
 async function addOffers(
   container: Container,
   { send, location, profile, handle }: Opened,
   variants: { id: string; title: string }[],
-  item: Omit<Item, "finishes"> & { condition?: string },
+  item: Omit<Item, "finishes">,
 ) {
   const [condition] = item.condition
     ? await find(container, "offer_condition", ["id"], { code: item.condition })

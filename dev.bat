@@ -148,7 +148,7 @@ echo   format    Fix code style
 echo   add NAME  Add an npm package to the site, for example: dev add zod
 echo   shell     Open a terminal inside the web container
 echo   admin     Create an admin: dev admin EMAIL PASSWORD. They sign in at /office
-echo   sample    Add seven sample vendors with open shops and products
+echo   sample    Add eleven sample vendors with open shops and products
 echo.
 echo   build     Build the production image
 echo   prod      Run the production version on http://localhost:3001
