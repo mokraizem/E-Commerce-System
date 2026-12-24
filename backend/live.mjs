@@ -19,6 +19,21 @@ env.SMTP_URL ??= "smtp://localhost:25";
 for (const name of ["STORE", "ADMIN", "VENDOR", "AUTH"])
   env[`${name}_CORS`] ??= env.SITE_URL;
 
+// Without its key the photo storage refuses every upload, but the market stays open.
+// Vercel can keep names that start with AWS_ for itself, so the key can also come under a name of ours.
+if (env.AWS_ENDPOINT_URL_S3) {
+  for (const [name, ours] of [
+    ["AWS_ACCESS_KEY_ID", "PHOTOS_KEY_ID"],
+    ["AWS_SECRET_ACCESS_KEY", "PHOTOS_KEY_SECRET"],
+  ]) {
+    if (env[ours]) env[name] = env[ours];
+    if (!env[name]) {
+      console.error(`Photo storage: ${name} is missing. Add ${ours}.`);
+      env[name] = "missing";
+    }
+  }
+}
+
 // Vercel stops a server that takes no connections within 30 seconds, and a new version can need longer.
 // So this port opens at once, and visitors wait here until Medusa answers on its own port.
 const medusaPort = 9000;
@@ -50,6 +65,10 @@ async function makePhotoBucket() {
     const storage = new S3Client({
       endpoint: env.AWS_ENDPOINT_URL_S3,
       forcePathStyle: true,
+      credentials: {
+        accessKeyId: env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+      },
     });
     await storage.send(new CreateBucketCommand({ Bucket: "photos" }));
     console.log("Photo storage is ready.");
