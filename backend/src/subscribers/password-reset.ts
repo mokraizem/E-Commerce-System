@@ -3,12 +3,12 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { sendMail, siteUrl } from "../lib/mail";
+import { mailer, sendMail, siteUrl } from "../lib/mail";
 
 type Reset = { entity_id: string; token: string };
 
 /** Sends the link to choose a new password. Admins get theirs from another admin, never from a public page. */
-export default async function passwordReset({
+export default mailer(async function passwordReset({
   event: { data },
   container,
 }: SubscriberArgs<Reset>) {
@@ -32,6 +32,6 @@ export default async function passwordReset({
     footer: "If it was not you, do nothing. Your password stays the same.",
     picture: { file: "books.png", background: "#ffce1f" },
   });
-}
+});
 
 export const config: SubscriberConfig = { event: "auth.password_reset" };

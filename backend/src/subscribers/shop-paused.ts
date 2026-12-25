@@ -3,10 +3,10 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { mailer, sendMail, siteUrl, stallPicture } from "../lib/mail";
 
 /** Tells a vendor that an admin paused their shop, or opened it again. */
-export default async function shopPaused({
+export default mailer(async function shopPaused({
   event,
   container,
 }: SubscriberArgs<{ id: string }>) {
@@ -32,7 +32,7 @@ export default async function shopPaused({
       background: paused ? "#dcd8d0" : "#dbecdf",
     },
   });
-}
+});
 
 export const config: SubscriberConfig = {
   event: ["seller.suspended", "seller.unsuspended"],

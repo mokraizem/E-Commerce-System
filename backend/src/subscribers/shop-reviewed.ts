@@ -3,12 +3,12 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { mailer, sendMail, siteUrl, stallPicture } from "../lib/mail";
 
 export const SHOP_DECLINED = "shop.declined";
 
 /** Tells a vendor what the admin decided about their shop. */
-export default async function shopReviewed({
+export default mailer(async function shopReviewed({
   event,
   container,
 }: SubscriberArgs<{ id: string }>) {
@@ -44,7 +44,7 @@ export default async function shopReviewed({
       picture: { file: stallPicture(awning, "open"), background: "#dbecdf" },
     });
   }
-}
+});
 
 export const config: SubscriberConfig = {
   event: ["seller.approved", SHOP_DECLINED],

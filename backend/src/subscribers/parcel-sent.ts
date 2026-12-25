@@ -5,11 +5,11 @@ import type {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { isCash } from "../lib/cash";
 import { finishOf } from "../lib/catalog";
-import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { mailer, sendMail, siteUrl, stallPicture } from "../lib/mail";
 import { money } from "../lib/money";
 
 /** Tells the customer that a shop gave their parcel to the courier. */
-export default async function parcelSent({
+export default mailer(async function parcelSent({
   event,
   container,
 }: SubscriberArgs<{ id: string }>) {
@@ -67,6 +67,6 @@ export default async function parcelSent({
       background: "#dbecdf",
     },
   });
-}
+});
 
 export const config: SubscriberConfig = { event: "shipment.created" };

@@ -259,11 +259,13 @@ Vercel builds `web/` and `backend/` from `vercel.json` and puts both online toge
 - **Settings in Vercel:** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` come from the Neon database. `JWT_SECRET`, `COOKIE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are added by hand. The last two create the first admin, once.
 - **Uploaded photos** go to Neon's object storage, which comes with the database: 5 GB free, in a private place named `photos` that `live.mjs` creates. Neon fills in its `AWS_` settings. If the key doesn't reach the backend, the market still opens and only uploads fail. The key can then be added as `PHOTOS_KEY_ID` and `PHOTOS_KEY_SECRET`. The site hands photos out on `/media`, the same as on your computer, and Vercel keeps a copy of each one. That matters because the free plan allows 5 GB of traffic a month for photos and database together, and stops the database when it runs out.
 - Vercel refuses requests over 4.5 MB, so photos are made smaller in the browser and sent one at a time.
-- **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. Redis (`REDIS_URL`), which the live backend works without for now.
+- **Emails** go out through a Gmail account that belongs to the market, because services like Brevo and Resend want a domain of our own. Its address is `MAIL_ADDRESS`, and its app password is `MAIL_PASSWORD`. Gmail sends to at most 500 people a day. After each start the log says "Emails: ready." or what is wrong. Another service later needs only `SMTP_URL` and `MAIL_FROM`.
+- **An answer waits for its emails** (at most 12 seconds), because Vercel pauses the server once it has answered (`mailSent` in `backend/src/lib/mail.ts`).
+- **Not there yet:** Redis (`REDIS_URL`), which the live backend works without for now.
 - The free Hobby plan is only for personal or non-commercial use. Real sales need a paid plan.
 - **Sample data online:** with `SAMPLE_PASSWORD` in Vercel's settings (at least 8 characters, and not one from the sample files), `live.mjs` adds the eleven sample shops, Plants Store and the customer Sam, once, as soon as the photo storage works. All these accounts get that password. `PLANTS_STORE_EMAIL` sets the address Plants Store signs in with, otherwise it's `plants@example.com`. The admin isn't part of it. If the server stops halfway, the next start goes on where it was. In a test with Vercel's limits it took about 40 seconds, and visitors don't wait for it. To let it run again, delete the row `sample-data` from the table `live_version`.
 - **Your own accounts online:** `dev accounts` copies every account of your own computer as one long line: emails, names, the shop each vendor owns, and the passwords in the scrambled form the database keeps. Paste it in Vercel's settings as `ACCOUNTS`, before a push. After the next deployment `live.mjs` adds them once, all or none. A shop is found by its name and then belongs to that account. Someone who is already online gets the password of your own computer. The admin comes along too (Mohammed's choice on 2026-12-25). Orders, bags and shops that aren't online don't move. The log says how many were added and never shows an email. Delete `ACCOUNTS` from the settings afterwards.
-- Before emails work online, change the addresses `vendor@vendor.com` and `customer@customer.com`: those domains belong to others, who could then ask for a new password.
+- **Addresses that get no email:** `vendor.com`, `customer.com`, `admin.com`, `test.com` and `example.com`. The sample accounts use them, and whoever owns `vendor.com` could otherwise ask for a new password (`MAIL_SKIP` in `live.mjs`).
 - **Pictures:** Vercel's resizer answers 404 when a project is made of services, so `/media` makes product photos smaller itself, in four widths (`web/src/lib/picture.ts`). `next/image` picks the width, and Vercel keeps a copy of each.
 
 ## 4. Design system
@@ -509,7 +511,7 @@ How the data works:
 - **Spare parts** are ordinary products that point to the product they belong to.
 - **Filters are in the address**, so a filtered page can be shared.
 - **Following** a shop is saved in the customer's account. **Questions** start a conversation with the shop. Both need signing in.
-- On the live site nobody gets an email about a new message until an email service is connected. The messages themselves work.
+- On the live site emails need `MAIL_ADDRESS` and `MAIL_PASSWORD` in Vercel's settings. The messages themselves work without them.
 
 ### Customer: bag, checkout and account
 
@@ -707,6 +709,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-25 | Decided by Mohammed: no two shops with the same name, also not in other capital letters. An email can be used once, so a vendor can't be a customer and a customer can't be a vendor. A vendor has no bag and can't buy |
 | 2026-12-25 | Our choice, open to change: a vendor can't follow other shops or ask them things either, because both belong to a customer's account |
 | 2026-12-25 | Signing out is a plain form to `/sign-out`. As a server action it failed when a new version went live while the page was open. For the same reason a page that can't find its action loads itself again (`fresh.tsx`), and `error.tsx` and `global-error.tsx` replace Next's black page |
+| 2026-12-26 | Asked for by Mohammed: emails on the live site. Our choice: a Gmail account of the market's own, until there is a domain |
 | 2026-12-25 | Asked for by Mohammed: a 404 page in the market's own style |
 | 2026-12-25 | Renamed: `create-us-region.ts` is `create-the-region.ts`, and the shutter moved from the office to `web/src/components/shutter.tsx` |
 | 2026-12-25 | Our choice, open to change: an admin can also say that the shop is right, a customer can ask the market after 7 days without an answer, and the shop pays the courier for its own mistakes once per parcel, at the delivery cost |

@@ -14,7 +14,40 @@ type Letter = {
 
 export const siteUrl = process.env.SITE_URL!;
 
-const transport = createTransport(process.env.SMTP_URL!);
+const SECOND = 1000;
+const transport = createTransport({
+  url: process.env.SMTP_URL!,
+  connectionTimeout: 8 * SECOND,
+  greetingTimeout: 8 * SECOND,
+  socketTimeout: 10 * SECOND,
+});
+
+/** Addresses that nobody here owns, such as the sample shops'. Whoever does own one could ask for a new password. */
+const notReal = new Set((process.env.MAIL_SKIP ?? "").split(",").filter(Boolean));
+
+/** Work that ends in an email and isn't done yet. */
+const busy = new Set<Promise<unknown>>();
+function keep<T>(work: Promise<T>) {
+  const done = work.catch(() => {}).finally(() => busy.delete(done));
+  busy.add(done);
+  return work;
+}
+
+/** Vercel pauses the server as soon as it has answered, and an email that is on its way then stays behind. So an answer waits for the emails it caused, but not for longer than 12 seconds. */
+export async function mailSent() {
+  const late = Date.now() + 12 * SECOND;
+  while (busy.size && Date.now() < late)
+    await Promise.race([
+      Promise.all(busy),
+      new Promise((done) => setTimeout(done, late - Date.now())),
+    ]);
+}
+
+/** Wraps what listens for an event and then sends an email. */
+export const mailer =
+  <T>(send: (args: T) => Promise<void>) =>
+  (args: T) =>
+    keep(send(args));
 
 const escape = (text: string) =>
   text.replace(
@@ -23,7 +56,10 @@ const escape = (text: string) =>
   );
 
 /** One layout for every email: a picture, a heading, a paragraph and one button. */
-export async function sendMail(letter: Letter) {
+export const sendMail = (letter: Letter) => keep(send(letter));
+
+async function send(letter: Letter) {
+  if (notReal.has(letter.to.split("@").pop()!.toLowerCase())) return;
   const { to, subject, text, button, footer, picture } = letter;
   const font = "font-family:'Schibsted Grotesk',Helvetica,Arial,sans-serif";
   await transport.sendMail({

@@ -5,14 +5,14 @@ import type {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { isCash } from "../lib/cash";
 import { finishOf } from "../lib/catalog";
-import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { mailer, sendMail, siteUrl, stallPicture } from "../lib/mail";
 import { countryName, money } from "../lib/money";
 
 const joined = (parts: (string | null | undefined)[], by: string) =>
   parts.filter(Boolean).join(by);
 
 /** A receipt for the customer, and the news for every shop that has to pack something. */
-export default async function orderPlaced({
+export default mailer(async function orderPlaced({
   event,
   container,
 }: SubscriberArgs<{ id: string }>) {
@@ -110,6 +110,6 @@ export default async function orderPlaced({
         .resolve(ContainerRegistrationKeys.LOGGER)
         .error(`An email about order ${group.id} was not sent: ${letter.reason}`);
   }
-}
+});
 
 export const config: SubscriberConfig = { event: "order_group.created" };

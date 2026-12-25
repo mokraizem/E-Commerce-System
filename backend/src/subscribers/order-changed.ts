@@ -4,7 +4,7 @@ import type {
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { isCash } from "../lib/cash";
-import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { mailer, sendMail, siteUrl, stallPicture } from "../lib/mail";
 import { money } from "../lib/money";
 
 export const ORDER_REFUNDED = "order.refunded-by-admin";
@@ -13,7 +13,7 @@ export const ORDER_CALLED_OFF = "order.called-off-by-admin";
 type Change = { id: string; reason: string; amount?: number };
 
 /** Tells the customer what an admin did with their order, and the shop when it must not send it. */
-export default async function orderChanged({
+export default mailer(async function orderChanged({
   event: { name, data },
   container,
 }: SubscriberArgs<Change>) {
@@ -87,7 +87,7 @@ export default async function orderChanged({
       }),
     );
   await Promise.all(letters);
-}
+});
 
 export const config: SubscriberConfig = {
   event: [ORDER_REFUNDED, ORDER_CALLED_OFF],

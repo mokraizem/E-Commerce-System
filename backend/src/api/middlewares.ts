@@ -12,6 +12,7 @@ import {
 import { logAdminAction } from "../lib/action-log";
 import { findHold } from "../lib/holds";
 import { filterByShop } from "../lib/shop-filter";
+import { mailSent } from "../lib/mail";
 import { isShops, lowerEmails, onlyFor, rememberRole } from "../lib/one-role";
 import { uniqueShopName } from "../lib/shop-name";
 import { limitTries } from "../lib/tries";
@@ -111,8 +112,27 @@ async function enterShop(
   next();
 }
 
+/** See mailSent. */
+function waitForMail(
+  _req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  const end = res.end.bind(res) as (...args: unknown[]) => MedusaResponse;
+  res.end = ((...args: unknown[]) => {
+    mailSent().then(() => end(...args));
+    return res;
+  }) as typeof res.end;
+  next();
+}
+
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/*",
+      methods: ["POST", "PUT", "PATCH", "DELETE"],
+      middlewares: [waitForMail],
+    },
     {
       matcher: /^\/auth\/[^/]+\/emailpass\/?$/,
       methods: ["POST"],

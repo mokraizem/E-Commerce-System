@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { connect, createServer } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
 import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
+import { createTransport } from "nodemailer";
 import pg from "pg";
 import { addAccounts } from "./accounts.mjs";
 
@@ -16,8 +17,19 @@ for (const name of ["DATABASE_URL", "JWT_SECRET", "COOKIE_SECRET"]) {
 // The lock below needs a direct connection, not one from Neon's pool.
 env.DATABASE_URL = env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL;
 env.SITE_URL ??= `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
-// Until there is an email service, emails fail and are written to the log as errors.
+// Emails go out through the market's own Gmail account. Google shows its app password with spaces in it.
+const mailAddress = (env.MAIL_ADDRESS ?? "").trim();
+const mailPassword = (env.MAIL_PASSWORD ?? "").replace(/\s/g, "");
+if (mailAddress && mailPassword) {
+  env.SMTP_URL ??= `smtps://${encodeURIComponent(mailAddress)}:${encodeURIComponent(mailPassword)}@smtp.gmail.com:465`;
+  env.MAIL_FROM ??= `Market <${mailAddress}>`;
+}
+const hasMail = Boolean(env.SMTP_URL);
+// Without an email service emails fail and are written to the log as errors.
 env.SMTP_URL ??= "smtp://localhost:25";
+// The sample accounts use these. Nobody here can read their mail, and some belong to strangers.
+env.MAIL_SKIP ??=
+  "example.com,example.org,example.net,vendor.com,customer.com,admin.com,test.com";
 for (const name of ["STORE", "ADMIN", "VENDOR", "AUTH"])
   env[`${name}_CORS`] ??= env.SITE_URL;
 
@@ -141,6 +153,21 @@ async function addOwnAccounts() {
   }
 }
 
+/** Says in the log whether the email service lets us in. Never the address or the password. */
+async function checkMail() {
+  if (!hasMail) return console.log("Emails: off. Add MAIL_ADDRESS and MAIL_PASSWORD.");
+  try {
+    await createTransport({ url: env.SMTP_URL, connectionTimeout: 8000 }).verify();
+    console.log("Emails: ready.");
+  } catch (error) {
+    console.error(
+      error.code === "EAUTH"
+        ? "Emails: the address or the app password is wrong. Make a new app password and copy it again."
+        : `Emails: the service can't be reached (${error.code}).`,
+    );
+  }
+}
+
 const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
 // Two servers can start at the same moment. The second waits here until the first is done.
@@ -185,6 +212,7 @@ const answers = () =>
 while (!(await answers())) await wait(100);
 opened();
 // Visitors don't wait for this.
+await checkMail();
 await addSampleData();
 // The shops have to be there first.
 await addOwnAccounts();

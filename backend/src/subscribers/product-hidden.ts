@@ -4,12 +4,12 @@ import type {
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { findHold } from "../lib/holds";
-import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { mailer, sendMail, siteUrl, stallPicture } from "../lib/mail";
 
 export const PRODUCT_HIDDEN = "product.hidden-by-admin";
 
 /** Tells every shop that sells a product why an admin took it off sale. */
-export default async function productHidden({
+export default mailer(async function productHidden({
   event: { data },
   container,
 }: SubscriberArgs<{ id: string }>) {
@@ -38,6 +38,6 @@ export default async function productHidden({
       },
     });
   }
-}
+});
 
 export const config: SubscriberConfig = { event: PRODUCT_HIDDEN };

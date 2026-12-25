@@ -3,10 +3,10 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { sendMail, siteUrl } from "../lib/mail";
+import { mailer, sendMail, siteUrl } from "../lib/mail";
 
 /** Sends the link that makes someone an admin. The office shows the same link, to pass on by hand. */
-export default async function adminInvited({
+export default mailer(async function adminInvited({
   event,
   container,
 }: SubscriberArgs<{ id: string }>) {
@@ -30,7 +30,7 @@ export default async function adminInvited({
     footer: "If you don't know what this is about, do nothing.",
     picture: { file: "books.png", background: "#ffce1f" },
   });
-}
+});
 
 export const config: SubscriberConfig = {
   event: ["invite.created", "invite.resent"],

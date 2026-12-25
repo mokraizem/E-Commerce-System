@@ -27,6 +27,7 @@ const WIDTH = 120;
 const STRIPES = 10;
 const STRIPE = (WIDTH + 14) / STRIPES;
 const CLOTH = 56;
+const FOOT = 5;
 const SIGN = { width: 74, height: 17, y: 46 };
 
 const at = <T extends BufferGeometry>(
@@ -89,18 +90,19 @@ function build() {
       at(new RoundedBoxGeometry(WIDTH, 5, 46, 4, 0.8), 0, 72, 0),
       ...poles,
     ]),
-    base: at(new BoxGeometry(WIDTH - 6, 68, 38), 0, 36, 0),
+    // It stands on the foot. If the two shared a side, that side would flicker.
+    base: at(new BoxGeometry(WIDTH - 6, 70 - FOOT, 38), 0, (70 + FOOT) / 2, 0),
     grooves: merge(
       evenly(9, (i) =>
         at(
-          new BoxGeometry(0.7, 64, 0.6),
+          new BoxGeometry(0.7, 68 - FOOT, 0.6),
           -WIDTH / 2 + 3 + ((WIDTH - 6) * (i + 1)) / 10,
-          36,
+          (68 + FOOT) / 2,
           19.2,
         ),
       ),
     ),
-    foot: at(new BoxGeometry(WIDTH - 6, 5, 38.6), 0, 2.5, 0),
+    foot: at(new BoxGeometry(WIDTH - 6, FOOT, 38), 0, FOOT / 2, 0),
     back: at(new BoxGeometry(WIDTH - 6, 100, 1), 0, 124, -20),
     board: at(
       new RoundedBoxGeometry(SIGN.width, SIGN.height, 2.4, 4, 0.8),
