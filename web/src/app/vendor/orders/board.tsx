@@ -3,9 +3,16 @@
 import { LayoutGroup } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { headlineOf, type ShopOrder, type Stage, stages } from "@/lib/orders";
-import { moveOrder } from "./actions";
-import { OrderCard } from "./order-card";
+import {
+  headlineOf,
+  type ShopOrder,
+  type Stage,
+  stages,
+  waitsForCash,
+} from "@/lib/orders";
+import { moveOrder, settleCash } from "./actions";
+import { CashTin } from "./cash-tin";
+import { OrderCard, type Place } from "./order-card";
 
 const AWAY = "We can't reach the market right now. Try again soon.";
 
@@ -22,18 +29,31 @@ const newsOf = ({ number }: ShopOrder, to: Stage) =>
     sent: `Order ${number} is with the courier. The customer got an email.`,
   })[to];
 
+type Props = {
+  saved: ShopOrder[];
+  /** What the shop got in cash this month. */
+  cash: number;
+};
+
 /** Every open order, in the column of what happens to it next. */
-export function Board({ saved }: { saved: ShopOrder[] }) {
+export function Board({ saved, cash }: Props) {
   const router = useRouter();
   const [orders, setOrders] = useState(saved);
-  const [over, setOver] = useState<Stage>();
+  const [tin, setTin] = useState(cash);
+  /** An order whose money can go in the tin is being dragged. */
+  const [isCarrying, setCarrying] = useState(false);
+  const [over, setOver] = useState<Place>();
   const [open, setOpen] = useState("");
   const [news, setNews] = useState({ text: "", isError: false });
   const busy = useRef(new Set<string>());
   const pressed = useRef("");
+  const line = useRef<HTMLParagraphElement>(null);
 
   // The page asks again after every move. What came back is the truth.
-  useEffect(() => setOrders(saved), [saved]);
+  useEffect(() => {
+    setOrders(saved);
+    setTin(cash);
+  }, [saved, cash]);
   useEffect(() => {
     // Orders come in while the vendor looks at something else.
     const look = () =>
@@ -46,18 +66,47 @@ export function Board({ saved }: { saved: ShopOrder[] }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: it moves with the orders
   useEffect(() => {
     if (!pressed.current) return;
-    document
-      .getElementById(pressed.current)
-      ?.querySelector("button")
-      ?.focus({ preventScroll: true });
+    const card = document.getElementById(pressed.current);
+    // An order that is over has no card anymore. The line above says what happened.
+    (card ? card.querySelector("button") : line.current)?.focus({
+      preventScroll: true,
+    });
     pressed.current = "";
   }, [orders]);
 
   const put = (id: string, stage: Stage) =>
     setOrders((all) => all.map((o) => (o.id === id ? { ...o, stage } : o)));
 
-  async function move(order: ShopOrder, to: Stage) {
+  /** The shop has the money, or its things back. Either way the order is over. */
+  async function settle(order: ShopOrder, got: boolean) {
+    const { id, number, total } = order;
+    if (busy.current.has(id)) return;
+    busy.current.add(id);
+    setOrders((all) => all.filter((o) => o.id !== id));
+    if (got) setTin((sum) => sum + total);
+    const { error } = await settleCash(id, got).catch(() => ({ error: AWAY }));
+    busy.current.delete(id);
+    if (error) {
+      setOrders((all) => [...all, order]);
+      if (got) setTin((sum) => sum - total);
+    }
+    const done = got
+      ? `Order ${number} is paid. Our commission on it is on your Payments page.`
+      : `Order ${number} is cancelled. Its things are for sale again, and you owe nothing for it.`;
+    setNews({ text: error ?? done, isError: Boolean(error) });
+  }
+
+  async function move(order: ShopOrder, to: Place) {
     const { id, stage } = order;
+    if (to === "tin") {
+      if (waitsForCash(order)) return settle(order, true);
+      return setNews({
+        text: order.cash
+          ? `Hand order ${order.number} to the courier first.`
+          : `Order ${order.number} was paid by card.`,
+        isError: true,
+      });
+    }
     if (stage === to || busy.current.has(id)) return;
     if (stage === "sent") {
       return setNews({
@@ -73,6 +122,7 @@ export function Board({ saved }: { saved: ShopOrder[] }) {
     setNews({ text: error ?? newsOf(order, to), isError: Boolean(error) });
   }
 
+  const hasCash = tin > 0 || orders.some((o) => o.cash);
   return (
     <main className="page-width pt-26 pb-22">
       <h1 className="text-display text-balance">{headlineOf(orders)}</h1>
@@ -91,10 +141,18 @@ export function Board({ saved }: { saved: ShopOrder[] }) {
         ) : (
           "When someone buys from you, it shows up here and you get an email."
         )}
+        {orders.some(waitsForCash) && (
+          <span className="pointer-coarse:hidden">
+            {" "}
+            Drop one in the cash tin when you have its money.
+          </span>
+        )}
       </p>
       <p
+        ref={line}
         role="status"
-        className={`mt-2 mb-4 min-h-6.25 font-semibold ${news.isError ? "text-alert" : ""}`}
+        tabIndex={-1}
+        className={`mt-2 mb-4 min-h-6.25 font-semibold outline-none ${news.isError ? "text-alert" : ""}`}
       >
         {news.text}
       </p>
@@ -127,10 +185,15 @@ export function Board({ saved }: { saved: ShopOrder[] }) {
                           setOpen(open === order.id ? "" : order.id)
                         }
                         onOver={setOver}
+                        onCarry={setCarrying}
                         onMove={(to) => move(order, to)}
                         onPress={(to) => {
                           pressed.current = order.id;
                           move(order, to);
+                        }}
+                        onSettle={(got) => {
+                          pressed.current = order.id;
+                          settle(order, got);
                         }}
                       />
                     ))}
@@ -143,6 +206,9 @@ export function Board({ saved }: { saved: ShopOrder[] }) {
           })}
         </div>
       </LayoutGroup>
+      {hasCash && (
+        <CashTin sum={tin} isOver={over === "tin"} isWanted={isCarrying} />
+      )}
     </main>
   );
 }

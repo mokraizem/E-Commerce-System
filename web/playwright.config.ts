@@ -8,7 +8,7 @@ const lateTests = [
   "my-shop.spec.ts",
 ];
 // These change how the whole market works for a moment.
-const lastTests = ["office-orders.spec.ts"];
+const lastTests = ["cash.spec.ts", "office-orders.spec.ts"];
 
 export default defineConfig({
   testDir: "./tests",

@@ -8,10 +8,10 @@ import { Problem, Section, useChange } from "./parts";
 
 function aboutOf({ id, on, connected, test }: MarketMethod) {
   if (!connected)
-    return id === "cash"
-      ? "Not built yet. The market first needs a way to collect its commission on cash."
-      : "No payment company is connected yet, so nobody can pay this way.";
+    return "No payment company is connected yet, so nobody can pay this way.";
   if (!on) return "Off. No shop can take it, whatever the shop chose.";
+  if (id === "cash")
+    return "On, in every shop that takes it. Shops send you your commission.";
   return test
     ? "On, as a test. Orders go through, but no money moves."
     : "On, in every shop that takes it.";

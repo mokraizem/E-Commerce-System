@@ -32,7 +32,9 @@ export function Parcels({ order, parcels, isNew }: Props) {
   );
   const [error, setError] = useState("");
   const tries = useRef(0);
-  const waiting = parcels.some((p) => !p.paid && !p.refunded && !p.cancelled);
+  const waiting = parcels.some(
+    (p) => !p.cash && !p.paid && !p.refunded && !p.cancelled,
+  );
 
   // The payment is shared out between the shops a moment after the order.
   // biome-ignore lint/correctness/useExhaustiveDependencies: every answer brings new parcels
@@ -129,7 +131,7 @@ type ParcelProps = {
 
 function Parcel({ order, parcel, isOpen, onPress, onSay }: ParcelProps) {
   const { shop, items, delivery, total, cancelled, refunded, stage } = parcel;
-  const { currency, number, paid, arrived, returns } = parcel;
+  const { currency, number, cash, paid, arrived, returns } = parcel;
   const day = useDay();
   const [busy, setBusy] = useState(false);
   const press = async (isHere: boolean) => {
@@ -174,13 +176,13 @@ function Parcel({ order, parcel, isOpen, onPress, onSay }: ParcelProps) {
           {cancelled ? (
             <p>
               This parcel won't be sent.
-              {refunded && " You got your money back."}
+              {refunded && !cash && " You got your money back."}
             </p>
           ) : (
             <>
               <Way
                 stops={[
-                  paid || refunded ? "Paid" : "Ordered",
+                  !cash && (paid || refunded) ? "Paid" : "Ordered",
                   "Packed",
                   "On its way",
                   "At your door",
@@ -191,6 +193,11 @@ function Parcel({ order, parcel, isOpen, onPress, onSay }: ParcelProps) {
                 onPull={stage === SENT ? () => onSay(true) : undefined}
                 hint={stage === SENT ? "Drag it to your door" : undefined}
               />
+              {cash && !paid && (
+                <p className="mt-5 text-lead font-bold">
+                  Have {money(total, currency)} in cash ready for the courier
+                </p>
+              )}
               <div className="mt-5 flex flex-wrap gap-2.5">
                 {stage === SENT && (
                   <button

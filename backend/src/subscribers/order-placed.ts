@@ -3,6 +3,7 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { isCash } from "../lib/cash";
 import { finishOf } from "../lib/catalog";
 import { sendMail, siteUrl, stallPicture } from "../lib/mail";
 import { countryName, money } from "../lib/money";
@@ -22,6 +23,7 @@ export default async function orderPlaced({
       "id",
       "orders.display_id",
       "orders.email",
+      "orders.metadata",
       "orders.total",
       "orders.shipping_total",
       "orders.items.product_title",
@@ -58,6 +60,7 @@ export default async function orderPlaced({
     ],
     "\n",
   );
+  const atDoor = isCash(first);
   const total = orders.reduce((sum, order) => sum + Number(order.total), 0);
 
   const letters = [
@@ -71,6 +74,9 @@ export default async function orderPlaced({
               `${order.seller?.name}, ${money(order.total)} with ${money(order.shipping_total)} delivery\n${goods}`,
           ),
           `Total: ${money(total)}`,
+          atDoor
+            ? `You pay in cash at the door${parcels.length > 1 ? ", for each parcel when it comes" : ""}.`
+            : null,
           `It goes to:\n${address}`,
         ],
         "\n\n",
@@ -86,7 +92,7 @@ export default async function orderPlaced({
       sendMail({
         to: order.seller!.email,
         subject: `New order for ${order.seller!.name}`,
-        text: `Order ${order.display_id}, ${money(order.total)} with delivery\n${goods}\n\nSend it to:\n${address}`,
+        text: `Order ${order.display_id}, ${money(order.total)} with delivery\n${goods}\n\n${atDoor ? `The customer pays ${money(order.total)} in cash at the door. Tell your courier.\n\n` : ""}Send it to:\n${address}`,
         button: { label: "See your orders", url: `${siteUrl}/vendor/orders` },
         footer: "You can write to the customer in your messages on the market.",
         picture: {

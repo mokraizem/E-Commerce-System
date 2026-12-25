@@ -97,6 +97,7 @@ export const order = (
   request: APIRequestContext,
   customer: Record<string, string>,
   items: { offer: string; count: number }[],
+  method = "card",
 ) =>
   request.post(`${api}/storefront/checkout`, {
     headers: customer,
@@ -104,7 +105,7 @@ export const order = (
       key: randomUUID(),
       items: items.filter((i) => i.count),
       total: items.reduce((sum, i) => sum + i.count, 0) * 20 + 5,
-      method: "card",
+      method,
       address: {
         name: "Sam de Vries",
         street: "1 Test Street",

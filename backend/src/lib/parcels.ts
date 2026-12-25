@@ -10,6 +10,7 @@ import {
   createOrderShipmentWorkflow,
 } from "@mercurjs/core/workflows";
 import { arrivalsOf } from "./aftercare";
+import { cashOf, isCash } from "./cash";
 import { finishOf } from "./catalog";
 
 /** How far a shop is with a parcel. */
@@ -32,12 +33,14 @@ type Packing = {
 type OrderState = {
   id: string;
   status: string;
+  metadata: Record<string, unknown> | null;
   fulfillments: (Packing | null)[] | null;
   items: ({ id: string; quantity: number } | null)[] | null;
 };
 const STATE = [
   "id",
   "status",
+  "metadata",
   "fulfillments.id",
   "fulfillments.shipped_at",
   "fulfillments.delivered_at",
@@ -110,10 +113,13 @@ export async function listParcels(scope: MedusaContainer, shop: string) {
     findOrders(scope, ids, []),
     arrivalsOf(scope, ids),
   ]);
+  const cash = await cashOf(scope, all.filter(isCash).map((order) => order.id));
   const open = all.filter((order) => {
     const packing = packingOf(order);
-    const isThere = packing?.delivered_at || arrivals.has(order.id);
-    if (order.status === "canceled" || isThere) return false;
+    if (order.status === "canceled") return false;
+    // It stays until the shop says what became of the money.
+    if (cash.has(order.id)) return !cash.get(order.id)!.taken;
+    if (packing?.delivered_at || arrivals.has(order.id)) return false;
     return (
       !packing?.shipped_at || new Date(packing.shipped_at).getTime() > recently
     );
@@ -149,6 +155,10 @@ export async function listParcels(scope: MedusaContainer, shop: string) {
         arrives_by: after(arrives),
         currency: order.currency_code,
         total: order.total,
+        /** The customer pays at the door. */
+        cash: isCash(order),
+        /** The customer says that it is there. */
+        here: arrivals.has(order.id),
         address: {
           name: [at?.first_name, at?.last_name].filter(Boolean).join(" "),
           street: at?.address_1 ?? "",

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Result } from "@/app/actions";
 import { type Answer, backend } from "@/lib/backend";
+import { LIMITS } from "@/lib/cash";
 import { type Method, methods } from "@/lib/market";
 import * as office from "@/lib/office";
 import {
@@ -382,6 +383,34 @@ export async function stopMethods(off: Method[]) {
   return change((send) =>
     send("post", "/admin/payment-methods", { off: input }),
   );
+}
+
+// Commission on orders that were paid at the door.
+
+const owed = z.number().positive();
+
+/** `amount` is what the admin saw, so a second click can't pay twice. */
+export async function confirmCash(shop: string, amount: number) {
+  const body = { amount: owed.parse(amount) };
+  return change(
+    (send) => send("post", at("cash", shop, "/arrived"), body),
+    "",
+    true,
+  );
+}
+
+export async function missCash(shop: string) {
+  return change((send) => send("post", at("cash", shop, "/missing")), "", true);
+}
+
+export async function saveCashRules(limit: number, where: string) {
+  const input = z
+    .object({
+      limit: z.number().int().min(LIMITS.min).max(LIMITS.max),
+      where: z.string().trim().max(500),
+    })
+    .parse({ limit, where });
+  return change((send) => send("post", "/admin/cash", input));
 }
 
 // Customers.

@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-25. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done, and so are the admin dashboard (step 12) and the checkout with test payments (step 9). The vendor dashboard (step 8) is done too: products, orders, ways to pay and the shop's own settings. The admin dashboard now also covers orders, refunds, ways to pay, working inside a shop, and other admins. PayPal, cash on delivery and payouts (step 10) come next.**
+Last updated: 2026-12-25. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done, and so are the admin dashboard (step 12) and the checkout with test payments (step 9). The vendor dashboard (step 8) is done too: products, orders, ways to pay and the shop's own settings. The admin dashboard now also covers orders, refunds, ways to pay, working inside a shop, and other admins. Cash on delivery (the first part of step 10) is built. A card company, PayPal and payouts come next.**
 
 Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts the site and the backend online there by themselves. How that works, and what is still missing online, is under "The live site" in section 3.
 
@@ -76,14 +76,27 @@ A bag can hold goods from stores that accept different methods. The customer cho
 |---|---|---|---|
 | **Card (Stripe Connect)** | One charge for all stores paid by card | A separate transfer to each vendor's Stripe account | We transfer the vendor's share and keep the rest |
 | **PayPal (multiparty)** | One approval for all stores paid with PayPal, up to 10 vendors per order | Paid to each vendor's PayPal business account | PayPal takes our fee from each vendor's part |
-| **Cash on delivery** (suggested, not confirmed) | At the door, per parcel | Vendor already has the cash | Deducted from the vendor's next online payout. If there is none, a monthly invoice |
+| **Cash on delivery** (built, see below) | At the door, per parcel | Vendor already has the cash | The vendor sends it to the market, and cash stops at a limit |
 
 What this means for us:
 
 - **Stripe:** refunds, disputes and Stripe's own fees are charged to the market's account first, so we take back the vendor's share when we refund. This kind of charge is offered in 43 listed countries, and outside a few regions the vendor must be in the same region as the market.
 - **PayPal:** needs PayPal's approval as a marketplace before going live. The buyer sees one transaction per vendor, and a payment can succeed for some vendors and fail for others, so the order must handle a partial result.
 - **Several payments in one order** can also succeed partly (card works, PayPal is cancelled). Stores that are paid go ahead, the others stay in the bag with a clear message.
-- **Vendors who take only cash** can run up unpaid commission. Proposed: a limit, after which cash is switched off until it is settled.
+- **Several methods in one order** wait until two real methods exist. For now one method pays for the whole bag.
+
+### Cash on delivery
+
+Mohammed approved the screens on 2026-12-25 (canvas row "To approve", y=-7600).
+
+- **An order is a cash order** when its metadata says `method: "cash"`. The checkout writes that on the cart, and every shop's order gets a copy.
+- **The shop decides what happened** on `/vendor/orders`. "I have the cash", or dropping the order in the cash tin, makes the shop owe the market its commission. "They didn't take it" cancels the order and puts its things back on sale. It asks once more, because it can't be undone.
+- **Commission** is what was fixed when the customer bought: a part of the goods, nothing from delivery. Money that goes back takes its commission with it, the goods first.
+- **The shop gives cash back itself**, for a return and for a refund by an admin. The pages and emails say so to both sides.
+- **The limit:** at ₪500 owed, customers can't choose cash in that shop. Money the shop says it sent doesn't count, until an admin says that it isn't there. An admin sets the limit and the bank account on `/office`, under "Commission on cash". Both are placeholders until then, and a shop can't say that it sent money while no account is written down.
+- **Late cash:** the office shows how many cash orders left over two weeks ago without a word about the money.
+- **On the live site cash starts switched off.** An admin writes down the account first and then turns it on under "Ways to pay". Each shop then turns it on for itself.
+- **Where it is:** the tables are in `backend/src/modules/cash`, the rules in `backend/src/lib/cash.ts`. `backend/src/migration-scripts/prepare-cash.ts` runs once per database.
 
 ### Country and money
 
@@ -124,7 +137,7 @@ How it works now (step 9):
 
 **Ways to pay:** a shop's choice is the list `payments` in its metadata, with `card`, `paypal` and `cash`. A shop without the list takes cards. Vendors turn them on and off on `/vendor/payments`. A way the market can't take yet can't be turned on, and with nothing on, nobody can buy from the shop.
 
-**Test payments only.** Outside the live site, "Card" uses Medusa's built-in test payment, which accepts everything and moves no money. The page says so. On the live site no way to pay exists yet, so nobody can order there. To connect a card company: add its provider to `backend/medusa-config.ts`, name it in `backend/src/lib/payments.ts`, and add its card field to the payment page.
+**Test payments only.** Outside the live site, "Card" uses Medusa's built-in test payment, which accepts everything and moves no money. The page says so. On the live site there is no card company yet. Cash on delivery works there once an admin turns it on. To connect a card company: add its provider to `backend/medusa-config.ts`, name it in `backend/src/lib/payments.ts`, and add its card field to the payment page.
 
 **A known limit:** the same product from two shops can't be in one order, because Medusa keeps one price per product and order. The customer is told to order the second one separately.
 
@@ -134,7 +147,7 @@ How it works now (step 9):
 |---|---|---|
 | 1 | **Which payment company?** The market is in Palestine (Mohammed, 2026-12-25), and neither Stripe nor PayPal lists it. Proposed: cards through Lahza, applied for at Bank of Palestine, plus cash on delivery. Mohammed asks the bank about many shops, splitting a payment, fees and papers | Lahza in test mode first |
 | 2 | What commission rate? | 10% in the design, adjustable per category |
-| 3 | Is cash on delivery wanted? | Yes, as a third method |
+| 3 | Which bank account do shops send their commission on cash to, and is ₪500 the right limit? Cash on delivery itself was approved on 2026-12-25 | An admin fills in both on `/office` |
 | 4 | Who delivers, the vendor or a market courier? | Each vendor sends their own parcels and sets the cost |
 | 5 | Name, logo and colours of the market? | Working name "Market" |
 | 6 | Languages? | English. Layout is ready for a right-to-left language. The currency is decided: shekels |
@@ -179,7 +192,8 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | Stripe payouts to vendors | A package is listed in its README, untested | Test in step 10 |
 | Payment methods chosen per shop | No | Added in `backend/src/lib/payments.ts` |
 | Packing and sending a shop's own orders | Yes, for part of an order or all of it | Use it for whole orders, with one simple list of our own in `backend/src/lib/parcels.ts` |
-| PayPal for several vendors, cash on delivery commission | No | Build in step 10 |
+| PayPal for several vendors | No | Build in step 10 |
+| Cash on delivery commission | No | Built, see section 2 |
 | Vendor identity checks, automated split payouts | Paid edition only | Stripe does its own identity checks. The rest is ours |
 
 **Decided against**
@@ -427,7 +441,7 @@ The home page (step 6) added these:
 | `/vendor/orders` | The shop's orders: what to pack, what is packed, what is with the courier | Vendors with an open shop |
 | `/vendor/returns` | Boxes that come back, and the shop's rules for them | Vendors with an open shop |
 | `/vendor/messages` | Conversations with customers, and ready answers | Vendors with an open shop |
-| `/vendor/payments` | The ways to pay that the shop takes. What the shop earned joins it in step 10 | Vendors with an open shop |
+| `/vendor/payments` | The commission the shop owes for cash orders, and the ways to pay that it takes. What it earned by card joins it with the payouts | Vendors with an open shop |
 | `/vendor/shop` | My shop: its sign, its awning, and closing it for a while | Vendors with an open shop |
 | `/vendor/products` | The shop's products: price, stock, order, hiding, deleting, delivery | Vendors with an open shop |
 | `/vendor/products/new` | Add a product with photos, a 3D file, a caption and a price | Vendors with an open shop |
@@ -521,7 +535,8 @@ How the data works:
 | Returns | Press a box on the shelf to open it. Drag what came back onto the counter or aside | Motion | "Put it here" buttons |
 | Messages | Press a ready answer to use it, drag a thing from the order into the message | Motion | Buttons |
 | 3D file of a product | Drop the file next to the photos, then drag to turn it | Three.js | Choose a file, arrow buttons |
-| Next payment | Hover a line to see where it comes from | Motion | Click |
+| Cash tin | Drop an order from "With the courier" in it, and the sum grows | Motion | "I have the cash" button |
+| What the shop owes | Hover a line or its part of the bar to see where it comes from | Motion | Click |
 | How customers pay you | Click a method on or off | Motion | Switch |
 | My shop | Turn the stall. Pointing at an awning colour tries it on, pressing it or dragging it onto the stall keeps it. Closing the shop rolls down its shutter | Anime.js on Three.js | Form and buttons |
 
@@ -596,7 +611,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, a 3D section to turn, move and come closer, how many, buying right away, finishes, shops compared, spare parts |
 | 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders and ways to pay done: columns to drag between, addresses, the email when a parcel leaves, switches for the ways to pay. Shop settings done: the sign, the awning and closing for a while |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | Done with test payments: bag by shop, saved for later, address, one payment, an order per shop, commission, emails, parcels page. A real card company waits for the bank's answers (open question 1) |
-| 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | Waits for the payment company. Payouts must take off what went back to customers and give the shop its commission on it back |
+| 10a | Cash on delivery | `feat: add cash on delivery` | Built |
+| 10b | A card company, PayPal, payouts | `feat: add card payments and payouts` | Waits for the payment company. Payouts must take off what went back to customers and give the shop its commission on it back |
 | 11 | Customer dashboard, returns, messages | `feat: add returns, messages and customer dashboard` | Done: arriving parcels, sending things back, the shop's returns, messages for both sides, the customer's page, problems for the admin |
 | 12 | Admin dashboard: shops, products, customers, commission, categories, log | `feat: add admin dashboard` | Done, with orders, refunds, ways to pay, working inside a shop and other admins. Problems joined it in step 11, payouts come in the step that connects a payment company |
 | 13 | Speed, accessibility, security (including a limit on sign-in attempts) and browser testing, production image | `chore: harden and optimise for launch` | |
@@ -686,6 +702,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-25 | Renamed: `create-us-region.ts` is `create-the-region.ts`, and the shutter moved from the office to `web/src/components/shutter.tsx` |
 | 2026-12-25 | Our choice, open to change: an admin can also say that the shop is right, a customer can ask the market after 7 days without an answer, and the shop pays the courier for its own mistakes once per parcel, at the delivery cost |
 | 2026-12-25 | Conversations replace the questions by email. The live site can't send email yet, and a shop shouldn't see a customer's address |
+| 2026-12-25 | Approved by Mohammed: the screens for cash on delivery. How it works is in section 2 |
+| 2026-12-25 | Our choice, open to change: cash stops at ₪500 owed, a parcel nobody took needs a second press, and a cart that doesn't say how it is paid can't become an order, also not through Medusa's own routes |
 
 ## 12. Sources
 

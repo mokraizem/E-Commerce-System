@@ -3,8 +3,10 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { isCash } from "../lib/cash";
 import { finishOf } from "../lib/catalog";
 import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { money } from "../lib/money";
 
 /** Tells the customer that a shop gave their parcel to the courier. */
 export default async function parcelSent({
@@ -25,6 +27,9 @@ export default async function parcelSent({
       fields: [
         "display_id",
         "email",
+        "metadata",
+        "total",
+        "currency_code",
         "items.product_title",
         "items.variant_title",
         "items.quantity",
@@ -51,7 +56,7 @@ export default async function parcelSent({
   await sendMail({
     to: order.email,
     subject: `Your parcel from ${seller.name} is on its way`,
-    text: `The shop gave it to the courier. In it:\n${goods.join("\n")}`,
+    text: `The shop gave it to the courier. In it:\n${goods.join("\n")}${isCash(order) ? `\n\nHave ${money(order.total, order.currency_code)} in cash ready for the courier.` : ""}`,
     button: {
       label: "See your parcels",
       url: `${siteUrl}/orders/${groups[0]?.order_group_id}`,

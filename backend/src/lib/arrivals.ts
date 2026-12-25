@@ -51,6 +51,7 @@ export async function setArrived(
   if (!order.arrival) return;
   const [started] = await aftercareOf(scope).listParcelReturns({ order_id: id });
   if (started) throw refuse("You already send something of it back.");
+  if (order.cash?.taken) throw refuse("The shop already has your money for it.");
   await aftercareOf(scope).deleteArrivals({ order_id: id });
 }
 

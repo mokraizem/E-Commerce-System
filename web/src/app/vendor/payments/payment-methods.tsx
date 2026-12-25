@@ -12,7 +12,7 @@ const about: Record<Method, string> = {
   card: "Commission is kept back from each payment.",
   paypal:
     "Goes to your own PayPal business account. Commission is kept back from each payment.",
-  cash: "The customer pays at the door. Commission comes off your next payment.",
+  cash: "The customer pays at the door. You send our commission yourself.",
 };
 
 const isOn = ({ on, works }: ShopMethod) => on && works;
@@ -30,7 +30,15 @@ function noteOf(methods: ShopMethod[]) {
 }
 
 /** The ways to pay that this shop takes. A press saves it. */
-export function PaymentMethods({ saved }: { saved: ShopMethod[] }) {
+export function PaymentMethods({
+  saved,
+  isAlone,
+}: {
+  saved: ShopMethod[];
+  /** Nothing else is on the page. */
+  isAlone?: boolean;
+}) {
+  const Title = isAlone ? "h1" : "h2";
   const [methods, setMethods] = useState(saved);
   const [error, setError] = useState("");
   const latest = useRef(saved);
@@ -64,10 +72,15 @@ export function PaymentMethods({ saved }: { saved: ShopMethod[] }) {
   }
 
   return (
-    <main className="page-width pt-26 pb-22">
-      <h1 className="max-w-[14ch] text-display text-balance">
+    <section aria-labelledby="ways">
+      <Title
+        id="ways"
+        className={
+          isAlone ? "max-w-[14ch] text-display text-balance" : "text-title"
+        }
+      >
         How customers pay you
-      </h1>
+      </Title>
       <p role="status" className="mt-3 max-w-[60ch] text-[19px]">
         {noteOf(methods)}
       </p>
@@ -83,7 +96,7 @@ export function PaymentMethods({ saved }: { saved: ShopMethod[] }) {
           />
         ))}
       </div>
-    </main>
+    </section>
   );
 }
 

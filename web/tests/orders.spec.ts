@@ -124,8 +124,7 @@ test("a vendor turns a way to pay on and off", async ({ page, request }) => {
   const card = page.getByRole("button", { name: "Card", exact: true });
   await expect(card).toHaveAttribute("aria-pressed", "true");
   await expect(status(page)).toContainText("can choose card");
-  for (const name of ["PayPal", "Cash on delivery"])
-    await expect(page.getByRole("button", { name })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "PayPal" })).toBeDisabled();
 
   const saved = () =>
     page.waitForResponse((r) => r.request().method() === "POST");

@@ -91,6 +91,8 @@ export type Address = {
 export type CheckoutOptions = {
   /** The ways to pay that work. With `test`, no money moves. */
   methods: { id: Method; test: boolean }[];
+  /** Shops that can't take cash until they paid their commission on it. */
+  no_cash: string[];
   countries: { code: string; name: string }[];
   /** Where the last order went. */
   address?: Address;
@@ -106,6 +108,8 @@ export type SentParcel = {
   currency: string;
   total: number;
   delivery: number;
+  /** It is paid in cash when it comes. */
+  cash: boolean;
   paid: boolean;
   refunded: boolean;
   cancelled: boolean;

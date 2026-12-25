@@ -39,7 +39,7 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 | `/vendor/orders` | <http://localhost:3000/vendor/orders> | <https://mokraizem-marketplace.vercel.app/vendor/orders> | Pack orders and hand them to the courier, with the address of each | Vendors with an open shop |
 | `/vendor/returns` | <http://localhost:3000/vendor/returns> | <https://mokraizem-marketplace.vercel.app/vendor/returns> | Boxes that come back, and the shop's rules for them | Vendors with an open shop |
 | `/vendor/messages` | <http://localhost:3000/vendor/messages> | <https://mokraizem-marketplace.vercel.app/vendor/messages> | Conversations with customers | Vendors with an open shop |
-| `/vendor/payments` | <http://localhost:3000/vendor/payments> | <https://mokraizem-marketplace.vercel.app/vendor/payments> | Turn the ways to pay on and off | Vendors with an open shop |
+| `/vendor/payments` | <http://localhost:3000/vendor/payments> | <https://mokraizem-marketplace.vercel.app/vendor/payments> | Commission owed on cash orders, and the ways to pay on and off | Vendors with an open shop |
 | `/vendor/shop` | <http://localhost:3000/vendor/shop> | <https://mokraizem-marketplace.vercel.app/vendor/shop> | Change the shop's sign and awning, and close it for a while | Vendors with an open shop |
 | `/vendor/products` | <http://localhost:3000/vendor/products> | <https://mokraizem-marketplace.vercel.app/vendor/products> | Change prices and stock, reorder, hide or delete products, set delivery | Vendors with an open shop |
 | `/vendor/products/new` | <http://localhost:3000/vendor/products/new> | <https://mokraizem-marketplace.vercel.app/vendor/products/new> | Add a product with photos, a 3D file, a caption and a price | Vendors with an open shop |
@@ -49,7 +49,7 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 
 | Page | On this PC | Live | What it is for | Who can open it |
 |---|---|---|---|---|
-| `/office` | <http://localhost:3000/office> | <https://mokraizem-marketplace.vercel.app/office> | Admin dashboard: applications, orders, shops, products, customers, reported problems, ways to pay, commission and categories, admins, log | Admins. No page links to it |
+| `/office` | <http://localhost:3000/office> | <https://mokraizem-marketplace.vercel.app/office> | Admin dashboard: applications, orders, shops, products, customers, reported problems, ways to pay, commission on cash, commission and categories, admins, log | Admins. No page links to it |
 | `/office/join` | <http://localhost:3000/office/join> | <https://mokraizem-marketplace.vercel.app/office/join> | A new admin chooses a password | Only with the link from the office |
 
 ## Only on this PC

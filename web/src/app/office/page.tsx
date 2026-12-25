@@ -5,6 +5,7 @@ import {
   findProducts,
   findShops,
   getAdmins,
+  getCash,
   getCommission,
   getLog,
   getMarketMethods,
@@ -34,6 +35,7 @@ export default async function Page() {
     products,
     customers,
     methods,
+    cash,
     commission,
     admins,
     log,
@@ -45,6 +47,7 @@ export default async function Page() {
     findProducts({ words: "", hidden: false }, PAGE),
     findCustomers({ words: "", blocked: false }, PAGE),
     getMarketMethods(),
+    getCash(),
     getCommission(),
     getAdmins(),
     getLog({}, PAGE),
@@ -59,6 +62,7 @@ export default async function Page() {
       products={products}
       customers={customers}
       methods={methods}
+      cash={cash}
       commission={commission}
       admins={admins}
       log={log}

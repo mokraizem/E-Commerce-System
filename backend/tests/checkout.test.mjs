@@ -165,7 +165,10 @@ test("a bag from two shops becomes one paid order, split by shop", async () => {
 
   const again = await ok("GET", "/storefront/checkout", buyer);
   assert.deepEqual(again.address, address);
-  assert.deepEqual(again.methods, [{ id: "card", test: true }]);
+  assert.deepEqual(again.methods, [
+    { id: "card", test: true },
+    { id: "cash", test: false },
+  ]);
 });
 
 test("the customer gets a receipt and each shop hears about its own part", async () => {
@@ -199,11 +202,13 @@ test("nobody pays an amount they didn't see, or for something that is gone", asy
   assert.match(await refused(order([one(phones)], 100)), /changed/);
   assert.match(await refused(order([one(mug, 2)], 57)), /Only 1 left/);
   assert.match(await refused(order([{ offer: "offer_gone", count: 1 }], 1)), /no longer for sale/);
-  assert.match(await refused(order([one(phones)], 255, { method: "cash" })), /can't pay this way/);
+  assert.match(await refused(order([one(phones)], 255, { method: "paypal" })), /can't pay this way/);
   assert.match(
     await refused(order([one(phones)], 255, { address: { ...address, country: "fr" } })),
     /deliver to that country/,
   );
+  // The market takes cash, but this shop doesn't yet.
+  assert.match(await refused(order([one(phones)], 255, { method: "cash" })), /can't be paid this way/);
   assert.equal((await buy(order([one(mug)], 32.5, { address: { ...address, street: " " } }))).status, 400);
 
   // A shop that only takes cash can't be paid by card.

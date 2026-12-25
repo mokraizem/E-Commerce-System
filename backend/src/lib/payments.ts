@@ -10,19 +10,23 @@ import { updateSellersWorkflow } from "@mercurjs/core/workflows";
 export const METHODS = ["card", "paypal", "cash"] as const;
 export type Method = (typeof METHODS)[number];
 
-/** Accepts any order without moving money. */
-const TEST_PROVIDER = "pp_system_default";
+/** Built into Medusa. It accepts any order without moving money. */
+export const BUILT_IN = "pp_system_default";
 
 /**
  * Which payment company handles a way to pay. A way without one can't be used yet.
  * To plug in a card company, register its provider in medusa-config.ts and name it here.
+ * Cash needs no company: the shop gets it from its courier.
  */
-export const providers: Partial<Record<Method, string>> =
-  process.env.NODE_ENV === "production" ? {} : { card: TEST_PROVIDER };
+export const providers: Partial<Record<Method, string>> = {
+  ...(process.env.NODE_ENV !== "production" && { card: BUILT_IN }),
+  cash: BUILT_IN,
+};
 
-export const isTest = (provider: string) => provider === TEST_PROVIDER;
+export const isTest = (method: Method) =>
+  method !== "cash" && providers[method] === BUILT_IN;
 
-async function marketStore(container: MedusaContainer) {
+export async function marketStore(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
   const { data } = await query.graph({
     entity: "store",
@@ -48,13 +52,20 @@ export async function openMethods(container: MedusaContainer) {
   return METHODS.filter((m) => providers[m] && !stopped.includes(m));
 }
 
-export async function stopMethods(container: MedusaContainer, off: Method[]) {
+export const stopMethods = (container: MedusaContainer, off: Method[]) =>
+  saveInStore(container, { payments_off: off });
+
+/** Keeps something that counts for the whole market. */
+export async function saveInStore(
+  container: MedusaContainer,
+  change: Record<string, unknown>,
+) {
   const store = await marketStore(container);
   if (!store) return;
   await updateStoresWorkflow(container).run({
     input: {
       selector: { id: store.id },
-      update: { metadata: { ...store.metadata, payments_off: off } },
+      update: { metadata: { ...store.metadata, ...change } },
     },
   });
 }

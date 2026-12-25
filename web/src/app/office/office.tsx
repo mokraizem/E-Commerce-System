@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import type { MarketCash } from "@/lib/cash";
 import type {
   Admins as AdminsData,
   Customer,
@@ -16,6 +17,7 @@ import type { VendorShop, Viewer } from "@/lib/session";
 import { findOrders, findProducts } from "./actions";
 import { Admins } from "./admins";
 import { Applications } from "./applications";
+import { Cash } from "./cash";
 import { Commission } from "./commission";
 import { Customers } from "./customers";
 import { Log } from "./log";
@@ -36,6 +38,7 @@ type Props = {
   products: Page<Product>;
   customers: Page<Customer>;
   methods: MarketMethod[];
+  cash: MarketCash;
   admins: AdminsData;
   commission: ComponentProps<typeof Commission>;
   log: Page<LogLine>;
@@ -69,6 +72,7 @@ export function Office(props: Props) {
             }}
           />
           <Payments saved={props.methods} />
+          <Cash saved={props.cash} />
           <Commission {...props.commission} />
           <Admins {...props.admins} />
           <Log first={props.log} />

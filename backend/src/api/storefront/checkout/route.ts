@@ -5,7 +5,8 @@ import type {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { buy, marketOf } from "../../../lib/checkout";
-import { isTest, METHODS, openMethods, providers } from "../../../lib/payments";
+import { fullShops } from "../../../lib/cash";
+import { isTest, METHODS, openMethods } from "../../../lib/payments";
 
 const line = z.string().trim().min(1).max(200);
 
@@ -38,9 +39,10 @@ export async function GET(
   res: MedusaResponse,
 ) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
-  const [{ countries }, open, { data: orders }] = await Promise.all([
+  const [{ countries }, open, full, { data: orders }] = await Promise.all([
     marketOf(req.scope),
     openMethods(req.scope),
+    fullShops(req.scope),
     query.graph({
       entity: "order",
       fields: ["shipping_address.*"],
@@ -50,10 +52,9 @@ export async function GET(
   ]);
   const last = orders[0]?.shipping_address;
   res.json({
-    methods: open.flatMap((id) => {
-      const provider = providers[id];
-      return provider ? [{ id, test: isTest(provider) }] : [];
-    }),
+    methods: open.map((id) => ({ id, test: isTest(id) })),
+    /** Shops that can't take cash until they paid their commission. */
+    no_cash: full,
     countries,
     address: last && {
       name: [last.first_name, last.last_name].filter(Boolean).join(" "),

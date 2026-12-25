@@ -217,7 +217,9 @@ test("card can be turned off for the whole market", async ({
     const answer = await request.get(`${api}/storefront/checkout`, {
       headers: customer,
     });
-    return (await answer.json()).methods.length;
+    return (await answer.json()).methods.some(
+      (m: { id: string }) => m.id === "card",
+    );
   };
   await openOffice(page);
   const ways = part(page, "Ways to pay");
@@ -225,10 +227,10 @@ test("card can be turned off for the whole market", async ({
   const card = ways.getByRole("switch", { name: "Card" });
   await card.click();
   await expect(card).not.toBeChecked();
-  await expect.poll(offered).toBe(0);
+  await expect.poll(offered).toBe(false);
   await card.click();
   await expect(card).toBeChecked();
-  await expect.poll(offered).toBe(1);
+  await expect.poll(offered).toBe(true);
 });
 
 test("another admin joins with the link, and can be removed", async ({

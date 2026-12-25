@@ -50,8 +50,9 @@ const refundReasons = [
 const round = (amount: number) => Math.round(amount * 100) / 100;
 
 function moneyOf(order: Order) {
-  const { total, paid, refunded, owed } = order;
+  const { total, paid, refunded, owed, cash, state } = order;
   if (owed) return "Not paid yet";
+  if (cash && !paid && state !== "cancelled") return "Pays in cash at the door";
   if (!paid) return "Nothing was paid";
   if (!refunded) return `Paid ${money(paid, order.currency)}`;
   return refunded >= total
@@ -270,7 +271,9 @@ function OrderDetails({ order }: { order: Order }) {
           title={`Why do you cancel order ${order.number}?`}
           label={`The customer and ${shop.name} get this by email`}
           reasons={cancelReasons}
-          button="Cancel it and give the money back"
+          button={
+            order.cash ? "Cancel it" : "Cancel it and give the money back"
+          }
           onBack={close}
           onSend={(reason) => cancelOrder(id, reason)}
           onSent={close}
@@ -293,7 +296,11 @@ function Refund({ order, left, onBack }: RefundProps) {
   ].filter(({ price }) => price > 0 && price <= left);
   return (
     <Reason
-      title="How much goes back?"
+      title={
+        order.cash
+          ? `How much does ${order.shop.name} give back in cash?`
+          : "How much goes back?"
+      }
       label="Why? The customer gets this by email"
       reasons={refundReasons}
       button={`Give back ${signOf(order.currency)}${amount || "0"}`}

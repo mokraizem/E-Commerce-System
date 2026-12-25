@@ -5,7 +5,6 @@ import {
   METHODS,
   methodsOfShop,
   openMethods,
-  providers,
   setMethods,
 } from "../../../lib/payments";
 import { parse, type VendorRequest, who } from "../../../lib/vendor-request";
@@ -17,15 +16,12 @@ export async function GET(req: VendorRequest, res: MedusaResponse) {
     openMethods(req.scope),
   ]);
   res.json({
-    methods: METHODS.map((id) => {
-      const provider = providers[id];
-      return {
-        id,
-        on: on.includes(id),
-        works: open.includes(id),
-        test: provider !== undefined && isTest(provider),
-      };
-    }),
+    methods: METHODS.map((id) => ({
+      id,
+      on: on.includes(id),
+      works: open.includes(id),
+      test: isTest(id),
+    })),
   });
 }
 

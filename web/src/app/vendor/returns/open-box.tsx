@@ -29,7 +29,7 @@ type Props = {
 
 /** What is in one box, where the shop puts it, and the money that goes back. */
 export function OpenBox({ box, busy, onReceive, onSettle, onDispute }: Props) {
-  const { state, items, currency, post, goods } = box;
+  const { state, items, currency, post, goods, cash } = box;
   const [places, setPlaces] = useState<Record<string, Place>>({});
   const [isArguing, setArguing] = useState(false);
   const first = firstName(box);
@@ -170,14 +170,20 @@ export function OpenBox({ box, busy, onReceive, onSettle, onDispute }: Props) {
               {post > 0
                 ? `${money(goods, currency)} for the goods and ${money(post, currency)} for the courier. `
                 : `The courier was ${first}'s own cost. `}
-              Our commission goes back to you.
+              {cash
+                ? `You got cash for it, so give it to ${first} yourself. Our commission on it comes off what you owe.`
+                : "Our commission goes back to you."}
             </p>
             <Button
               disabled={busy || !!next}
               onClick={() => onSettle(places)}
               className="min-h-14 text-[19px]"
             >
-              {next ? "Unpack it first" : `Give ${sum} back`}
+              {next
+                ? "Unpack it first"
+                : cash
+                  ? `I give ${sum} back`
+                  : `Give ${sum} back`}
             </Button>
             <Button
               look="quiet"

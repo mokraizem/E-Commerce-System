@@ -229,6 +229,7 @@ test("two vendors, one order, commission and a partial refund", async (t) => {
       region_id: region.id,
       sales_channel_id: channel.id,
       email,
+      metadata: { method: "card" },
       shipping_address: address,
       billing_address: address,
     });

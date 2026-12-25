@@ -13,15 +13,12 @@ import { parse } from "../../../lib/vendor-request";
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const stopped = await stoppedMethods(req.scope);
   res.json({
-    methods: METHODS.map((id) => {
-      const provider = providers[id];
-      return {
-        id,
-        on: !stopped.includes(id),
-        connected: Boolean(provider),
-        test: provider !== undefined && isTest(provider),
-      };
-    }),
+    methods: METHODS.map((id) => ({
+      id,
+      on: !stopped.includes(id),
+      connected: Boolean(providers[id]),
+      test: isTest(id),
+    })),
   });
 }
 

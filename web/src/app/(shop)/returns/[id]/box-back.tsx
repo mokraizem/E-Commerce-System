@@ -42,7 +42,7 @@ const heads: Record<ReturnState, string> = {
 
 /** One box on its way back to a shop, from the tape to the money. */
 export function BoxBack({ box }: { box: OwnReturn }) {
-  const { id, shop, state, number, address, currency, items, post } = box;
+  const { id, shop, state, number, address, currency, items, post, cash } = box;
   const router = useRouter();
   const day = useDay();
   const [error, setError] = useState("");
@@ -74,12 +74,15 @@ export function BoxBack({ box }: { box: OwnReturn }) {
     refused: box.verdict ?? "",
   }[state];
 
+  const way = cash ? `in cash, from ${shop.name}` : "the way you paid";
   const about = {
-    packed: "comes back the way you paid, once the shop has the box.",
-    sent: "comes back the way you paid, when the shop has opened the box.",
-    here: "comes back the way you paid, when the shop has opened the box.",
+    packed: `comes back ${way}, once the shop has the box.`,
+    sent: `comes back ${way}, when the shop has opened the box.`,
+    here: `comes back ${way}, when the shop has opened the box.`,
     asked: "is what this return is about.",
-    done: `went back the way you paid${box.closed_at ? ` on ${day(box.closed_at)}` : ""}.`,
+    done: cash
+      ? `is what ${shop.name} gives you back in cash. Write to them to agree how.`
+      : `went back the way you paid${box.closed_at ? ` on ${day(box.closed_at)}` : ""}.`,
     refused: "was what this return was about.",
   }[state];
 
@@ -92,7 +95,9 @@ export function BoxBack({ box }: { box: OwnReturn }) {
         <div className="page-width flex flex-wrap items-center gap-x-18 gap-y-12">
           <div className="min-w-0 grow-999 basis-115 max-sm:basis-full">
             <h1 className="text-display text-balance wrap-anywhere">
-              {heads[state]}
+              {state === "done" && cash
+                ? "You get your money back"
+                : heads[state]}
             </h1>
             <p role="status" className="mt-4 mb-7 max-w-[44ch] text-[19px]">
               {text}

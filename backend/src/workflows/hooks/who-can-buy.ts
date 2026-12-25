@@ -3,6 +3,7 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows";
+import { checkCash } from "../../lib/cash";
 import { checkOpen } from "../../lib/closed";
 import { openMethods, providers, shopsRefusing } from "../../lib/payments";
 
@@ -13,6 +14,7 @@ completeCartWithSplitOrdersWorkflow.hooks.validate(
     const { data } = await query.graph({
       entity: "cart",
       fields: [
+        "metadata",
         "customer.has_account",
         "customer.email",
         "items.offer.seller_id",
@@ -47,12 +49,16 @@ completeCartWithSplitOrdersWorkflow.hooks.validate(
       if (seller) sellers.add(seller);
     }
     await checkOpen(container, [...sellers]);
+    if (cart.metadata?.method === "cash") await checkCash(container, [...sellers]);
     const sessions = cart.payment_collection?.payment_sessions ?? [];
-    const open = await openMethods(container);
+    // Cash and test cards share a provider, so the checkout writes down which one it is.
+    const method = (await openMethods(container)).find(
+      (m) => m === cart.metadata?.method,
+    );
     for (const session of sessions) {
       if (!session || session.status === "canceled") continue;
-      const method = open.find((m) => providers[m] === session.provider_id);
-      const refusing = method
+      const refusing =
+        method && providers[method] === session.provider_id
         ? await shopsRefusing(container, method, [...sellers])
         : ["The market"];
       if (refusing.length) {

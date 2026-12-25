@@ -263,7 +263,10 @@ export async function getOrder(id: string, token: string) {
     `/storefront/orders/${encodeURIComponent(id)}`,
     { token },
   );
-  if (!answer.ok) return;
+  if (!answer.ok) {
+    if (answer.status < 500) return;
+    throw new Error(`The order did not load: ${answer.message}`);
+  }
   return answer.data.parcels.map((parcel) => fromRaw<SentParcel>(parcel));
 }
 

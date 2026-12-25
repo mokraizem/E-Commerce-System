@@ -15,12 +15,13 @@ export default async function VendorLayout({
 }: {
   children: ReactNode;
 }) {
-  const [{ shop, at }, viewer, { talks }] = await Promise.all([
+  const [{ shop, at }, viewer, messages] = await Promise.all([
     getOwnShop(),
     getViewer(),
-    getShopTalks(),
+    getShopTalks().catch(() => undefined),
   ]);
-  const waiting = talks.filter((t) => t.last.is_new).length;
+  // Only a number in the bar, so the shop opens without it too.
+  const waiting = messages?.talks.filter((t) => t.last.is_new).length ?? 0;
   return (
     <>
       <header className="sticky top-3 z-20 h-0 px-3">

@@ -3,6 +3,7 @@ import type {
   SubscriberConfig,
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { isCash } from "../lib/cash";
 import { sendMail, siteUrl, stallPicture } from "../lib/mail";
 import { money } from "../lib/money";
 
@@ -24,6 +25,7 @@ export default async function orderChanged({
         "display_id",
         "currency_code",
         "email",
+        "metadata",
         "seller.name",
         "seller.email",
         "seller.metadata",
@@ -40,6 +42,7 @@ export default async function orderChanged({
   const seller = order?.seller;
   if (!order?.email || !seller) return;
   const cancelled = name === ORDER_CALLED_OFF;
+  const atDoor = isCash(order);
   const picture = {
     file: stallPicture(seller.metadata?.awning, cancelled ? "empty" : "open"),
     background: "#dcd8d0",
@@ -51,8 +54,8 @@ export default async function orderChanged({
         ? `Your order from ${seller.name} is cancelled`
         : `You get ${money(data.amount, order.currency_code)} back`,
       text: cancelled
-        ? `An admin of the market cancelled it. They wrote: ${data.reason}\n\nWhat you paid for it goes back to you.`
-        : `It is for your order from ${seller.name}. An admin of the market wrote: ${data.reason}`,
+        ? `An admin of the market cancelled it. They wrote: ${data.reason}\n\n${atDoor ? "You pay nothing for it." : "What you paid for it goes back to you."}`
+        : `It is for your order from ${seller.name}. An admin of the market wrote: ${data.reason}${atDoor ? "\n\nYou paid in cash, so the shop gives it back itself. Write to it on the market to agree how." : ""}`,
       button: {
         label: "See your order",
         url: `${siteUrl}/orders/${groups[0]?.order_group_id}`,
@@ -68,6 +71,17 @@ export default async function orderChanged({
         subject: `Don't send order ${order.display_id}`,
         text: `An admin cancelled it. They wrote: ${data.reason}\n\nThe goods are back in your stock.`,
         button: { label: "See your orders", url: `${siteUrl}/vendor/orders` },
+        footer: "You get this because you have a shop on the market.",
+        picture,
+      }),
+    );
+  else if (atDoor)
+    letters.push(
+      sendMail({
+        to: seller.email,
+        subject: `Give ${money(data.amount, order.currency_code)} back for order ${order.display_id}`,
+        text: `An admin decided it. They wrote: ${data.reason}\n\nThe customer paid you in cash, so give it to them yourself. The market takes its commission on it off what you owe.`,
+        button: { label: "See what you owe", url: `${siteUrl}/vendor/payments` },
         footer: "You get this because you have a shop on the market.",
         picture,
       }),

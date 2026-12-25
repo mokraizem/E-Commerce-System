@@ -59,6 +59,8 @@ export type Order = {
   currency: string;
   total: number;
   delivery: number;
+  /** The customer pays the shop at the door. */
+  cash: boolean;
   paid: number;
   refunded: number;
   /** The payment was allowed, but never taken. */

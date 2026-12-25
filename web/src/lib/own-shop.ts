@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { backend } from "./backend";
+import type { ShopCash } from "./cash";
 import { type Delivery, type Goods, photoPath } from "./goods";
 import type { Method } from "./market";
 import type { CustomerLine } from "./messages";
@@ -148,6 +149,14 @@ export async function getShopMethods(): Promise<ShopMethod[]> {
   if (!answer.ok)
     throw new Error(`The payment methods did not load: ${answer.message}`);
   return answer.data.methods;
+}
+
+/** What the shop owes the market for orders that were paid at the door. */
+export async function getShopCash(): Promise<ShopCash> {
+  const { as, at } = await getOwnShop();
+  const answer = await backend.get<ShopCash>(`${at}/cash`, as);
+  if (!answer.ok) throw new Error(`The cash did not load: ${answer.message}`);
+  return answer.data;
 }
 
 export type Category = { id: string; name: string };

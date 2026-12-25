@@ -12,6 +12,10 @@ export type ShopOrder = {
   arrives_by: string;
   currency: string;
   total: number;
+  /** The customer pays the courier at the door. */
+  cash: boolean;
+  /** The customer says that it is there. */
+  here: boolean;
   address: { name: string; street: string; city: string; country: string };
   items: {
     id: string;
@@ -21,6 +25,10 @@ export type ShopOrder = {
     count: number;
   }[];
 };
+
+/** Cash at the door is still to come once the parcel has left. */
+export const waitsForCash = ({ cash, stage }: ShopOrder) =>
+  cash && stage === "sent";
 
 export const contentsOf = ({ items }: ShopOrder) =>
   items
@@ -40,9 +48,10 @@ const dayOf = (at: Date, here: boolean) =>
 
 /** When the parcel has to leave, or when it arrives once it has left. */
 export function promiseOf(
-  { stage, send_by, arrives_by }: ShopOrder,
+  { stage, send_by, arrives_by, here: isThere }: ShopOrder,
   here: boolean,
 ) {
+  if (isThere) return "The customer has it";
   const isSent = stage === "sent";
   const day = new Date(isSent ? arrives_by : send_by);
   const left = dayOf(day, here) - dayOf(new Date(), here);

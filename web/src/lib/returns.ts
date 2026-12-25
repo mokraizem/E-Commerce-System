@@ -32,6 +32,8 @@ export type Return = {
   number: string;
   state: ReturnState;
   currency: string;
+  /** The order was paid at the door, so the shop gives the money back itself. */
+  cash: boolean;
   /** What the things cost, and what the shop adds for the courier. */
   goods: number;
   post: number;

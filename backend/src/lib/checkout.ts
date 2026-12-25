@@ -16,6 +16,7 @@ import {
   completeCartWithSplitOrdersWorkflow,
   listSellerShippingOptionsForCartWorkflow,
 } from "@mercurjs/core/workflows";
+import { checkCash } from "./cash";
 import { findOffers, type Offer } from "./catalog";
 import { checkOpen } from "./closed";
 import { COUNTRY } from "./money";
@@ -91,7 +92,7 @@ async function findOrder(
   return data.find((group) => group.metadata?.key === key)?.id;
 }
 
-/** Turns a bag into one paid order, split by shop. Returns its id. */
+/** Turns a bag into one order, split by shop. Returns its id. */
 export async function buy(
   container: MedusaContainer,
   customer_id: string,
@@ -149,6 +150,7 @@ async function placeOrder(
   const refusing = await shopsRefusing(container, method, sellers);
   if (refusing.length)
     throw refuse(`${refusing.join(" and ")} can't be paid this way.`);
+  if (method === "cash") await checkCash(container, sellers);
   if (!market.countries.some((c) => c.code === address.country))
     throw refuse("The market doesn't deliver to that country yet.");
 
@@ -169,7 +171,8 @@ async function placeOrder(
       email: customers[0]?.email ?? undefined,
       shipping_address: place,
       billing_address: place,
-      metadata: { key },
+      // Every shop's order gets a copy of this.
+      metadata: { key, method },
     },
   });
   const cart_id = cart.id;
@@ -205,7 +208,8 @@ async function placeOrder(
   const { result } = await completeCartWithSplitOrdersWorkflow(container).run({
     input: { cart_id },
   });
-  await takeMoney(container, collection.id);
+  // Cash changes hands at the door.
+  if (method !== "cash") await takeMoney(container, collection.id);
   if (!result.order_group_id)
     throw new MedusaError(
       MedusaError.Types.UNEXPECTED_STATE,

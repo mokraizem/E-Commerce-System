@@ -23,6 +23,7 @@ const subjects: Record<
   shops: { entity: "seller", name: "name" },
   goods: { entity: "offer", name: "product.title" },
   parcels: { entity: "order", name: "display_id", before: "Order " },
+  cash: { entity: "seller", name: "name" },
   boxes: { entity: "parcel_return", name: "number", before: "Return " },
   problems: { entity: "parcel_return", name: "number", before: "Return " },
   users: { entity: "user", name: "email" },
@@ -135,7 +136,9 @@ function describe(body: Data, currency?: string) {
   if (typeof body.stage === "string") return body.stage;
   const methods = body.methods ?? body.off;
   if (Array.isArray(methods)) return methods.join(", ") || "none";
-  if (Object.keys(body).length === 1 && typeof body.price === "number") return money(body.price);
+  if (Object.keys(body).length === 1 && typeof (body.price ?? body.amount) === "number")
+    return money(body.price ?? body.amount);
+  if (typeof body.got === "boolean") return body.got ? "paid" : "not taken";
   if (typeof body.value === "number") return `${body.value}%`;
   return Object.keys(body)
     .flatMap((key) => (key === "metadata" ? Object.keys(body.metadata ?? {}) : key))

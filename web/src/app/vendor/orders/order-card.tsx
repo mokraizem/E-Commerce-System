@@ -3,6 +3,7 @@
 import { useDragControls } from "motion/react";
 import * as m from "motion/react-m";
 import Image from "next/image";
+import { useState } from "react";
 import { Button } from "@/components/button";
 import { countryName, money } from "@/lib/market";
 import {
@@ -11,6 +12,7 @@ import {
   type ShopOrder,
   type Stage,
   stages,
+  waitsForCash,
 } from "@/lib/orders";
 import { useHere } from "@/lib/use-here";
 
@@ -20,13 +22,17 @@ const steps: Partial<Record<Stage, string>> = {
 };
 const spring = { type: "spring", bounce: 0.22, duration: 0.5 } as const;
 
-/** The column under the mouse. */
+/** Where a card can be dropped. */
+export type Place = Stage | "tin";
+const places: Place[] = [...stages, "tin"];
+
+/** The column under the mouse, or the cash tin. */
 function stageAt({ clientX, clientY }: PointerEvent) {
   const column = document
     .elementsFromPoint(clientX, clientY)
     .find((el) => el instanceof HTMLElement && el.dataset.stage);
   const { stage } = (column as HTMLElement | undefined)?.dataset ?? {};
-  return stages.find((s) => s === stage);
+  return places.find((p) => p === stage);
 }
 
 type Props = {
@@ -35,10 +41,14 @@ type Props = {
   next?: Stage;
   isOpen: boolean;
   onOpen: () => void;
-  onOver: (stage?: Stage) => void;
-  onMove: (to: Stage) => void;
+  onOver: (place?: Place) => void;
+  /** A cash order is picked up or put down. */
+  onCarry: (isCarrying: boolean) => void;
+  onMove: (to: Place) => void;
   /** Like a move, but by button. */
   onPress: (to: Stage) => void;
+  /** The courier brought the money, or the parcel. */
+  onSettle: (got: boolean) => void;
 };
 
 export function OrderCard({
@@ -47,13 +57,17 @@ export function OrderCard({
   isOpen,
   onOpen,
   onOver,
+  onCarry,
   onMove,
   onPress,
+  onSettle,
 }: Props) {
   const { id, number, stage, address, total, items } = order;
   const here = useHere();
   const controls = useDragControls();
-  const canDrag = stage !== "sent";
+  const isDue = waitsForCash(order);
+  const canDrag = stage !== "sent" || isDue;
+  const [isBack, setBack] = useState(false);
   const image = items.find((i) => i.image)?.image;
 
   return (
@@ -75,10 +89,12 @@ export function OrderCard({
         if (canDrag && event.pointerType !== "touch" && !isControl)
           controls.start(event);
       }}
+      onDragStart={() => isDue && onCarry(true)}
       onDrag={(event) => onOver(stageAt(event as PointerEvent))}
       onDragEnd={(event) => {
         const to = stageAt(event as PointerEvent);
         onOver();
+        onCarry(false);
         if (to) onMove(to);
       }}
       onDoubleClick={(event) => {
@@ -109,11 +125,13 @@ export function OrderCard({
           {promiseOf(order, here)}
         </div>
       </div>
+      <p className="mt-3 border-t border-ink/15 pt-3 text-[19px] leading-[1.25] font-bold">
+        {order.cash
+          ? `${money(total, order.currency)} in cash at the door`
+          : "Paid by card"}
+      </p>
       {isOpen && (
-        <p
-          data-address
-          className="mt-3 border-t border-ink/15 pt-3 wrap-anywhere select-text"
-        >
+        <p data-address className="mt-3 wrap-anywhere select-text">
           Order {number}, {money(total, order.currency)} with delivery
           <br />
           {address.name}
@@ -130,6 +148,29 @@ export function OrderCard({
           <Button look="quiet" onClick={() => onPress(next)}>
             {steps[next]}
           </Button>
+        )}
+        {isDue && !isBack && (
+          <>
+            <Button look="quiet" onClick={() => onSettle(true)}>
+              I have the cash
+            </Button>
+            {!order.here && (
+              <Button look="quiet" onClick={() => setBack(true)}>
+                They didn't take it
+              </Button>
+            )}
+          </>
+        )}
+        {/* It can't be undone, so it takes a second press. */}
+        {isDue && isBack && (
+          <>
+            <Button look="quiet" onClick={() => onSettle(false)}>
+              Yes, cancel the order
+            </Button>
+            <Button look="quiet" onClick={() => setBack(false)}>
+              Go back
+            </Button>
+          </>
         )}
         <Button
           look="quiet"

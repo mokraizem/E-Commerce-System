@@ -10,6 +10,7 @@ import {
 } from "@medusajs/medusa/core-flows";
 import { arrivalsOf } from "./aftercare";
 import { arrive } from "./arrivals";
+import { type CashState, cashOf, isCash, writeCashBack } from "./cash";
 import { finishOf } from "./catalog";
 import { takeMoney } from "./checkout";
 import { moveParcel, type Stage } from "./parcels";
@@ -103,6 +104,9 @@ export type Row = {
   id: string;
   /** When someone said that it is at the door, and how long things can go back from then. */
   arrival?: { at: Date; days: number };
+  /** Only for an order that is paid at the door. */
+  cash?: CashState;
+  metadata: Record<string, unknown> | null;
   display_id: number;
   status: string;
   created_at: Date;
@@ -162,6 +166,7 @@ export async function loadOrders(scope: MedusaContainer, id: string[]) {
         "created_at",
         "email",
         "customer_id",
+        "metadata",
         "currency_code",
         "total",
         "shipping_total",
@@ -187,10 +192,15 @@ export async function loadOrders(scope: MedusaContainer, id: string[]) {
       ],
       filters: { id },
     });
-  const arrivals = await arrivalsOf(scope, id);
-  return (data as unknown as Row[]).map((row) => ({
+  const rows = data as unknown as Row[];
+  const [arrivals, cash] = await Promise.all([
+    arrivalsOf(scope, id),
+    cashOf(scope, rows.filter(isCash).map((row) => row.id)),
+  ]);
+  return rows.map((row) => ({
     ...row,
     arrival: arrivals.get(row.id),
+    cash: cash.get(row.id),
   }));
 }
 
@@ -198,7 +208,16 @@ const sum = (all: Money) =>
   (all ?? []).reduce((total, { amount }) => total + Number(amount), 0);
 
 /** Until the money is taken, all shops of an order share one payment. Then each has its own. */
-export function moneyOf({ payment_collections, cart }: Row) {
+export function moneyOf({ payment_collections, cart, cash, total, arrival }: Row) {
+  if (cash)
+    return {
+      payment: undefined,
+      // Nobody hands over a parcel without the money.
+      paid: cash.taken || arrival ? Number(total) : 0,
+      refunded: sum(cash.back),
+      refunds: cash.back,
+      owed: undefined,
+    };
   const payment = payment_collections
     ?.flatMap((c) => c.payments ?? [])
     .find((p) => !p.canceled_at);
@@ -207,6 +226,7 @@ export function moneyOf({ payment_collections, cart }: Row) {
     payment,
     paid: sum(payment?.captures ?? null),
     refunded: sum(payment?.refunds ?? null),
+    refunds: payment?.refunds ?? [],
     /** What is still to be taken, for the whole purchase at once. */
     owed: shared?.payments?.some((p) => !p.canceled_at && !sum(p.captures))
       ? shared.id
@@ -246,6 +266,7 @@ export async function listOrders(scope: MedusaContainer, search: Search) {
         currency: row.currency_code,
         total: row.total,
         delivery: row.shipping_total,
+        cash: isCash(row),
         paid,
         refunded,
         owed: Boolean(owed) && row.status !== "canceled",
@@ -279,7 +300,7 @@ export async function findOrder(scope: MedusaContainer, id: string) {
 }
 
 /** One change of an order's money or state at a time, so a double click never refunds twice. */
-const alone = <T>(scope: MedusaContainer, id: string, work: () => Promise<T>) =>
+export const alone = <T>(scope: MedusaContainer, id: string, work: () => Promise<T>) =>
   scope
     .resolve(Modules.LOCKING)
     .execute(`office-order:${id}`, work, { timeout: 30 });
@@ -315,19 +336,23 @@ export const refundOrder = (
     reason: string;
     /** What the admin saw as given back so far. A second click finds more and stops. */
     refunded: number;
+    /** How much of it is for the goods. The market gives its commission on that back. */
+    goods?: number;
   },
 ) =>
   alone(scope, id, async () => {
-    const { payment, paid, refunded } = moneyOf(await findOrder(scope, id));
-    if (!payment || !paid)
+    const row = await findOrder(scope, id);
+    const { payment, paid, refunded } = moneyOf(row);
+    if (!paid || (!payment && !row.cash))
       throw refuse("Nothing was paid for this order, so nothing can go back.");
     if (cents(refunded) !== cents(input.refunded))
       throw refuse("Money already went back a moment ago. Look at it again.");
     if (cents(input.amount) > cents(paid - refunded))
       throw refuse("That is more than what is left of the payment.");
+    if (row.cash) return writeCashBack(scope, row, input);
     await refundPaymentWorkflow(scope).run({
       input: {
-        payment_id: payment.id,
+        payment_id: payment!.id,
         amount: input.amount,
         note: input.reason,
         created_by: by,

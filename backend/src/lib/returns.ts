@@ -204,6 +204,8 @@ const view = (saved: Saved, order: Row) => ({
   number: saved.number,
   state: saved.state,
   currency: order.currency_code,
+  /** Paid at the door, so the shop gives the money back itself. */
+  cash: Boolean(order.cash),
   goods: Number(saved.goods),
   post: Number(saved.post),
   sent_at: saved.sent_at,
@@ -379,17 +381,17 @@ async function giveBack(
   verdict: string | null = null,
 ) {
   const order = await findOrder(scope, saved.order_id);
-  const { payment, paid, refunded } = moneyOf(order);
+  const { refunds, paid, refunded } = moneyOf(order);
   const reason = `Return ${saved.number}`;
   // If the last try stopped halfway, the money has already moved.
-  const isPaidBack = payment?.refunds?.some((r) => r.note === reason);
+  const isPaidBack = refunds.some((r) => r.note === reason);
   // An admin may have given some of it back in the meantime.
   const left = isPaidBack ? Number.POSITIVE_INFINITY : cents(paid - refunded);
   const goods = Math.min(cents(Number(saved.goods)), left) / 100;
   const post = Math.min(cents(Number(saved.post)), left - cents(goods)) / 100;
   const amount = cents(goods + post) / 100;
   if (!isPaidBack && amount > 0)
-    await refundOrder(scope, by, order.id, { amount, reason, refunded });
+    await refundOrder(scope, by, order.id, { amount, reason, refunded, goods });
   await update(scope, {
     id: saved.id,
     state: "done",
@@ -409,14 +411,19 @@ async function giveBack(
         ? `The market decided about your return to ${order.seller!.name}: ${verdict}`
         : `${order.seller!.name} opened your box.`,
       amount
-        ? "The money comes back the way you paid."
+        ? order.cash
+          ? "You paid in cash, so the shop gives it back itself. Write to it on the market to agree how."
+          : "The money comes back the way you paid."
         : "Everything you paid for this parcel went back to you before.",
     ].join("\n\n"),
   });
 }
 
 /** One more to sell. If the product is gone by now, there is nothing to count. */
-async function restock(scope: MedusaContainer, { offer, count }: Thing) {
+export async function restock(
+  scope: MedusaContainer,
+  { offer, count }: { offer?: string; count: number },
+) {
   const { data } = await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "offer",
     fields: ["inventory_items.id", "inventory_items.location_levels.*"],
@@ -520,7 +527,7 @@ export const decideReturn = (
     tell(scope, {
       ...toShop(order, "sun"),
       subject: `The market decided about return ${saved.number}`,
-      text: `${side === "customer" ? `${nameOf(order)} gets ${money(sumOf(saved), order.currency_code)} back.` : `${nameOf(order)} gets nothing back.`} An admin wrote: ${reason}`,
+      text: `${side === "customer" ? `${nameOf(order)} gets ${money(sumOf(saved), order.currency_code)} back.${order.cash ? " They paid in cash, so give it to them yourself." : ""}` : `${nameOf(order)} gets nothing back.`} An admin wrote: ${reason}`,
     });
   });
 

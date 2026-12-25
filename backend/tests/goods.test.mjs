@@ -126,6 +126,7 @@ test("the first product also sets up delivery, and can be bought", async () => {
   const { cart } = await ok("POST", "/store/carts", buyer, {
     region_id: regions[0].id,
     email,
+    metadata: { method: "card" },
     shipping_address: {
       first_name: "Test", last_name: "Buyer", address_1: "1 Test Street",
       city: "Test", postal_code: "10001", country_code: regions[0].countries[0].iso_2,

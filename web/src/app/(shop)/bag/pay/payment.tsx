@@ -113,8 +113,13 @@ function Checkout(props: CheckoutProps) {
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
   const ways = options?.methods ?? [];
+  /** What a shop takes right now. */
+  const waysOf = ({ shop }: Parcel) =>
+    shop.pays.filter(
+      (id) => id !== "cash" || !options?.no_cash.includes(shop.id),
+    );
   const takenBy = (id: Method) =>
-    parcels.filter((p) => p.shop.pays.includes(id)).length;
+    parcels.filter((p) => waysOf(p).includes(id)).length;
   const [picked, pick] = useState(
     () => ways.find((w) => takenBy(w.id) === parcels.length)?.id,
   );
@@ -192,7 +197,10 @@ function Checkout(props: CheckoutProps) {
                 <Row
                   key={parcel.shop.id}
                   parcel={parcel}
-                  ways={ways.map((w) => w.id)}
+                  taken={ways
+                    .map((w) => w.id)
+                    .filter((id) => waysOf(parcel).includes(id))}
+                  hasWays={ways.length > 0}
                   picked={picked}
                 />
               ))}
@@ -300,7 +308,11 @@ function Checkout(props: CheckoutProps) {
         >
           <strong className="block text-[24px] leading-[1.2]">
             {covers
-              ? "One payment covers everything"
+              ? way.id === "cash"
+                ? parcels.length > 1
+                  ? "You pay for each parcel at your door"
+                  : "You pay at your door"
+                : "One payment covers everything"
               : "Your bag can't be paid yet"}
           </strong>
           {way && covers && (
@@ -309,7 +321,18 @@ function Checkout(props: CheckoutProps) {
                 <span>{paidBy[way.id]}</span>
                 <span>{money(sumOf(parcels))}</span>
               </p>
-              <p>{parcels.map((p) => p.shop.name).join(", ")}</p>
+              {way.id === "cash" && parcels.length > 1 ? (
+                <ul>
+                  {parcels.map((p) => (
+                    <li key={p.shop.id} className="flex justify-between gap-3">
+                      <span>{p.shop.name}</span>
+                      <span>{money(sumOf([p]))}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{parcels.map((p) => p.shop.name).join(", ")}</p>
+              )}
             </div>
           )}
         </Total>
@@ -321,15 +344,17 @@ function Checkout(props: CheckoutProps) {
 /** One shop, what it gets, and which of the ways to pay it accepts. */
 function Row({
   parcel,
-  ways,
+  taken,
+  hasWays,
   picked,
 }: {
   parcel: Parcel;
-  ways: Method[];
+  taken: Method[];
+  /** The market takes money at all. */
+  hasWays: boolean;
   picked?: Method;
 }) {
   const { shop } = parcel;
-  const taken = ways.filter((id) => shop.pays.includes(id));
   return (
     <li
       style={paintOf(shop)}
@@ -349,11 +374,9 @@ function Row({
           {taken.map((id) => methods[id]).join(", ")}
         </span>
       ) : (
-        ways.length > 0 && (
-          <span className="font-semibold">Can't be paid here yet</span>
-        )
+        hasWays && <span className="font-semibold">Can't be paid here yet</span>
       )}
-      {picked && !shop.pays.includes(picked) && (
+      {picked && !taken.includes(picked) && (
         <p className="basis-full">
           Save this shop's things for later to order the rest.
         </p>

@@ -10,6 +10,7 @@ import {
 } from "@medusajs/medusa/core-flows";
 import { linkSellerRegionsWorkflow } from "@mercurjs/core/workflows";
 import { COUNTRY, CURRENCY } from "../lib/money";
+import { BUILT_IN } from "../lib/payments";
 
 /** Runs once, after create-storefront-key. A shop can only set prices in a currency that the market sells in. */
 export default async function createTheRegion({ container }: ExecArgs) {
@@ -28,9 +29,8 @@ export default async function createTheRegion({ container }: ExecArgs) {
           name: "Market",
           currency_code: CURRENCY,
           countries: [COUNTRY.code],
-          // The built-in provider accepts any order without money, so it must never run on the live site.
-          payment_providers:
-            process.env.NODE_ENV === "production" ? [] : ["pp_system_default"],
+          // Which ways to pay use it is decided in lib/payments.ts.
+          payment_providers: [BUILT_IN],
         },
       ],
     },

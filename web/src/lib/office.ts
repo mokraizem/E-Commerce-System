@@ -1,5 +1,6 @@
 import "server-only";
 import { backend } from "./backend";
+import type { MarketCash } from "./cash";
 import { photoPath } from "./goods";
 import type {
   Admins,
@@ -233,6 +234,8 @@ export async function getProblems(): Promise<Dispute[]> {
     })),
   }));
 }
+
+export const getCash = () => read<MarketCash>("/admin/cash");
 
 export const getMarketMethods = async () =>
   (await read<{ methods: MarketMethod[] }>("/admin/payment-methods")).methods;

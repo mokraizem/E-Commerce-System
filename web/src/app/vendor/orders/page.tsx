@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { getShopOrders } from "@/lib/own-shop";
+import { getShopCash, getShopOrders } from "@/lib/own-shop";
 import { Board } from "./board";
 
 export const metadata: Metadata = { title: "Your orders, Market" };
 
 export default async function Page() {
-  return <Board saved={await getShopOrders()} />;
+  const [orders, { month }] = await Promise.all([
+    getShopOrders(),
+    getShopCash(),
+  ]);
+  return <Board saved={orders} cash={month} />;
 }

@@ -215,7 +215,11 @@ test("a payment that was never taken can be taken later", async () => {
   // Straight through the backend's own routes, which only reserve the money.
   const headers = { ...store, ...buyer };
   const { regions } = await ok("GET", "/store/regions", store);
-  const { cart } = await ok("POST", "/store/carts", headers, { region_id: regions[0].id, email: email("buyer") });
+  const { cart } = await ok("POST", "/store/carts", headers, {
+    region_id: regions[0].id,
+    email: email("buyer"),
+    metadata: { method: "card" },
+  });
   await ok("POST", `/store/carts/${cart.id}`, headers, {
     shipping_address: { first_name: "Sam", address_1: "1 Test Street", city: "Test", country_code: "ps" },
   });
@@ -242,13 +246,13 @@ test("a way to pay can be turned off for the whole market", async () => {
   const methods = async (path, who) => (await ok("GET", path, who)).methods;
   try {
     await ok("POST", "/admin/payment-methods", admin, { off: ["card"] });
-    assert.deepEqual(await methods("/storefront/checkout", buyer), []);
+    assert.deepEqual(await methods("/storefront/checkout", buyer), [{ id: "cash", test: false }]);
     assert.equal((await methods("/vendor/payments", vendor)).find((m) => m.id === "card").works, false);
     assert.equal((await checkout(purchase(mug, 1, 24))).data.message, "You can't pay this way right now.");
   } finally {
     await ok("POST", "/admin/payment-methods", admin, { off: [] });
   }
-  assert.deepEqual(await methods("/storefront/checkout", buyer), [{ id: "card", test: true }]);
+  assert.deepEqual((await methods("/storefront/checkout", buyer))[0], { id: "card", test: true });
 
   await ok("POST", inShop("payments"), admin, { methods: [] });
   assert.match((await checkout(purchase(mug, 1, 24))).data.message, /can't be paid this way/);
