@@ -1,4 +1,4 @@
-import { getViewer } from "@/lib/session";
+import { canShop, getViewer } from "@/lib/session";
 import { getShops } from "@/lib/shops";
 import { Footer } from "./footer";
 
@@ -10,7 +10,7 @@ export async function SiteFooter() {
       shops={shops}
       openShop={viewer?.role === "vendor" ? "/vendor" : "/join?as=vendor"}
       signedIn={!!viewer}
-      canShop={viewer?.role !== "admin"}
+      canShop={canShop(viewer)}
     />
   );
 }

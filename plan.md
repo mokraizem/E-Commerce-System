@@ -25,7 +25,7 @@ A marketplace where many vendors sell through one site. Set by Mohammed on 2026-
 | Role | Can do | Limits |
 |---|---|---|
 | **Customer** | See all stores, categories and items. Buy from several stores in one bag. Has a dashboard for orders, parcels, returns, address, saved payment and followed stores | Can pay a store only with a method that store has turned on |
-| **Vendor** | Create an account, then run one store in full: name, look, products, stock, prices, orders, payment methods, opening and closing the store | **Exactly one store per vendor.** The account has no access until an admin approves it |
+| **Vendor** | Create an account, then run one store in full: name, look, products, stock, prices, orders, payment methods, opening and closing the store | **Exactly one store per vendor.** The account has no access until an admin approves it. **Can't buy and has no bag** (Mohammed, 2026-12-25): a vendor manages the shop and looks around the market, but can't follow or write to other shops |
 | **Admin** | **Can't buy and has no bag** (Mohammed, 2026-12-25), and the backend refuses it too. Full dashboard over the market: approve, decline or pause shops and work inside them like their owner, move, cancel and refund orders, choose which ways to pay exist, block, rename or delete customers, set commission, manage categories and products, add and remove admins | Every admin action is written to a log |
 
 ### Browsing and signing in
@@ -38,7 +38,8 @@ Set by Mohammed on 2026-12-24.
 - **There is also a separate sign-in page** where the person picks buyer or vendor, the same way as on the registration page.
 - **Admins have their own sign-in page** at a separate address. The public pages don't link to it, and an admin account can't sign in through the public forms.
 - The admin page is `/office`. `dev admin EMAIL PASSWORD` creates an admin.
-- One person can have a customer and a vendor account with the same email and password. The site signs them in as one of the two at a time.
+- **One email is one account: a customer, a vendor or an admin** (Mohammed, 2026-12-25). Capital letters make no difference. The backend refuses a second kind too (`backend/src/lib/one-role.ts`). Accounts from before this rule that are both count as the shop's: they sign in as a vendor, and their old customer page can't be opened. Nothing of them is deleted.
+- **A shop's name is unique** (Mohammed, 2026-12-25), whatever the capital letters or extra spaces. The database refuses a second one too. `one-name-per-shop.ts` runs once and gives the newer of two equal names a number, for example "Clay 2".
 - The session is one cookie that scripts in the page can't read. It lasts a day. The browser never talks to the backend itself, only the site's server does.
 - A forgotten password is replaced with a link by email. It works once, for 15 minutes. Admins can't use it.
 - After 10 wrong passwords in 15 minutes an account is closed for that visitor until the 15 minutes are over, and after 50 for everyone. One internet address gets 100 wrong passwords and 30 new accounts, and one email address gets 5 emails for a new password. The counts are in the database, scrambled (`backend/src/lib/tries.ts`).
@@ -703,6 +704,9 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-25 | Requested by Mohammed: a caption for every product, written by the vendor. It is optional, one line of at most 90 characters, and shows on the cards and under the name on the product page. Search finds words in it too. The captions for the products that already existed are in `backend/sample/captions.json`, and `dev sample` fills them in where a product has none |
 | 2026-12-25 | Decided by Mohammed: the market is in Palestine and uses shekels. This replaces the United States and dollars, which were placeholders. How it moved over is in section 2, "Country and money" |
 | 2026-12-25 | Decided by Mohammed: an admin can't buy anything and has no bag. A customer account with an admin's email can't buy either, so the rule can't be walked around |
+| 2026-12-25 | Decided by Mohammed: no two shops with the same name, also not in other capital letters. An email can be used once, so a vendor can't be a customer and a customer can't be a vendor. A vendor has no bag and can't buy |
+| 2026-12-25 | Our choice, open to change: a vendor can't follow other shops or ask them things either, because both belong to a customer's account |
+| 2026-12-25 | Signing out is a plain form to `/sign-out`. As a server action it failed when a new version went live while the page was open. For the same reason a page that can't find its action loads itself again (`fresh.tsx`), and `error.tsx` and `global-error.tsx` replace Next's black page |
 | 2026-12-25 | Asked for by Mohammed: a 404 page in the market's own style |
 | 2026-12-25 | Renamed: `create-us-region.ts` is `create-the-region.ts`, and the shutter moved from the office to `web/src/components/shutter.tsx` |
 | 2026-12-25 | Our choice, open to change: an admin can also say that the shop is right, a customer can ask the market after 7 days without an answer, and the shop pays the courier for its own mistakes once per parcel, at the delivery cost |

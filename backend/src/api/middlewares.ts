@@ -12,6 +12,8 @@ import {
 import { logAdminAction } from "../lib/action-log";
 import { findHold } from "../lib/holds";
 import { filterByShop } from "../lib/shop-filter";
+import { isShops, lowerEmails, onlyFor, rememberRole } from "../lib/one-role";
+import { uniqueShopName } from "../lib/shop-name";
 import { limitTries } from "../lib/tries";
 
 /** A shop can only be worked on once the admin has approved it. Its own application stays open. */
@@ -44,10 +46,12 @@ async function requireApprovedShop(
 
 /** A blocked customer is shut out of everything that belongs to an account. Looking around stays possible. */
 async function refuseBlockedCustomer(
-  req: MedusaRequest & { auth_context?: { actor_id?: string } },
+  req: MedusaRequest & { auth_context?: { actor_id?: string; app_metadata?: Record<string, string> } },
   _res: MedusaResponse,
   next: MedusaNextFunction,
 ) {
+  const notTheirs = isShops(req);
+  if (notTheirs) return next(notTheirs);
   const id = req.auth_context?.actor_id;
   const hold = id ? await findHold(req.scope, id) : undefined;
   next(
@@ -112,17 +116,41 @@ export default defineMiddlewares({
     {
       matcher: /^\/auth\/[^/]+\/emailpass\/?$/,
       methods: ["POST"],
-      middlewares: [limitTries("signIn")],
+      middlewares: [lowerEmails, limitTries("signIn")],
     },
     {
       matcher: /^\/auth\/[^/]+\/emailpass\/register\/?$/,
       methods: ["POST"],
-      middlewares: [limitTries("register")],
+      middlewares: [lowerEmails, limitTries("register"), rememberRole],
     },
     {
       matcher: /^\/auth\/[^/]+\/emailpass\/reset-password\/?$/,
       methods: ["POST"],
-      middlewares: [limitTries("reset")],
+      middlewares: [lowerEmails, limitTries("reset")],
+    },
+    {
+      matcher: /^\/store\/customers\/?$/,
+      methods: ["POST"],
+      middlewares: [
+        authenticate("customer", ["bearer"], { allowUnregistered: true }),
+        lowerEmails,
+        onlyFor("customer"),
+      ],
+    },
+    {
+      matcher: /^\/vendor\/sellers\/?$/,
+      methods: ["POST"],
+      middlewares: [
+        authenticate("member", ["bearer"], { allowUnregistered: true }),
+        lowerEmails,
+        onlyFor("member"),
+        uniqueShopName,
+      ],
+    },
+    {
+      matcher: /^\/(vendor|admin)\/sellers\/[^/]+\/?$/,
+      methods: ["POST"],
+      middlewares: [lowerEmails, uniqueShopName],
     },
     {
       matcher: "/admin/*",

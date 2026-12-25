@@ -19,7 +19,7 @@ import {
   type ProductQuery,
   type ShopQuery,
 } from "@/lib/office-types";
-import { requestReset, tokenFor, visitShop } from "@/lib/session";
+import { requestReset, TooManyTries, tokenFor, visitShop } from "@/lib/session";
 import { awningIds, SIGN_LENGTH } from "@/lib/stalls";
 
 /** The longest line under a product's name. */
@@ -433,7 +433,12 @@ export async function deleteCustomer(id: string) {
 
 export async function sendPasswordLink(email: string): Promise<Result> {
   if (!(await tokenFor("admin"))) return SIGN_IN_AGAIN;
-  await requestReset("customer", z.email().parse(email));
+  try {
+    await requestReset("customer", z.email().parse(email));
+  } catch (error) {
+    if (error instanceof TooManyTries) return { error: error.message };
+    throw error;
+  }
 }
 
 // Admins.

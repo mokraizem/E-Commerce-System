@@ -61,7 +61,7 @@ async function addAccount(db, { email, password, customer, admin, shop }) {
     email,
   );
   // An admin never shops or sells, so the two are not joined.
-  const roles = Object.keys(login?.roles ?? {});
+  const roles = Object.keys(login?.roles ?? {}).filter((r) => r.endsWith("_id"));
   if (admin ? roles.some((role) => role !== "user_id") : roles.includes("user_id"))
     return MIXED;
   if (login) {
@@ -140,7 +140,7 @@ async function addAccount(db, { email, password, customer, admin, shop }) {
   );
   await db.query(
     `delete from auth_identity where id in (select auth_identity_id from provider_identity where provider = 'emailpass' and entity_id = $1)
-     and id <> $2 and coalesce(app_metadata, '{}') = '{}'`,
+     and id <> $2 and coalesce(app_metadata, '{}') - 'role' = '{}'`,
     [owner.email, login.id],
   );
   await db.query("update member set email = $2, updated_at = now() where id = $1", [owner.id, email]);

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { before, test } from "node:test";
+import { after, before, test } from "node:test";
+import pg from "pg";
 
 // Proves that a bag from several shops becomes one paid order, and that nobody pays anything they didn't see.
 const API = process.env.API_URL ?? "http://localhost:9000";
@@ -26,6 +27,9 @@ async function ok(...args) {
 const bearer = (token) => ({ authorization: `Bearer ${token}` });
 const signIn = async (actor, who, action = "") =>
   bearer((await ok("POST", `/auth/${actor}/emailpass${action}`, {}, { email: email(who), password })).token);
+
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+after(() => db.end());
 
 let admin;
 let store;
@@ -85,6 +89,7 @@ const left = async (goods) =>
   (await ok("POST", "/storefront/bag", {}, { offers: [goods.id] })).products[0]?.stock;
 
 before(async () => {
+  await db.connect();
   execFileSync("npx", ["medusa", "user", "-e", email("admin"), "-p", password], { stdio: "pipe" });
   admin = await signIn("user", "admin");
   store = { "x-publishable-api-key": (await ok("GET", "/storefront")).publishable_key };
@@ -116,12 +121,23 @@ test("only a signed-in customer can buy", async () => {
   assert.equal(await left(mug), 3);
 });
 
-test("an admin can't buy, also not with a customer account", async () => {
+test("an admin and a vendor can't buy, also not with a customer account", async () => {
   assert.equal((await buy(order([one(mug)], 32.5), admin)).status, 401);
-  await ok("POST", "/store/customers", { ...store, ...(await signIn("customer", "admin")) }, { email: email("admin"), first_name: "Boss" });
-  const shopper = await signIn("customer", "admin");
-  const answer = await buy(order([one(mug)], 32.5), shopper);
-  assert.equal(answer.data.message, "Admins can't buy in their own market.");
+  const joined = await call("POST", "/store/customers", { ...store, ...(await signIn("customer", "admin")) }, { email: email("admin"), first_name: "Boss" });
+  assert.equal(joined.data.message, "This email belongs to an admin.");
+  // Accounts from before that rule, whose customer has the email of someone who runs a shop or the market.
+  const shopper = await customer("shopper");
+  const rename = (from, to) =>
+    db.query("update customer set email = $2 where email = $1 and has_account", [from, to]);
+  for (const [who, message] of [
+    [email("admin"), "Admins can't buy in their own market."],
+    [email("clay"), "Vendors can't buy. They have a shop, not a bag."],
+  ]) {
+    await rename(email("shopper"), who);
+    const answer = await buy(order([one(mug)], 32.5), shopper);
+    await rename(who, email("shopper"));
+    assert.equal(answer.data.message, message);
+  }
   assert.deepEqual(await groups(shopper), []);
   assert.equal(await left(mug), 3);
 });

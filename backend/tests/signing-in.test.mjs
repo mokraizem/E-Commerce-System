@@ -53,8 +53,11 @@ test("ten wrong passwords close an account for a while, for that visitor only", 
 
   await db.query("update sign_in_try set until = now() - interval '1 second'");
   assert.equal((await signIn("customer", "guessed", password, from("one"))).status, 200);
-  const { rows } = await db.query("select count(*)::int as n from sign_in_try where until < now()");
-  assert.equal(rows[0].n, 0);
+  // Cleared just after the answer.
+  const old = async () =>
+    (await db.query("select count(*)::int as n from sign_in_try where until < now()")).rows[0].n;
+  for (let i = 0; i < 20 && (await old()); i++) await new Promise((done) => setTimeout(done, 100));
+  assert.equal(await old(), 0);
 });
 
 test("someone who signs in correctly is never stopped", async () => {
@@ -72,6 +75,60 @@ test("emails for a new password and new accounts have a limit too", async () => 
     Array.from({ length: 31 }, (_, i) => register("customer", `many-${i}`, { "x-visitor": run })),
   );
   assert.equal(many.filter((m) => m.status === 429).length, 1);
+});
+
+test("one email is one account, and never a second kind", async () => {
+  const join = async (actor, who) => bearer(await register(actor, who));
+  const asCustomer = (who, headers) =>
+    call("/store/customers", { email: email(who), first_name: "Cy" }, { ...store, ...headers });
+  const openShop = (who, headers, name) =>
+    call("/vendor/sellers", { name, email: email(who), member_email: email(who), currency_code: "ils" }, headers);
+
+  assert.ok((await asCustomer("cy", await join("customer", "cy"))).status < 300);
+  const cy = bearer(await signIn("member", "cy"));
+  const refused = await openShop("cy", cy, `${run} Cy`);
+  assert.deepEqual([refused.status, refused.data.message], [400, "This email belongs to a customer. Use another one for a shop."]);
+
+  // Also before the shop is there.
+  await join("member", "vera");
+  const early = await asCustomer("vera", bearer(await signIn("customer", "vera")));
+  assert.match(early.data.message, /belongs to a shop/);
+  const vera = bearer(await signIn("member", "vera"));
+  assert.ok((await openShop("vera", vera, `${run}  Corner Shop`)).status < 300);
+  assert.match((await asCustomer("vera", bearer(await signIn("customer", "vera")))).data.message, /belongs to a shop/);
+
+  // Capital letters are the same email.
+  const loud = { email: email("cy").toUpperCase(), password };
+  assert.equal((await call("/auth/customer/emailpass/register", loud)).status, 401);
+  assert.equal((await call("/auth/customer/emailpass", loud)).status, 200);
+
+  // And the same shop name.
+  const walt = await join("member", "walt");
+  const second = await openShop("walt", walt, ` ${run.toUpperCase()} corner   SHOP `);
+  assert.match(second.data.message, /already exists/);
+  const { data } = await openShop("walt", walt, `${run} Other`);
+  assert.ok(data.seller, JSON.stringify(data));
+  await assert.rejects(
+    db.query("update seller set name = $1 where id = $2", [`${run} CORNER shop`, data.seller.id]),
+    /IDX_seller_same_name/,
+  );
+  const own = { ...bearer(await signIn("member", "walt")), "x-seller-id": data.seller.id };
+  assert.match((await call("/vendor/sellers/me", { name: `${run} corner shop` }, own)).data.message, /already exists/);
+  // Its own name in other letters is fine.
+  assert.ok((await call("/vendor/sellers/me", { name: `${run} OTHER` }, own)).status < 300);
+});
+
+test("an account from before that is both belongs to the shop", async () => {
+  const { data } = await register("customer", "old");
+  await call("/store/customers", { email: email("old"), first_name: "Old" }, { ...store, authorization: `Bearer ${data.token}` });
+  await db.query(
+    `update auth_identity set app_metadata = app_metadata || '{"member_id": "mem_old"}'
+     where id = (select auth_identity_id from provider_identity where entity_id = $1)`,
+    [email("old")],
+  );
+  const old = bearer(await signIn("customer", "old"));
+  for (const path of ["/store/customers/me", "/storefront/orders"])
+    assert.equal((await call(path, undefined, { ...store, ...old })).status, 403);
 });
 
 test("accounts move with their passwords, and a shop gets its owner's own email", async () => {
@@ -107,7 +164,7 @@ test("accounts move with their passwords, and a shop gets its owner's own email"
   assert.doesNotMatch(notes.join(), /@/);
 
   const both = await signIn("member", "new-both");
-  assert.deepEqual(Object.keys(rolesOf(both)).sort(), ["customer_id", "member_id"]);
+  assert.deepEqual(Object.keys(rolesOf(both)).filter((r) => r.endsWith("_id")).sort(), ["customer_id", "member_id"]);
   const { seller_members } = (await call("/vendor/sellers", undefined, bearer(both))).data;
   assert.deepEqual(seller_members.map((s) => s.seller.email), [email("new-both")]);
   assert.equal((await signIn("member", "seller")).status, 401);

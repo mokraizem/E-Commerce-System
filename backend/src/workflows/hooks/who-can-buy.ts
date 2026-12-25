@@ -7,7 +7,7 @@ import { checkCash } from "../../lib/cash";
 import { checkOpen } from "../../lib/closed";
 import { openMethods, providers, shopsRefusing } from "../../lib/payments";
 
-/** Buying needs an account that is no admin's, shops that are open, and a way to pay that every shop in the order turned on. */
+/** Buying needs a customer's account, not an admin's or a vendor's, shops that are open, and a way to pay that every shop in the order turned on. */
 completeCartWithSplitOrdersWorkflow.hooks.validate(
   async ({ input }, { container }) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY);
@@ -40,6 +40,17 @@ completeCartWithSplitOrdersWorkflow.hooks.validate(
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
         "Admins can't buy in their own market.",
+      );
+    }
+    const { data: vendors } = await query.graph({
+      entity: "member",
+      fields: ["id"],
+      filters: { email: cart.customer.email ?? "" },
+    });
+    if (vendors.length) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Vendors can't buy. They have a shop, not a bag.",
       );
     }
     const sellers = new Set<string>();

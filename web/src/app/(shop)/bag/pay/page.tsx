@@ -27,6 +27,7 @@ export default async function Page({ searchParams }: Props) {
     searchParams,
   ]);
   if (viewer?.role === "admin") redirect("/office");
+  if (viewer?.role === "vendor") redirect("/vendor");
   // The bag asks them to sign in.
   if (viewer?.role !== "customer" || !token) redirect("/bag");
   const one = alone.safeParse(query).data;

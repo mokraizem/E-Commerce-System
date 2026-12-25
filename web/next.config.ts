@@ -21,6 +21,17 @@ const config: NextConfig = {
         },
       ],
     },
+    {
+      // Uploaded photos have a stricter one of their own.
+      source: "/((?!media/).*)",
+      headers: [
+        {
+          key: "Content-Security-Policy",
+          value:
+            "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+        },
+      ],
+    },
   ],
   agentRules: false,
   watchOptions: { pollIntervalMs },

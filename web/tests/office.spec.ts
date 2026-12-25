@@ -298,7 +298,7 @@ test("an admin has no bag and can't buy", async ({ page }) => {
       page.getByRole("button", { name: /to bag|^Buy it now|^Add for/ }),
     ).toHaveCount(0);
   }
-  await expect(page.getByText("Admins look after the market")).toBeVisible();
+  await expect(page.getByText("Only customers can buy.")).toBeVisible();
   for (const path of ["/bag", "/bag/pay"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/office$/);

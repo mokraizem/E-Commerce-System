@@ -4,7 +4,7 @@ import { type OnShelf, Shelf } from "@/components/home/shelf";
 import { Street } from "@/components/home/street";
 import { SiteFooter } from "@/components/site-footer";
 import { SHELF_HEIGHT, type Stocked } from "@/lib/market";
-import { getViewer } from "@/lib/session";
+import { canShop, getViewer } from "@/lib/session";
 import { getCommission, getStreet } from "@/lib/shops";
 import { type Asked, Goods } from "./browse/goods";
 
@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Asked }) {
           </section>
         )}
         {onShelf.length > 0 && <Shelf products={onShelf} />}
-        {products.length > 0 && viewer?.role !== "admin" && (
+        {products.length > 0 && canShop(viewer) && (
           <Parcels
             products={products.slice(0, IN_THE_TRAY)}
             signedIn={viewer?.role === "customer"}

@@ -11,7 +11,7 @@ EVERYONE
 "/browse"            -> "All products, with filters for category, shop and price"
 "/shops/NAME"        -> "One shop and its products"
 "/products/NAME"     -> "One product, and the shops that sell it"
-"/bag"               -> "The shopping bag (admins have none)"
+"/bag"               -> "The shopping bag (vendors and admins have none)"
 "/sign-in"           -> "Sign in as a customer or a vendor"
 "/sign-in?as=vendor" -> "Sign in, starting on vendor"
 "/join"              -> "Register as a customer or a vendor"
@@ -51,6 +51,7 @@ ADMINS
 USED BY THE SITE ITSELF (not pages to open)
 
 "/media/FILE"             -> "Delivers photos and 3D files"
+"/sign-out"                -> "Signs you out (the button in the menu uses it)"
 "/live/customer"          -> "Tells a customer's open page that a message came in"
 "/live/shop"              -> "Tells a vendor's open page that a message came in"
 "/vendor/products/photos" -> "Receives product photos"

@@ -23,5 +23,9 @@
     "@types/nodemailer": "8.0.2",
     "ts-node": "10.9.2",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "dompurify": "^3.4.19",
+    "sanitize-html": "^2.18.2"
   }
 }

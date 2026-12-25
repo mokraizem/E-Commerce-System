@@ -12,7 +12,7 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 | `/browse` | <http://localhost:3000/browse> | <https://mokraizem-marketplace.vercel.app/browse> | All products in random order, with filters for category, shop and price | Everyone |
 | `/shops/NAME` | `http://localhost:3000/shops/NAME` | `https://mokraizem-marketplace.vercel.app/shops/NAME` | One shop and its products | Everyone, once the shop is open |
 | `/products/NAME` | `http://localhost:3000/products/NAME` | `https://mokraizem-marketplace.vercel.app/products/NAME` | One product and the shops that sell it | Everyone |
-| `/bag` | <http://localhost:3000/bag> | <https://mokraizem-marketplace.vercel.app/bag> | The bag, sorted by shop, and what is saved for later | Everyone except admins |
+| `/bag` | <http://localhost:3000/bag> | <https://mokraizem-marketplace.vercel.app/bag> | The bag, sorted by shop, and what is saved for later | Visitors and customers |
 | `/sign-in` | <http://localhost:3000/sign-in> | <https://mokraizem-marketplace.vercel.app/sign-in> | Sign in as a buyer or a vendor | Everyone |
 | `/sign-in?as=vendor` | <http://localhost:3000/sign-in?as=vendor> | <https://mokraizem-marketplace.vercel.app/sign-in?as=vendor> | The same page, starting on vendor | Everyone |
 | `/join` | <http://localhost:3000/join> | <https://mokraizem-marketplace.vercel.app/join> | Register as a buyer or a vendor | Everyone |

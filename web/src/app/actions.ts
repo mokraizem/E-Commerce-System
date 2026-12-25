@@ -7,8 +7,8 @@ import { backend } from "@/lib/backend";
 import { CURRENCY, type Found } from "@/lib/market";
 import {
   authenticate,
-  endSession,
   getViewer,
+  otherRole,
   readSession,
   register,
   requestReset,
@@ -81,8 +81,11 @@ async function trySignIn(
   if (!input.success) return firstError(input.error);
   const { email, password } = input.data;
   const found = await authenticate(role, email, password);
+  if (!found) return WRONG;
+  const other = otherRole(role, found.claims);
+  if (other) return { error: other };
   // A vendor can sign in without a shop, and then opens one.
-  if (!found || (role !== "vendor" && !found.claims.actor_id)) return WRONG;
+  if (role !== "vendor" && !found.claims.actor_id) return WRONG;
   const blocked = role === "customer" && (await whyBlocked(found.token));
   if (blocked) return { error: blocked };
   await saveSession({ token: found.token, email, name: "" });
@@ -96,9 +99,15 @@ async function trySignUp(
   if (!input.success) return firstError(input.error);
   const { name, email, password } = input.data;
 
-  // One person can be both customer and vendor, with the same email and password.
+  // One email is one account. Someone who didn't get to the end of registering can go on with it.
   let token = await register(role, email, password);
-  token ??= (await authenticate(role, email, password))?.token;
+  if (!token) {
+    const found = await authenticate(role, email, password);
+    const { customer_id, member_id } = found?.claims.app_metadata ?? {};
+    const other = found && otherRole(role, found.claims);
+    if (other) return { error: other };
+    token = customer_id || member_id ? undefined : found?.token;
+  }
   if (!token) return TAKEN;
 
   if (role === "customer") {
@@ -213,11 +222,6 @@ async function trySavePassword(token: string, form: FormData): Promise<Result> {
   if (!found) return OLD_LINK;
   await saveSession({ token: found.token, email: owner.email, name: "" });
   redirect(owner.role === "vendor" ? "/vendor" : "/");
-}
-
-export async function signOut() {
-  await endSession();
-  redirect("/");
 }
 
 const shopForm = z.object({

@@ -36,6 +36,10 @@ export type Viewer = {
   | { role: "admin"; email: string }
 );
 
+/** Only visitors and customers have a bag. A vendor runs a shop, and an admin runs the market. */
+export const canShop = (viewer: Viewer | null | undefined) =>
+  !viewer || viewer.role === "customer";
+
 /** What the backend calls each role. */
 const actors = { customer: "customer", vendor: "member", admin: "user" };
 
@@ -124,6 +128,18 @@ export async function authenticate(
   // Admins have their own page. Elsewhere their details count as wrong.
   if (role !== "admin" && claims.app_metadata?.user_id) return;
   return { token, claims };
+}
+
+/** What to tell someone whose email is an account of the other kind. They gave the right password, so this gives nothing away. */
+export function otherRole(role: Role, { app_metadata = {} }: Claims) {
+  const { customer_id, member_id, role: meant } = app_metadata;
+  // An account from before this rule can be both. Then it is the shop's.
+  const isShop = !!member_id || (!customer_id && meant === actors.vendor);
+  const isCustomer = !isShop && (!!customer_id || meant === actors.customer);
+  if (role === "customer" && isShop)
+    return "This email belongs to a shop. Sign in as a vendor.";
+  if (role === "vendor" && isCustomer)
+    return "This email belongs to a customer. A shop needs another one.";
 }
 
 /** Returns a token for a new account, or nothing when the email is taken. */

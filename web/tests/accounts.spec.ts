@@ -361,3 +361,91 @@ test("someone who keeps guessing a password has to wait", async ({ page }) => {
   }
   await expect(page.getByText(/Wait 15 minutes, then try/)).toBeVisible();
 });
+
+test("one email is a customer or a vendor, never both", async ({ page }) => {
+  const customer = `one-${id}@example.com`;
+  const vendor = `two-${id}@example.com`;
+  const signOut = () => page.context().clearCookies();
+  await join(page, "buy", customer);
+  await signOut();
+  await join(page, "sell", vendor);
+  await signOut();
+
+  const register = async (
+    as: string,
+    email: string,
+    button: string,
+    answer: RegExp,
+  ) => {
+    await page.goto(`/join?as=${as}`);
+    await fill(page, { Name: "Sam", Email: email, Password: password });
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.getByText(answer)).toBeVisible();
+  };
+  await register(
+    "vendor",
+    customer.toUpperCase(),
+    "Create vendor account",
+    /belongs to a customer/,
+  );
+  await register(
+    "customer",
+    vendor,
+    "Create customer account",
+    /belongs to a shop/,
+  );
+
+  await page.goto("/sign-in?as=vendor");
+  await fill(page, { Email: customer, Password: password });
+  await page.getByRole("button", { name: /^Sign in to/ }).click();
+  await expect(page.getByText(/belongs to a customer/)).toBeVisible();
+  await page.goto("/sign-in");
+  await fill(page, { Email: vendor, Password: password });
+  await page.getByRole("button", { name: /^Sign in to/ }).click();
+  await expect(page.getByText(/belongs to a shop/)).toBeVisible();
+});
+
+test("two shops can't share a name, also not in capitals", async ({ page }) => {
+  await join(page, "sell", `named-${id}@example.com`);
+  await fill(page, {
+    "Name on the sign": "CLAY & grain",
+    "Tell us what you will sell": "Bowls I throw at home",
+  });
+  await page.getByLabel("Kitchen", { exact: true }).check({ force: true });
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  await expect(page.getByText("Another shop has that name.")).toBeVisible();
+});
+
+test("a vendor looks around the market but has no bag", async ({ page }) => {
+  await join(page, "sell", `seller-${id}@example.com`);
+  for (const path of [
+    "/",
+    "/browse",
+    "/shops/clay-grain",
+    "/products/desk-lamp",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("status", { name: "Bag" })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", {
+        name: /to bag|^Buy it now|^Add for|^Follow/,
+      }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Ask the shop something" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Your bag" })).toHaveCount(0);
+  }
+  await expect(page.getByText("Only customers can buy.")).toBeVisible();
+  for (const path of ["/bag", "/bag/pay"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/vendor$/);
+  }
+});
+
+test("an address that can't be read gets the 404 page", async ({ request }) => {
+  const answer = await request.get("/shops/%E0%A4%A");
+  expect(answer.status()).toBe(404);
+  expect(await answer.text()).toContain("Nobody has a stall here");
+});

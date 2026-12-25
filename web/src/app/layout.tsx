@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { Fresh } from "@/components/fresh";
 import { restoreTheme } from "@/lib/theme";
 import { MotionProvider } from "@/motion/motion-provider";
 import { SmoothScroll } from "@/motion/smooth-scroll";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <Fresh />
         <SmoothScroll />
         <MotionProvider>{children}</MotionProvider>
       </body>

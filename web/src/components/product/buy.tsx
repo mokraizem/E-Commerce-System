@@ -51,8 +51,8 @@ export function Buy({ offer, canPay }: Props) {
   if (!canShop)
     return (
       <p className="font-semibold">
-        {total} {delivery === undefined ? "plus delivery" : "delivered"}. Admins
-        look after the market and can't buy in it.
+        {total} {delivery === undefined ? "plus delivery" : "delivered"}. Only
+        customers can buy.
       </p>
     );
   if (refused)

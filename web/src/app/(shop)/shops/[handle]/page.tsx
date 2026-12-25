@@ -8,7 +8,7 @@ import { Counter } from "@/components/shop/counter";
 import { Follow } from "@/components/shop/follow";
 import { SiteFooter } from "@/components/site-footer";
 import { TurningStall } from "@/components/turning-stall";
-import { getViewer } from "@/lib/session";
+import { canShop, getViewer } from "@/lib/session";
 import * as shops from "@/lib/shops";
 import { paintOf } from "@/lib/stalls";
 
@@ -62,11 +62,13 @@ export default async function Page({ params }: Props) {
               )}
               <p className="mt-6 max-w-[42ch] text-lead">{about}</p>
               <div className="mt-7 flex flex-wrap gap-2">
-                <Follow
-                  shop={shop.id}
-                  following={!!customer?.follows.includes(shop.id)}
-                  signedIn={!!customer}
-                />
+                {canShop(viewer) && (
+                  <Follow
+                    shop={shop.id}
+                    following={!!customer?.follows.includes(shop.id)}
+                    signedIn={!!customer}
+                  />
+                )}
                 {!isAlone && back && next && (
                   <>
                     {back !== next && (
@@ -90,7 +92,9 @@ export default async function Page({ params }: Props) {
         <Counter key={shop.id} shop={shop} products={products} />
         <div className="page-width flex flex-wrap gap-x-18 gap-y-10 py-22">
           <Buying shop={shop} />
-          <Ask key={shop.id} shop={shop} signedIn={!!customer} />
+          {canShop(viewer) && (
+            <Ask key={shop.id} shop={shop} signedIn={!!customer} />
+          )}
         </div>
       </main>
       <SiteFooter />
