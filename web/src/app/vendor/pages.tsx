@@ -2,17 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const pages = [
-  { path: "/vendor/orders", name: "Orders" },
-  { path: "/vendor/products", name: "Products" },
-  { path: "/vendor/payments", name: "Payments" },
-];
+import type { ReactNode } from "react";
+import { shopPages } from "@/lib/pages";
 
 /** The pages of a shop, with the open one marked. */
 export function Pages({ className }: { className: string }) {
   const now = usePathname();
-  return pages.map(({ path, name }) => (
+  return shopPages.map(({ path, name }) => (
     <Link
       key={path}
       href={path}
@@ -22,4 +18,19 @@ export function Pages({ className }: { className: string }) {
       {name}
     </Link>
   ));
+}
+
+/** The shop's name opens its own page. */
+export function MyShop(props: { className: string; children: ReactNode }) {
+  const isHere = usePathname() === "/vendor/shop";
+  return (
+    <Link
+      href="/vendor/shop"
+      title="My shop"
+      aria-current={isHere ? "page" : undefined}
+      className={`${props.className} aria-[current=page]:bg-ink/9`}
+    >
+      {props.children}
+    </Link>
+  );
 }

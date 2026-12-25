@@ -17,7 +17,13 @@ import {
   listSellerShippingOptionsForCartWorkflow,
 } from "@mercurjs/core/workflows";
 import { findOffers, type Offer } from "./catalog";
-import { type Method, providers, shopsRefusing } from "./payments";
+import { checkOpen } from "./closed";
+import {
+  type Method,
+  openMethods,
+  providers,
+  shopsRefusing,
+} from "./payments";
 
 export type Address = {
   name: string;
@@ -104,7 +110,8 @@ async function placeOrder(
   { key, items, address, method, total }: Purchase,
 ) {
   const provider_id = providers[method];
-  if (!provider_id) throw refuse("You can't pay this way yet.");
+  if (!provider_id || !(await openMethods(container)).includes(method))
+    throw refuse("You can't pay this way right now.");
 
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
   const [offers, market, { data: customers }] = await Promise.all([
@@ -119,6 +126,8 @@ async function placeOrder(
       filters: { id: customer_id },
     }),
   ]);
+  const sellers = [...new Set(offers.map((o) => o.seller_id))];
+  await checkOpen(container, sellers);
   const lines = items.map(({ offer: id, count }) => {
     const offer = offers.find((o) => o.id === id);
     if (!offer) throw refuse("Something in your bag is no longer for sale.");
@@ -132,9 +141,7 @@ async function placeOrder(
   });
   checkOneShopEach(lines.map((l) => l.offer));
 
-  const refusing = await shopsRefusing(container, method, [
-    ...new Set(offers.map((o) => o.seller_id)),
-  ]);
+  const refusing = await shopsRefusing(container, method, sellers);
   if (refusing.length)
     throw refuse(`${refusing.join(" and ")} can't be paid this way.`);
   if (!market.countries.some((c) => c.code === address.country))
@@ -250,7 +257,7 @@ async function addDelivery(
 }
 
 /** The order exists only once the payment is allowed, so taking the money comes last. */
-async function takeMoney(container: MedusaContainer, collection: string) {
+export async function takeMoney(container: MedusaContainer, collection: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
   const { data } = await query.graph({
     entity: "payment",

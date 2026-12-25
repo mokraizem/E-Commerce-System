@@ -1,6 +1,13 @@
 import { defineConfig } from "@playwright/test";
 
-const lateTests = ["goods.spec.ts", "office.spec.ts", "orders.spec.ts"];
+const lateTests = [
+  "goods.spec.ts",
+  "office.spec.ts",
+  "orders.spec.ts",
+  "my-shop.spec.ts",
+];
+// These change how the whole market works for a moment.
+const lastTests = ["office-orders.spec.ts"];
 
 export default defineConfig({
   testDir: "./tests",
@@ -10,9 +17,10 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: { baseURL: "http://localhost:3000" },
   projects: [
-    { name: "site", testIgnore: lateTests },
+    { name: "site", testIgnore: [...lateTests, ...lastTests] },
     // These open new shops, which take places on the home page, or pause shops and hide products.
     // So they run after the tests that look there.
     { name: "changes", testMatch: lateTests, dependencies: ["site"] },
+    { name: "market", testMatch: lastTests, dependencies: ["changes"] },
   ],
 });

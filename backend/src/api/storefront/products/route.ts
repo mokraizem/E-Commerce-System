@@ -12,7 +12,8 @@ const filter = z.object({
   shop: list,
   handle: list,
   max: z.coerce.number().min(0).optional(),
-  sort: z.enum(["shop", "low", "high", "fast"]).default("shop"),
+  sort: z.enum(["mix", "shop", "low", "high", "fast"]).default("shop"),
+  seed: z.string().max(20).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(24),
   offset: z.coerce.number().int().min(0).default(0),
 });

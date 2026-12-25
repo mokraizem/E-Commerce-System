@@ -37,9 +37,11 @@ export default function Street3D(props: Props) {
 
     const stage = createStage(surface);
     const workshop = createWorkshop(() => stage.invalidate(true));
-    const models = stalls.map(({ color, name, products }) =>
-      workshop.build(color, name, products),
-    );
+    const models = stalls.map(({ color, name, products, closed }) => {
+      const model = workshop.build(color, name, products);
+      model.shut(Number(closed));
+      return model;
+    });
     stage.scene.add(...models.map((m) => m.group));
     const breeze = createBreeze(
       () => models.map((m) => m.flaps),
@@ -120,7 +122,8 @@ export default function Street3D(props: Props) {
         ease: "outBack(1.6)",
         onUpdate: () => stage.invalidate(true),
       });
-      if (!up || instant || !model.goods.length) return;
+      if (!up || instant || !model.goods.length || stalls[index]?.closed)
+        return;
       animate(
         model.goods.map((item) => item.position),
         {

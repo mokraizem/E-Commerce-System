@@ -21,6 +21,25 @@ const did: Record<string, string> = {
   "offers.price": "changed the price of",
   "customers.block": "blocked",
   "customers.unblock": "unblocked",
+  "customers.update": "changed the name of",
+  "customers.delete": "deleted the account of",
+  "orders.stage": "moved",
+  "orders.refund": "gave money back for",
+  "orders.call-off": "cancelled",
+  "orders.charge": "took the payment for",
+  "orders.update": "changed the address of",
+  "parcels.update": "moved",
+  "goods.create": "added the product",
+  "goods.update": "changed the product",
+  "goods.delete": "deleted the product",
+  "goods.restore": "brought back the product",
+  "shops.order": "put the products in another order in",
+  "shops.delivery": "changed the delivery of",
+  "shops.payments": "set the ways to pay at",
+  "payment-methods.create": "turned off for the whole market",
+  "invites.create": "invited as an admin",
+  "invites.delete": "took back the invite of",
+  "users.delete": "removed the admin",
   "product-categories.create": "added the category",
   "product-categories.update": "changed the category",
   "product-categories.delete": "deleted the category",
@@ -35,17 +54,43 @@ const fields: Record<string, string> = {
   title: "name",
   description: "text",
   metadata: "awning",
+  awning: "awning",
+  closed: "whether it is closed for a while",
   is_active: "whether customers see it",
   rank: "place in the list",
+  subtitle: "caption",
+  about: "text",
+  caption: "caption",
+  photos: "photos",
+  hidden: "whether it is on sale",
+  category: "category",
+  stock: "stock",
+};
+
+/** What a stage of an order is called here. */
+const stages: Record<string, string> = {
+  waiting: "back to be packed",
+  packed: "packed",
+  sent: "with the courier",
+  delivered: "at the door",
 };
 
 function detailOf({ action, detail }: LogLine) {
+  if (stages[detail]) return stages[detail];
+  if (action === "customers.update" || action === "orders.update") return "";
+  if (["shops.order", "shops.delivery"].includes(action)) return "";
+  if (action === "payment-methods.create")
+    return detail === "none" ? "nothing, everything is on" : detail;
   if (action.endsWith(".create") && !detail.endsWith("%")) return "";
   if (!action.endsWith(".update") || detail.endsWith("%")) return detail;
-  return detail
-    .split(", ")
-    .map((field) => fields[field] ?? field)
-    .join(", ");
+  return (
+    detail
+      .split(", ")
+      // Always sent along with a name, so that the address stays the same.
+      .filter((field) => field !== "handle")
+      .map((field) => fields[field] ?? field)
+      .join(", ")
+  );
 }
 
 export function Log({ first }: { first: Page<LogLine> }) {

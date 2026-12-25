@@ -41,6 +41,8 @@ export const deliveryInput = z
 export const goodsInput = z
   .object({
     name: z.string().trim().min(1).max(60),
+    /** One line under the name. Medusa calls it the subtitle. */
+    caption: z.string().trim().max(90).optional(),
     about: z.string().trim().max(2000),
     price: money,
     stock: z.number().int().min(0).max(100_000),
@@ -79,6 +81,7 @@ type OfferRow = {
   product_variant: { title: string; thumbnail: string | null };
   product: {
     title: string;
+    subtitle: string | null;
     handle: string;
     description: string | null;
     status: string;
@@ -121,6 +124,7 @@ const OFFER = [
   "product_variant.title",
   "product_variant.thumbnail",
   "product.title",
+  "product.subtitle",
   "product.handle",
   "product.description",
   "product.status",
@@ -169,6 +173,7 @@ const show = (offer: OfferRow, own: Set<string>) => {
     handle: product.handle,
     name: product.title,
     finish: product.variants.length > 1 ? variant.title : null,
+    caption: product.subtitle ?? "",
     about: product.description ?? "",
     price: offer.prices[0]?.amount ?? 0,
     stock: levelsOf(offer).reduce(
@@ -306,6 +311,7 @@ export async function addGoods(
       metadata: { width, height, cutout },
       product: {
         title: input.name,
+        subtitle: input.caption,
         handle,
         description: input.about,
         status: input.hidden ? ProductStatus.DRAFT : ProductStatus.PUBLISHED,
@@ -334,7 +340,7 @@ export async function changeGoods(
   const { offer, isOwn, isShared } = await getOwn(scope, shop, id);
   if (isTrashed(offer)) throw notFound();
   const { price, stock, width, height, cutout, hidden, ...words } = input;
-  const { name, about, category, photos } = words;
+  const { name, caption, about, category, photos } = words;
   if (!isOwn && Object.values(words).some((v) => v !== undefined)) {
     throw refuse("Another shop wrote this. You can change its price and stock.");
   }
@@ -391,13 +397,14 @@ export async function changeGoods(
       },
     });
   }
-  const isChanged = name ?? about ?? category ?? photos ?? hidden;
+  const isChanged = name ?? caption ?? about ?? category ?? photos ?? hidden;
   if (isChanged !== undefined) {
     await updateProductsWorkflow(scope).run({
       input: {
         selector: { id: offer.product_id },
         update: {
           ...(name && { title: name }),
+          ...(caption !== undefined && { subtitle: caption }),
           ...(about !== undefined && { description: about }),
           ...(category && { category_ids: [category] }),
           ...(photos && {

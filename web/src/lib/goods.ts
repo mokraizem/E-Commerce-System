@@ -10,6 +10,7 @@ export const PHOTO_TYPES = [
 ];
 export const MOST_PHOTOS = 8;
 export const NAME_LENGTH = 60;
+export const CAPTION_LENGTH = 90;
 
 export type Delivery = {
   /** Dollars for one parcel. */
@@ -22,6 +23,8 @@ export type Delivery = {
 /** What a form about a product says. */
 export type GoodsInput = {
   name: string;
+  /** One line under the name, or nothing. */
+  caption: string;
   about: string;
   price: number;
   stock: number;
@@ -71,6 +74,7 @@ export const toStreet = ({
   name,
   awning,
   sells,
+  closed,
 }: VendorShop): Shop => ({
   ...lookOf(awning),
   id,
@@ -78,6 +82,7 @@ export const toStreet = ({
   name,
   awning,
   sells,
+  closed,
   pays: [],
 });
 
@@ -86,6 +91,7 @@ export const toProduct = (goods: Goods, shop: Shop): Product => ({
   id: goods.id,
   handle: goods.handle,
   name: goods.name,
+  caption: goods.caption || undefined,
   soldOut: !goods.stock,
   price: goods.price,
   image: goods.photos[0] ? photoPath(goods.photos[0]) : "",

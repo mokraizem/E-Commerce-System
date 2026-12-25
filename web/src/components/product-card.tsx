@@ -1,7 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useBag } from "@/lib/bag";
-import { arrival, dollars, type Product, productPath } from "@/lib/market";
+import {
+  arrival,
+  dollars,
+  type Product,
+  productPath,
+  whyNot,
+} from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
 import { useInMiddle } from "@/motion/use-in-middle";
 import { Button } from "./button";
@@ -12,13 +18,14 @@ export const PRODUCT_DRAG_TYPE = "application/x-market-product";
 type Props = { product: Product; inBag: number; onAdd: () => void };
 
 export function ProductCard({ product, inBag, onAdd }: Props) {
-  const { name, price, image, shop, condition, soldOut } = product;
+  const { name, caption, price, image, shop, condition } = product;
+  const refused = whyNot(product);
   const card = useInMiddle<HTMLLIElement>();
   return (
     // Dragging is an extra. The button does the same job for keyboard and touch.
     <li
       ref={card}
-      draggable={!soldOut}
+      draggable={!refused}
       onDragStart={(event) => {
         event.dataTransfer.setData(PRODUCT_DRAG_TYPE, name);
         useBag.setState({ dragged: product });
@@ -62,6 +69,7 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
         <h2>{name}</h2>
         <span>{dollars(price)}</span>
       </div>
+      {caption && <p className="mt-0.5 text-muted text-pretty">{caption}</p>}
       <Link
         href={`/shops/${shop.handle}`}
         draggable={false}
@@ -80,11 +88,11 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
         </span>
         <Button
           look="quiet"
-          disabled={soldOut}
+          disabled={!!refused}
           onClick={onAdd}
-          aria-label={soldOut ? undefined : `Add ${name} to bag`}
+          aria-label={refused ? undefined : `Add ${name} to bag`}
         >
-          {soldOut ? "Sold out" : inBag ? `In bag, ${inBag}` : "Add to bag"}
+          {refused ?? (inBag ? `In bag, ${inBag}` : "Add to bag")}
         </Button>
       </div>
     </li>

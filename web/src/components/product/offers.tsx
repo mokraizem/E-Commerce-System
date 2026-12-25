@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { Chip } from "@/components/chip";
-import { dollars, type Offer, stateOf, totalOf } from "@/lib/market";
+import { dollars, type Offer, stateOf, totalOf, whyNot } from "@/lib/market";
 import { useFlip } from "@/motion/use-flip";
 
 const words = ["", "One", "Two", "Three", "Four", "Five", "Six"];
@@ -56,7 +56,7 @@ export function Offers({ offers, chosen, onChoose }: Props) {
         </div>
         <ul ref={list} className="mt-6 flex flex-col gap-4">
           {sorted.map((offer) => {
-            const { id, shop, price, image, size, soldOut } = offer;
+            const { id, shop, price, image, size } = offer;
             const on = offer.id === chosen.id;
             return (
               <li key={id}>
@@ -90,7 +90,7 @@ export function Offers({ offers, chosen, onChoose }: Props) {
                     <strong className="block text-lead leading-tight wrap-anywhere">
                       {shop.name}
                     </strong>
-                    {soldOut ? "Sold out" : stateOf(offer)}
+                    {whyNot(offer) ?? stateOf(offer)}
                   </span>
                   <span className="text-right">
                     <strong className="block text-[28px] leading-[1.1] tracking-[-0.02em]">

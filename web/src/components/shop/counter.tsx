@@ -7,7 +7,13 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { footprint, TrueSize } from "@/components/true-size";
 import { countOf, useBag } from "@/lib/bag";
-import { dollars, type Product, productPath, type Shop } from "@/lib/market";
+import {
+  dollars,
+  type Product,
+  productPath,
+  type Shop,
+  whyNot,
+} from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
 import { useMiddle } from "@/motion/use-middle";
 
@@ -98,7 +104,8 @@ const spring = { type: "spring", bounce: 0.25, duration: 0.45 } as const;
 
 function Item(props: ItemProps) {
   const { product, canDrag, active, inBag, onAdd, onMove } = props;
-  const { name, price, condition, soldOut } = product;
+  const { name, price, condition } = product;
+  const refused = whyNot(product);
   const item = useRef<HTMLLIElement>(null);
   const dragged = useRef(false);
 
@@ -158,12 +165,12 @@ function Item(props: ItemProps) {
           {condition && `, ${condition.toLowerCase()}`}
         </span>
         <Button
-          disabled={soldOut}
+          disabled={!!refused}
           onClick={onAdd}
-          aria-label={soldOut ? undefined : `Add ${name} to bag`}
+          aria-label={refused ? undefined : `Add ${name} to bag`}
           className="mt-auto mb-5 min-h-11! bg-[#15181a]! text-white! hover:bg-[#15181a]/85!"
         >
-          {soldOut ? "Sold out" : inBag ? `In bag, ${inBag}` : "Add to bag"}
+          {refused ?? (inBag ? `In bag, ${inBag}` : "Add to bag")}
         </Button>
       </div>
     </m.li>

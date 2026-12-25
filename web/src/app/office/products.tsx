@@ -267,6 +267,12 @@ function ProductDetails({ product }: { product: Product }) {
           maxLength={120}
           defaultValue={product.name}
         />
+        <TextField
+          label="Caption, one line under the name"
+          name="caption"
+          maxLength={90}
+          defaultValue={product.caption}
+        />
         <TextArea
           label="Description"
           name="about"
@@ -348,7 +354,7 @@ function PriceForm({ offer }: { offer: Product["offers"][number] }) {
         );
       }}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-end gap-2">
         <TextField
           label={`${label}, in $`}
           name="price"
@@ -356,7 +362,7 @@ function PriceForm({ offer }: { offer: Product["offers"][number] }) {
           defaultValue={offer.price.toFixed(2)}
           className="min-w-0 grow"
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} className="min-h-14">
           {saved ? "Saved" : "Save"}
         </Button>
       </div>

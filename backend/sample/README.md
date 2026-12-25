@@ -2,6 +2,8 @@
 
 `dev sample` adds the shops in `shops.json` and `more-shops.json` to the backend on your own computer. The shops, products, prices and stock are made up. The browser tests use only `shops.json`.
 
+The live site gets the same shops once, with a private password from the settings. `plants-store.json` is only for there. See "The live site" in `plan.md`.
+
 An entry in `more-shops.json` with the name of a shop from `shops.json` adds products to that shop. Any other entry opens a new shop.
 
 The files in `pictures` are our own 3D models from the approved design, saved without a background so they can stand on the shelf at their true size. The files in `models` are the same products in 3D, for the product page.

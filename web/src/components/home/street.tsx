@@ -24,6 +24,7 @@ export type StreetStall = {
   awning: AwningId;
   color: string;
   products: Product[];
+  closed: boolean;
   line: string;
   /** Shown instead of the line while someone points at the stall. */
   more: string;
@@ -83,41 +84,44 @@ export function Street({ stalls: open, count, openShop }: Props) {
           aria-label="Shops, scrolls sideways"
           className="relative flex snap-x snap-mandatory scrollbar-none gap-7 overflow-x-auto px-[max(20px,calc(50vw-600px))] pt-6 pb-7 select-none pointer-fine:snap-none"
         >
-          {stalls.map(({ id, href, name, awning, products, ...stall }, i) => (
-            <Link
-              key={id}
-              href={href}
-              draggable={false}
-              aria-label={`${name}. ${stall.line}. ${stall.more}`}
-              data-active={i === active}
-              onMouseEnter={() => setPointed(i)}
-              onMouseLeave={() => setPointed(-1)}
-              onFocus={() => setPointed(i)}
-              onBlur={() => setPointed(-1)}
-              className="group w-72.5 flex-none snap-center text-center max-sm:w-[74vw]"
-            >
-              <span
-                data-picture
-                className={`block transition duration-300 ${live ? "opacity-0" : "group-data-[active=true]:-translate-y-2"}`}
+          {stalls.map(
+            ({ id, href, name, awning, products, closed, ...stall }, i) => (
+              <Link
+                key={id}
+                href={href}
+                draggable={false}
+                aria-label={`${name}. ${stall.line}. ${stall.more}`}
+                data-active={i === active}
+                onMouseEnter={() => setPointed(i)}
+                onMouseLeave={() => setPointed(-1)}
+                onFocus={() => setPointed(i)}
+                onBlur={() => setPointed(-1)}
+                className="group w-72.5 flex-none snap-center text-center max-sm:w-[74vw]"
               >
-                <Stall
-                  awning={awning}
-                  name={name}
-                  goods={products}
-                  priority={i < 2}
-                />
-              </span>
-              {/* Both lines keep their place, so nothing jumps. */}
-              <span className="mt-3.5 grid font-semibold *:col-start-1 *:row-start-1 *:transition *:duration-300">
-                <span className="group-data-[active=true]:-translate-y-2 group-data-[active=true]:opacity-0">
-                  {stall.line}
+                <span
+                  data-picture
+                  className={`block transition duration-300 ${live ? "opacity-0" : "group-data-[active=true]:-translate-y-2"}`}
+                >
+                  <Stall
+                    awning={awning}
+                    name={name}
+                    goods={products}
+                    closed={closed}
+                    priority={i < 2}
+                  />
                 </span>
-                <span className="translate-y-2 opacity-0 group-data-[active=true]:translate-y-0 group-data-[active=true]:opacity-100">
-                  {stall.more}
+                {/* Both lines keep their place, so nothing jumps. */}
+                <span className="mt-3.5 grid font-semibold *:col-start-1 *:row-start-1 *:transition *:duration-300">
+                  <span className="group-data-[active=true]:-translate-y-2 group-data-[active=true]:opacity-0">
+                    {stall.line}
+                  </span>
+                  <span className="translate-y-2 opacity-0 group-data-[active=true]:translate-y-0 group-data-[active=true]:opacity-100">
+                    {stall.more}
+                  </span>
                 </span>
-              </span>
-            </Link>
-          ))}
+              </Link>
+            ),
+          )}
         </div>
         <div
           className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${live ? "" : "opacity-0"}`}
@@ -171,12 +175,16 @@ function toStall({ shop, products }: Stocked): StreetStall {
     awning: shop.awning,
     color: shop.dot,
     products,
-    line: shop.sells.join(", ") || "Newly opened",
-    more:
-      facts.join(", ") ||
-      (products.length
-        ? plural(products.length, "product")
-        : "Nothing on sale yet"),
+    closed: shop.closed,
+    line: shop.closed
+      ? "Closed for now"
+      : shop.sells.join(", ") || "Newly opened",
+    more: shop.closed
+      ? "You can still look around"
+      : facts.join(", ") ||
+        (products.length
+          ? plural(products.length, "product")
+          : "Nothing on sale yet"),
   };
 }
 
@@ -194,6 +202,7 @@ function freePlaces(open: Stocked[], href: string): StreetStall[] {
     awning: id,
     color: dot,
     products: [],
+    closed: false,
     line: "Nobody sells here yet",
     more: "Open your shop here",
   }));

@@ -26,7 +26,82 @@
   button:not(:disabled) {
     cursor: pointer;
   }
-  /* Text fields draw their own ring. */
+  /* What browsers draw themselves: a blue box behind saved details, a second eye in Edge, a blue cross. */
+  input:autofill {
+    -webkit-text-fill-color: var(--color-ink);
+    background-clip: text;
+    caret-color: var(--color-ink);
+  }
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-left: 8px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m8 8 12 12M20 8 8 20'/%3E%3C/svg%3E");
+    cursor: pointer;
+  }
+  /* The list of choices. Browsers that can't style it yet (Firefox, Safari) keep their own list. */
+  select {
+    appearance: none;
+    min-height: 44px;
+    padding: 0 46px 0 18px;
+    border-radius: 28px;
+    color: var(--color-ink);
+    font-weight: 600;
+    cursor: pointer;
+    background:
+      var(--color-field)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23808a8f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E")
+      no-repeat right 18px center / 12px;
+  }
+  select:hover {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+    select {
+      display: inline-flex;
+      align-items: center;
+      border: 0;
+    }
+    select::picker-icon {
+      display: none;
+    }
+    ::picker(select) {
+      margin-block: 8px;
+      padding: 8px;
+      border: 0;
+      border-radius: var(--radius-card);
+      background: var(--color-raised);
+      color: var(--color-ink);
+      box-shadow: 0 18px 50px rgb(10 50 70 / 0.28);
+    }
+    option {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-sheet-inner);
+      align-items: center;
+    }
+    option:is(:hover, :focus-visible) {
+      background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+      outline: none;
+    }
+    option:checked {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+    option::checkmark {
+      display: none;
+    }
+  }
   input[type="checkbox"]:not(.sr-only) {
     appearance: none;
     display: grid;

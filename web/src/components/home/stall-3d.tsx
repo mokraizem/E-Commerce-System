@@ -23,6 +23,8 @@ type Props = {
   name: string;
   /** What stands on the counter. Read once. */
   goods?: Product[];
+  /** The shutter is down. */
+  closed?: boolean;
   live: boolean;
   onLive: (live: boolean) => void;
 };
@@ -30,16 +32,17 @@ type Props = {
 type Scene = {
   paint: (color: string) => void;
   write: (name: string) => void;
+  close: (closed: boolean) => void;
   turnTo: (angle: number) => void;
   settle: () => void;
 };
 
 /** One stall that can be turned by hand. */
 export default function Stall3D(props: Props) {
-  const { color, name, goods, live, onLive } = props;
+  const { color, name, goods, closed = false, live, onLive } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<Scene>(undefined);
-  const first = useRef({ color, name, goods });
+  const first = useRef({ color, name, goods, closed });
   const grab = useRef<{ x: number; angle: number }>(undefined);
   const angle = useRef(0);
 
@@ -50,8 +53,9 @@ export default function Stall3D(props: Props) {
 
     const stage = createStage(surface);
     const workshop = createWorkshop(() => stage.invalidate(true));
-    const { color, name, goods } = first.current;
+    const { color, name, goods, closed } = first.current;
     const model = workshop.build(color, name, goods);
+    model.shut(Number(closed));
     stage.scene.add(model.group);
     stage.light(0, 0);
     const breeze = createBreeze(
@@ -92,9 +96,14 @@ export default function Stall3D(props: Props) {
         turnTo((1 - progress) * -0.7);
       },
     });
+    // The filters above change the height of the page, which moves the stall.
+    const page = new ResizeObserver(() => scroll.refresh());
+    page.observe(document.body);
     if (!prefersReducedMotion()) turnTo((1 - scroll.progress) * -0.7);
 
     const now = new Color(color);
+    const shutter = { down: Number(closed) };
+    let rolling: { cancel: () => unknown } | undefined;
     let painting: { cancel: () => unknown } | undefined;
     scene.current = {
       paint(next) {
@@ -120,6 +129,25 @@ export default function Stall3D(props: Props) {
       write(words) {
         model.write(words);
         stage.invalidate();
+      },
+      close(closed) {
+        const down = Number(closed);
+        if (shutter.down === down && !rolling) return;
+        rolling?.cancel();
+        rolling = animate(shutter, {
+          down,
+          duration: prefersReducedMotion() ? 0 : 700,
+          ease: closed ? "outBounce" : "inOutQuad",
+          onUpdate: () => {
+            model.shut(shutter.down);
+            stage.invalidate(true);
+          },
+          onComplete: () => {
+            model.shut(down);
+            stage.invalidate(true);
+          },
+        });
+        breeze.push(closed ? 4 : 2);
       },
       turnTo,
       settle() {
@@ -148,6 +176,8 @@ export default function Stall3D(props: Props) {
       scene.current = undefined;
       gsap.killTweensOf(turn);
       painting?.cancel();
+      page.disconnect();
+      rolling?.cancel();
       scroll.kill();
       sizes.disconnect();
       breeze.stop();
@@ -158,6 +188,7 @@ export default function Stall3D(props: Props) {
 
   useEffect(() => scene.current?.paint(color), [color]);
   useEffect(() => scene.current?.write(name), [name]);
+  useEffect(() => scene.current?.close(closed), [closed]);
 
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);

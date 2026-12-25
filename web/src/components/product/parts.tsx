@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { Near } from "@/components/near";
 import { countOf, useBag } from "@/lib/bag";
-import { dollars, type Product } from "@/lib/market";
+import { dollars, type Product, whyNot } from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
 
@@ -139,18 +139,14 @@ export function Parts({ parts, name, image, model, color }: Props) {
                   </span>
                   <button
                     type="button"
-                    disabled={part.soldOut}
+                    disabled={!!whyNot(part)}
                     onClick={() => add(part)}
                     aria-label={
-                      part.soldOut ? undefined : `Add ${part.name} to bag`
+                      whyNot(part) ? undefined : `Add ${part.name} to bag`
                     }
                     className="min-h-11 rounded-full bg-(--on-shop) px-4.5 font-semibold text-(--shop) transition hover:opacity-85 active:scale-97 disabled:opacity-50"
                   >
-                    {part.soldOut
-                      ? "Sold out"
-                      : inBag
-                        ? `In bag, ${inBag}`
-                        : "Add"}
+                    {whyNot(part) ?? (inBag ? `In bag, ${inBag}` : "Add")}
                   </button>
                 </li>
               );

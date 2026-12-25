@@ -4,6 +4,7 @@ import {
   isTest,
   METHODS,
   methodsOfShop,
+  openMethods,
   providers,
   setMethods,
 } from "../../../lib/payments";
@@ -11,14 +12,17 @@ import { parse, type VendorRequest, who } from "../../../lib/vendor-request";
 
 /** Every way to pay, which ones this shop takes, and which ones the market can handle. */
 export async function GET(req: VendorRequest, res: MedusaResponse) {
-  const on = await methodsOfShop(req.scope, who(req).shop);
+  const [on, open] = await Promise.all([
+    methodsOfShop(req.scope, who(req).shop),
+    openMethods(req.scope),
+  ]);
   res.json({
     methods: METHODS.map((id) => {
       const provider = providers[id];
       return {
         id,
         on: on.includes(id),
-        works: Boolean(provider),
+        works: open.includes(id),
         test: provider !== undefined && isTest(provider),
       };
     }),

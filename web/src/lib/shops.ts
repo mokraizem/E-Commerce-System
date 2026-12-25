@@ -34,6 +34,7 @@ type OfferAnswer = {
   metadata: Metadata;
   handle: string;
   title: string;
+  subtitle: string | null;
   finish: string | null;
   thumbnail: string | null;
   price: number;
@@ -50,6 +51,7 @@ type ProductAnswer = {
   product: {
     handle: string;
     title: string;
+    subtitle: string | null;
     description: string | null;
     metadata: Metadata;
     images: { url: string }[];
@@ -86,7 +88,7 @@ export const getShops = cache(async () => {
   return { shops: [] as Shop[], count: 0 };
 });
 
-/** The newest shops with what they sell. Shops that have something to sell come first. */
+/** The newest shops with what they sell. First the ones you can buy from, then the closed ones, then the empty ones. */
 export async function getStreet() {
   const { shops, count } = await getShops();
   if (!shops.length) return { stalls: [] as Stocked[], count };
@@ -97,11 +99,14 @@ export async function getStreet() {
   }));
   return {
     stalls: stalls
-      .sort((a, b) => Number(!a.products.length) - Number(!b.products.length))
+      .sort((a, b) => lateness(a) - lateness(b))
       .slice(0, ON_THE_STREET),
     count,
   };
 }
+
+const lateness = ({ shop, products }: Stocked) =>
+  products.length ? Number(shop.closed) : 2;
 
 /** One open shop with everything it sells. */
 export async function getShop(handle: string) {
@@ -115,21 +120,23 @@ export async function getShop(handle: string) {
   return { shop: toShop(seller), about: seller.description ?? "", products };
 }
 
-/** Products in open shops whose name or description has these words. */
+/** Products in open shops whose name, caption or description has these words. */
 export const searchProducts = async (words: string) =>
   (await findInCatalog({ q: words, limit: 8 })).products;
 
 /** What passes the filters on the browse page. */
 export const browseProducts = (
-  { category, shop, max, sort }: Filter,
+  { category, shop, max, sort, seed }: Filter,
   offset = 0,
+  limit = PAGE,
 ) =>
   findInCatalog({
     category,
     shop: shop ? [shop] : undefined,
     max,
     sort,
-    limit: PAGE,
+    seed,
+    limit,
     offset,
   });
 
@@ -183,6 +190,7 @@ export async function getProduct(
   return {
     handle: product.handle,
     name: product.title,
+    caption: product.subtitle ?? "",
     about: product.description ?? "",
     images: product.images.map((i) => filePath(i.url)),
     model: typeof model === "string" ? filePath(model) : undefined,
@@ -251,6 +259,35 @@ export async function getOrder(id: string, token: string) {
   );
 }
 
+export type PastOrder = {
+  id: string;
+  /** When it was placed. */
+  placed: string;
+  /** With delivery. */
+  total: number;
+  shops: string[];
+  items: { id: string; name: string; image: string }[];
+};
+
+/** The customer's own orders, newest first. Nothing when the market can't be asked. */
+export async function getOrders(token: string) {
+  const answer = await backend
+    .get<{
+      orders: (Omit<PastOrder, "items"> & {
+        items: { id: string; name: string; thumbnail: string | null }[];
+      })[];
+    }>("/storefront/orders", { token })
+    .catch(() => undefined);
+  if (!answer?.ok) return;
+  return answer.data.orders.map<PastOrder>((order) => ({
+    ...order,
+    items: order.items.map(({ thumbnail, ...item }) => ({
+      ...item,
+      image: filePath(thumbnail),
+    })),
+  }));
+}
+
 type Query = {
   q?: string;
   category?: string;
@@ -258,6 +295,7 @@ type Query = {
   handle?: string[];
   max?: number;
   sort?: string;
+  seed?: string;
   limit?: number;
   offset?: number;
 };
@@ -283,6 +321,7 @@ function toProducts(offers: OfferAnswer[], shops: Shop[]) {
       id: offer.id,
       handle: offer.handle,
       name: offer.title,
+      caption: offer.subtitle || undefined,
       finish: offer.finish ?? undefined,
       condition:
         offer.condition.code === "new" ? undefined : offer.condition.label,
@@ -300,8 +339,8 @@ function toProducts(offers: OfferAnswer[], shops: Shop[]) {
 }
 
 function toShop({ id, handle, name, metadata }: SellerAnswer): Shop {
-  const { awning, sells, packs, arrives, delivery, returns, payments } =
-    metadata ?? {};
+  const { awning, closed, sells, packs, arrives } = metadata ?? {};
+  const { delivery, returns, payments } = metadata ?? {};
   const known = awningIds.find((a) => a === awning) ?? awningIds[0];
   return {
     ...lookOf(known),
@@ -309,6 +348,7 @@ function toShop({ id, handle, name, metadata }: SellerAnswer): Shop {
     handle,
     name,
     awning: known,
+    closed: closed === true,
     sells: Array.isArray(sells) ? sells.map(String) : [],
     packs: amount(packs),
     arrives: amount(arrives),

@@ -1,16 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
-import { type Parcel, useBag } from "@/lib/bag";
+import { type BagItem, type Parcel, parcelsOf, useBag } from "@/lib/bag";
 import {
   type CheckoutOptions,
   dollars,
   type Method,
   methods,
   plural,
+  productPath,
+  withFinish,
 } from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
 import { placeOrder } from "../actions";
@@ -31,7 +34,7 @@ type Props = {
 };
 
 /** Paying for what is in the bag. A bag that can't be ordered goes back to its own page, which says why. */
-export function Payment(props: Props) {
+export function PayBag(props: Props) {
   const router = useRouter();
   const { parcels, loaded, isReady, check } = useFreshBag();
   const [placed, setPlaced] = useState(false);
@@ -40,33 +43,72 @@ export function Payment(props: Props) {
     if (goBack) router.replace("/bag");
   }, [goBack, router]);
 
-  if (placed)
-    return (
-      <h1 role="status" className="mt-15 text-display text-balance">
-        Your order is placed
-      </h1>
-    );
+  if (placed) return <Placed />;
   // The bag is read in the browser, so the server can't show this yet.
   if (!loaded || !isReady) return null;
   return (
     <Checkout
       {...props}
       parcels={parcels}
+      order={useBag.getState().order}
+      top={<Steps now="pay" onBag={() => router.push("/bag")} />}
       onRefused={check}
+      onPlaced={() => {
+        setPlaced(true);
+        useBag.getState().empty();
+      }}
+    />
+  );
+}
+
+/** Paying for one product right away. The bag stays as it is. */
+export function PayOne(props: Props & { item: BagItem; order: string }) {
+  const { item } = props;
+  const router = useRouter();
+  const [placed, setPlaced] = useState(false);
+  if (placed) return <Placed />;
+  const { product, count } = item;
+  return (
+    <Checkout
+      {...props}
+      parcels={parcelsOf([item])}
+      top={
+        <Link
+          href={productPath(product)}
+          className="inline-flex min-h-11 items-center underline underline-offset-3"
+        >
+          {`Back to ${withFinish(product)}`}
+        </Link>
+      }
+      only={`Only ${count} × ${withFinish(product)}. Your bag stays as it is.`}
+      onRefused={async () => router.refresh()}
       onPlaced={() => setPlaced(true)}
     />
   );
 }
 
+const Placed = () => (
+  <h1 role="status" className="mt-15 text-display text-balance">
+    Your order is placed
+  </h1>
+);
+
 type CheckoutProps = Props & {
   parcels: Parcel[];
+  /** Names this order. Sending the same one twice buys once. */
+  order: string;
+  /** Above the heading, the way back. */
+  top: ReactNode;
+  /** What is bought, if it isn't the whole bag. */
+  only?: string;
   onRefused: () => Promise<void>;
   onPlaced: () => void;
 };
 
 /** How to pay and where it goes. Only what every shop in the bag accepts can be used. */
 function Checkout(props: CheckoutProps) {
-  const { parcels, buyer, options, onRefused, onPlaced } = props;
+  const { parcels, buyer, options, order, top, only } = props;
+  const { onRefused, onPlaced } = props;
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
@@ -84,7 +126,7 @@ function Checkout(props: CheckoutProps) {
   function submit(form: FormData) {
     if (!way) return;
     setError("");
-    const { items, order, empty } = useBag.getState();
+    const items = parcels.flatMap((p) => p.items);
     start(async () => {
       const answer = await placeOrder(
         {
@@ -103,17 +145,17 @@ function Checkout(props: CheckoutProps) {
         return;
       }
       onPlaced();
-      empty();
       router.replace(`/orders/${answer.order}?new=1`);
     });
   }
 
   return (
     <>
-      <Steps now="pay" onBag={() => router.push("/bag")} />
+      {top}
       <h1 className="mt-4 mb-8 text-[clamp(40px,5vw,64px)] leading-[0.96] font-extrabold tracking-[-0.035em] text-balance">
         How do you want to pay?
       </h1>
+      {only && <p className="-mt-3 mb-8 text-[19px] font-semibold">{only}</p>}
       <div className="flex flex-wrap items-start gap-x-16 gap-y-10">
         <div className="min-w-0 flex-[999_1_560px] max-sm:basis-full">
           <section aria-label="Payment">
@@ -212,15 +254,13 @@ function Checkout(props: CheckoutProps) {
                   value={countries[0]?.code}
                 />
               ) : (
-                <label className="basis-full rounded-sheet-inner bg-field px-5 pt-2.5 pb-2 hover:shadow-[inset_0_0_0_2px_var(--color-ink)]">
-                  <span className="block text-small font-semibold">
-                    Country
-                  </span>
+                <label className="basis-full">
+                  <span className="mb-1.5 block font-semibold">Country</span>
                   <select
                     name="country"
                     autoComplete="country"
                     defaultValue={last?.country ?? ""}
-                    className="h-8 w-full bg-transparent text-[19px] font-semibold"
+                    className="h-14 w-full pl-6 text-[19px]"
                   >
                     <option value="">Choose one</option>
                     {countries.map(({ code, name }) => (

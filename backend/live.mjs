@@ -26,11 +26,13 @@ if (env.AWS_ENDPOINT_URL_S3) {
     ["AWS_ACCESS_KEY_ID", "PHOTOS_KEY_ID"],
     ["AWS_SECRET_ACCESS_KEY", "PHOTOS_KEY_SECRET"],
   ]) {
-    if (env[ours]) env[name] = env[ours];
-    if (!env[name]) {
-      console.error(`Photo storage: ${name} is missing. Add ${ours}.`);
-      env[name] = "missing";
-    }
+    const key = (env[ours] ?? env[name] ?? "").trim();
+    if (!key) console.error(`Photo storage: ${name} is missing. Add ${ours}.`);
+    else if (!/^[\w-]+$/.test(key))
+      console.error(
+        `Photo storage: ${env[ours] ? ours : name} is not a whole key. It has a space, a dot or another sign that keys don't have. Copy it again.`,
+      );
+    env[name] = key || "missing";
   }
 }
 
@@ -58,9 +60,9 @@ const run = async (...args) => {
   if (status !== 0) throw new Error(`medusa ${args[0]} failed.`);
 };
 
-/** The place for uploaded photos. Without it the market still opens, only uploads fail. */
+/** The place for uploaded photos. Without it the market still opens, only uploads fail. Answers whether it's there. */
 async function makePhotoBucket() {
-  if (!env.AWS_ENDPOINT_URL_S3) return;
+  if (!env.AWS_ENDPOINT_URL_S3) return false;
   try {
     const storage = new S3Client({
       endpoint: env.AWS_ENDPOINT_URL_S3,
@@ -71,11 +73,42 @@ async function makePhotoBucket() {
       },
     });
     await storage.send(new CreateBucketCommand({ Bucket: "photos" }));
-    console.log("Photo storage is ready.");
   } catch (error) {
-    if (error.name === "BucketAlreadyOwnedByYou")
-      console.log("Photo storage is ready.");
-    else console.error(`Photo storage is not ready: ${error.name}`);
+    if (error.name !== "BucketAlreadyOwnedByYou") {
+      console.error(`Photo storage is not ready: ${error.name}`);
+      return false;
+    }
+  }
+  console.log("Photo storage is ready.");
+  return true;
+}
+
+/** Brings the sample shops and the customer online, once. If the server stops halfway, the next start goes on where it was. */
+async function addSampleData() {
+  if (!env.SAMPLE_PASSWORD) return;
+  const db = new pg.Client({ connectionString: env.DATABASE_URL });
+  // A lost connection must not stop the market.
+  db.on("error", (error) => console.error(`Sample data: ${error.message}`));
+  try {
+    await db.connect();
+    const isDone = async () =>
+      (await db.query("select 1 from live_version where id = 'sample-data'"))
+        .rowCount > 0;
+    if (await isDone()) return;
+    // One server at a time. Another one that is busy with it holds this lock.
+    const { rows } = await db.query("select pg_try_advisory_lock(2) as mine");
+    if (!rows[0].mine || (await isDone())) return;
+    if (!(await makePhotoBucket())) {
+      console.error("Sample data: waiting for the photo storage.");
+      return;
+    }
+    await run("exec", "./src/scripts/add-sample-shops.js", "live");
+    await db.query("insert into live_version values ('sample-data')");
+    console.log("Sample data is online.");
+  } catch (error) {
+    console.error(`Sample data is not complete: ${error.message}`);
+  } finally {
+    await db.end().catch(() => {});
   }
 }
 
@@ -122,3 +155,5 @@ const answers = () =>
   );
 while (!(await answers())) await wait(100);
 opened();
+// Visitors don't wait for this.
+await addSampleData();

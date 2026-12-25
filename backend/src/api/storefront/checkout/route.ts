@@ -5,7 +5,7 @@ import type {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { buy, marketOf } from "../../../lib/checkout";
-import { isTest, METHODS, providers } from "../../../lib/payments";
+import { isTest, METHODS, openMethods, providers } from "../../../lib/payments";
 
 const line = z.string().trim().min(1).max(200);
 
@@ -38,8 +38,9 @@ export async function GET(
   res: MedusaResponse,
 ) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
-  const [{ countries }, { data: orders }] = await Promise.all([
+  const [{ countries }, open, { data: orders }] = await Promise.all([
     marketOf(req.scope),
+    openMethods(req.scope),
     query.graph({
       entity: "order",
       fields: ["shipping_address.*"],
@@ -49,7 +50,7 @@ export async function GET(
   ]);
   const last = orders[0]?.shipping_address;
   res.json({
-    methods: METHODS.flatMap((id) => {
+    methods: open.flatMap((id) => {
       const provider = providers[id];
       return provider ? [{ id, test: isTest(provider) }] : [];
     }),

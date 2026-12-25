@@ -12,7 +12,6 @@ import mug from "@/assets/products/mug.webp";
 import train from "@/assets/products/train.webp";
 import { Button } from "@/components/button";
 import { Form } from "@/components/form";
-import { SignOut } from "@/components/sign-out";
 import { Stall } from "@/components/stall";
 import { TextArea, TextField } from "@/components/text-field";
 import type { VendorShop } from "@/lib/session";
@@ -91,7 +90,12 @@ export function OpenShop({ shop, askOwner }: Props) {
             put(event.dataTransfer.getData(GOODS_TYPE));
           }}
         >
-          <Stall awning={awning} name={name || "Your shop"} priority />
+          <Stall
+            awning={awning}
+            name={name || "Your shop"}
+            closed={shop?.status === "open" && shop.closed}
+            priority
+          />
           {shop?.status === "declined" && !editing && <Shutter />}
           <div className="absolute inset-x-[15%] top-[26%] flex h-[36.4%] items-end justify-center gap-2.5">
             {counter.map((id) => {
@@ -164,11 +168,13 @@ function Shutter() {
 
 /** What happens with the shop, and what the vendor can do about it. */
 function Status({ shop, onEdit }: { shop: VendorShop; onEdit: () => void }) {
-  const { name, status, reason, handle } = shop;
+  const { name, status, reason, handle, closed } = shop;
   const texts = {
     waiting: `${name} is waiting for approval. Your dashboard stays locked until an admin says yes.`,
     declined: `${name} was not approved. Change what is below and send it again.`,
-    open: `${name} is open. Fill your counter, and people can find what you sell.`,
+    open: closed
+      ? `${name} is closed for now. People can look, but they can't buy until you open it again.`
+      : `${name} is open. Fill your counter, and people can find what you sell.`,
     paused: `An admin paused ${name}. Customers can't see it now.`,
   };
   return (
@@ -205,6 +211,12 @@ function Status({ shop, onEdit }: { shop: VendorShop; onEdit: () => void }) {
               Your products
             </Link>
             <Link
+              href="/vendor/shop"
+              className="inline-flex min-h-13 items-center rounded-full bg-ink/8 px-6 font-semibold transition hover:bg-ink/14 active:scale-97"
+            >
+              {closed ? "Open it again" : "Sign and awning"}
+            </Link>
+            <Link
               href={`/shops/${handle}`}
               className="inline-flex min-h-13 items-center rounded-full bg-ink/8 px-6 font-semibold transition hover:bg-ink/14 active:scale-97"
             >
@@ -212,7 +224,6 @@ function Status({ shop, onEdit }: { shop: VendorShop; onEdit: () => void }) {
             </Link>
           </>
         )}
-        <SignOut className="min-h-13" />
       </div>
     </>
   );

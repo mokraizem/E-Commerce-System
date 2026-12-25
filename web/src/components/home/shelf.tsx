@@ -19,7 +19,9 @@ import { Arrows } from "./arrows";
 
 export type OnShelf = Product & { size: NonNullable<Product["size"]> };
 
-export function Shelf({ products }: { products: OnShelf[] }) {
+export function Shelf({ products: mixed }: { products: OnShelf[] }) {
+  // The order is random, so an update from the server must not shuffle what someone is looking at.
+  const [products] = useState(mixed);
   const [category, setCategory] = useState<string>();
   const row = useRef<HTMLUListElement>(null);
   const flip = useFlip(row);

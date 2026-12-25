@@ -282,6 +282,19 @@ test("two vendors, one order, commission and a partial refund", async (t) => {
     assert.equal(k[0].total, 32);
   });
 
+  await t.test("a random order stays the same while a visitor asks for more", async () => {
+    const mix = async (seed, limit, offset = 0) =>
+      (await ok("GET", `/storefront/products?sort=mix&seed=${seed}&limit=${limit}&offset=${offset}`))
+        .products.map((p) => p.id);
+    const all = await mix("a", 200);
+    assert.ok(all.length > 1);
+    const half = Math.ceil(all.length / 2);
+    assert.deepEqual([...(await mix("a", half)), ...(await mix("a", half, half))], all);
+    const others = await Promise.all([..."bcdefghijk"].map((seed) => mix(seed, 200)));
+    assert.ok(others.some((o) => o.join() !== all.join()), "another seed gives another order");
+    for (const other of others) assert.deepEqual([...other].sort(), [...all].sort());
+  });
+
   await t.test("the catalogue shows a product once, with its best offer", async () => {
     const list = async (query) =>
       (await ok("GET", `/storefront/products?${query}`)).products;

@@ -90,24 +90,81 @@ test("the shelf shows one category and glides", async ({ page }) => {
   await expect(cactus.getByText("10.6 × 21.4 cm")).toHaveCSS("opacity", "1");
 });
 
+test("the products come in another order with every visit", async ({
+  page,
+}) => {
+  const orders = new Set<string>();
+  for (let visit = 0; visit < 4; visit++) {
+    await page.goto("/");
+    const goods = part(page, "All products").getByRole("listitem");
+    await expect(goods).toHaveCount(8);
+    orders.add((await goods.getByRole("heading").allTextContents()).join());
+  }
+  expect(orders.size).toBeGreaterThan(1);
+});
+
+test("the filters on the home page work and stay in its address", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const goods = part(page, "All products");
+  const cards = goods.getByRole("listitem");
+  const names = () => cards.getByRole("heading").allTextContents();
+  const first = await names();
+  await goods.getByRole("button", { name: "Show more" }).click();
+  await expect.poll(() => cards.count()).toBeGreaterThan(8);
+  // More products follow the ones that were there, and none comes twice.
+  const all = await names();
+  expect(all.slice(0, 8)).toEqual(first);
+  expect(new Set(all).size).toBe(all.length);
+
+  await goods
+    .getByRole("group", { name: "Category" })
+    .getByRole("button", { name: "Plants" })
+    .click();
+  await expect(cards).toHaveCount(2);
+  await expect(goods.getByRole("heading", { level: 2 }).first()).toHaveText(
+    "Plants",
+  );
+  await expect(page).toHaveURL(/\/\?category=plants$/);
+  await goods
+    .getByRole("combobox", { name: "Sort by" })
+    .selectOption("Lowest price");
+  await expect.poll(names).toEqual(["Small cactus", "Snake plant"]);
+  await page.reload();
+  await expect.poll(names).toEqual(["Small cactus", "Snake plant"]);
+});
+
 test("the bag sorts products into a parcel from each shop", async ({
   page,
 }) => {
   await page.goto("/");
   const bag = part(page, "One bag, several parcels");
   const parcels = bag.getByRole("region");
-  await bag.getByRole("button", { name: "Small cactus, Sapling" }).click();
-  await bag.getByRole("button", { name: "Snake plant, Sapling" }).click();
-  await expect(parcels).toHaveCount(1);
-  await bag
-    .getByRole("button", { name: "Wooden engine, Little Wheels" })
-    .dragTo(bag.getByText("Fill one bag"));
-  await expect(parcels).toHaveCount(2);
-  // 18 + 42 + 34, and delivery for 9 and 5.
-  await expect(bag.getByText("Bag total, $108")).toBeAttached();
-  await expect(bag.getByText("$108", { exact: true })).toBeVisible();
+  // The products are random, so look which shop has two among them.
+  const labels = await bag
+    .getByRole("listitem")
+    .getByRole("button")
+    .evaluateAll((all) => all.map((e) => e.getAttribute("aria-label") ?? ""));
+  const shopOf = (label: string) => label.split(", ").at(-1) ?? "";
+  const twice = labels.map(shopOf).find((s, i, all) => all.indexOf(s) < i);
+  const pair = labels.filter((l) => shopOf(l) === twice);
+  const other = labels.find((l) => shopOf(l) !== twice);
+  if (!pair[1] || !other) throw new Error("Too few products");
+  const product = (name: string) =>
+    bag.getByRole("button", { name, exact: true });
 
-  await bag.getByAltText("Wooden engine").dblclick();
+  await product(pair[0] ?? "").click();
+  await product(pair[1]).click();
+  await expect(parcels).toHaveCount(1);
+  await product(other).dragTo(bag.getByText("Fill one bag"));
+  await expect(parcels).toHaveCount(2);
+  await expect(bag.getByText(/^Bag total, \$\d+$/)).toBeAttached();
+
+  await bag
+    .getByRole("region", { name: `Parcel from ${shopOf(other)}` })
+    .getByRole("img")
+    .dblclick();
   await expect(parcels).toHaveCount(1);
   await bag.getByRole("button", { name: "Empty the bag" }).click();
   await expect(bag.getByText("Nothing packed yet.")).toBeVisible();

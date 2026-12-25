@@ -3,9 +3,10 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows";
-import { METHODS, providers, shopsRefusing } from "../../lib/payments";
+import { checkOpen } from "../../lib/closed";
+import { openMethods, providers, shopsRefusing } from "../../lib/payments";
 
-/** Buying needs an account, and a way to pay that every shop in the order turned on. */
+/** Buying needs an account, shops that are open, and a way to pay that every shop in the order turned on. */
 completeCartWithSplitOrdersWorkflow.hooks.validate(
   async ({ input }, { container }) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY);
@@ -32,10 +33,12 @@ completeCartWithSplitOrdersWorkflow.hooks.validate(
         ?.seller_id;
       if (seller) sellers.add(seller);
     }
+    await checkOpen(container, [...sellers]);
     const sessions = cart.payment_collection?.payment_sessions ?? [];
+    const open = await openMethods(container);
     for (const session of sessions) {
       if (!session || session.status === "canceled") continue;
-      const method = METHODS.find((m) => providers[m] === session.provider_id);
+      const method = open.find((m) => providers[m] === session.provider_id);
       const refusing = method
         ? await shopsRefusing(container, method, [...sellers])
         : ["The market"];

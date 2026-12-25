@@ -14,12 +14,17 @@ export type VendorShop = {
   about: string;
   awning: AwningId;
   sells: string[];
+  /** The vendor closed it for a while. */
+  closed: boolean;
   status: "waiting" | "declined" | "open" | "paused";
   /** Why an admin declined or paused it. */
   reason: string;
 };
 
-export type Viewer =
+export type Viewer = {
+  /** The same for one email address, whether they shop or sell. */
+  id: string;
+} & (
   | {
       role: "customer";
       name: string;
@@ -28,7 +33,8 @@ export type Viewer =
       follows: string[];
     }
   | { role: "vendor"; name: string; email: string; shop?: VendorShop }
-  | { role: "admin"; email: string };
+  | { role: "admin"; email: string }
+);
 
 /** What the backend calls each role. */
 const actors = { customer: "customer", vendor: "member", admin: "user" };
@@ -36,11 +42,13 @@ const actors = { customer: "customer", vendor: "member", admin: "user" };
 type Claims = {
   actor_id: string;
   actor_type: string;
+  auth_identity_id: string;
   app_metadata?: Record<string, string | undefined>;
 };
 type Session = { token: string; email: string; name: string };
 
 const COOKIE = "session";
+const SHOP_COOKIE = "office-shop";
 const ONE_DAY = 60 * 60 * 24;
 
 /** Only to know what to ask for. The backend checks the signature on every request. */
@@ -69,7 +77,22 @@ export async function saveSession(session: Session) {
 }
 
 export async function endSession() {
-  (await cookies()).delete(COOKIE);
+  const all = await cookies();
+  all.delete(COOKIE);
+  all.delete(SHOP_COOKIE);
+}
+
+/** The shop that an admin is working in. The backend checks that they are an admin. */
+export const readVisitedShop = async () =>
+  (await cookies()).get(SHOP_COOKIE)?.value;
+
+export async function visitShop(id: string) {
+  (await cookies()).set(SHOP_COOKIE, id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: ONE_DAY,
+  });
 }
 
 /** Returns a token, or nothing when these details don't open an account of this role. */
@@ -123,14 +146,18 @@ export async function resetPassword(token: string, password: string) {
   return answer.ok && email ? ({ role, email } as const) : undefined;
 }
 
-type SellerAnswer = {
+export type SellerAnswer = {
   id: string;
   name: string;
   handle: string;
   description: string | null;
   status: "open" | "pending_approval" | "suspended";
   status_reason: string | null;
-  metadata: { awning?: AwningId; sells?: string[] } | null;
+  metadata: {
+    awning?: AwningId;
+    sells?: string[];
+    closed?: boolean;
+  } | null;
 };
 
 export function toShop(seller: SellerAnswer): VendorShop {
@@ -142,6 +169,7 @@ export function toShop(seller: SellerAnswer): VendorShop {
     about: seller.description ?? "",
     awning: seller.metadata?.awning ?? "sap",
     sells: seller.metadata?.sells ?? [],
+    closed: seller.metadata?.closed === true,
     status: { open: "open", pending_approval: waiting, suspended: "paused" }[
       seller.status
     ] as VendorShop["status"],
@@ -160,7 +188,8 @@ async function findViewer(): Promise<Viewer | null> {
   if (!session) return null;
   const { token, email, name } = session;
 
-  switch (claimsOf(token).actor_type) {
+  const { actor_type, auth_identity_id: id } = claimsOf(token);
+  switch (actor_type) {
     case actors.customer: {
       const answer = await backend.get<{
         customer: {
@@ -171,7 +200,7 @@ async function findViewer(): Promise<Viewer | null> {
       if (!answer.ok) return null;
       const { first_name, metadata } = answer.data.customer;
       const follows = metadata?.follows ?? [];
-      return { role: "customer", email, name: first_name, follows };
+      return { id, role: "customer", email, name: first_name, follows };
     }
     case actors.vendor: {
       const answer = await backend.get<{
@@ -179,11 +208,17 @@ async function findViewer(): Promise<Viewer | null> {
       }>("/vendor/sellers", { token });
       if (!answer.ok) return null;
       const seller = answer.data.seller_members[0]?.seller;
-      return { role: "vendor", email, name, shop: seller && toShop(seller) };
+      return {
+        id,
+        role: "vendor",
+        email,
+        name,
+        shop: seller && toShop(seller),
+      };
     }
     case actors.admin: {
       const answer = await backend.get("/admin/users/me", { token });
-      return answer.ok ? { role: "admin", email } : null;
+      return answer.ok ? { id, role: "admin", email } : null;
     }
     default:
       return null;

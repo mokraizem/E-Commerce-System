@@ -61,7 +61,7 @@ export function Search() {
       className="relative z-5 max-w-110 flex-[1_1_300px]"
     >
       <label className="block">
-        <span className="mb-2 block font-semibold">
+        <span className="mb-1.5 block font-semibold">
           What are you looking for?
         </span>
         <input
@@ -71,7 +71,7 @@ export function Search() {
           onChange={(event) => setWords(event.target.value)}
           placeholder="Try mug, plant or lamp"
           autoComplete="off"
-          className="min-h-15 w-full rounded-full bg-raised px-6 text-[19px] font-semibold outline-none transition-shadow placeholder:font-normal placeholder:text-muted hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus:shadow-[inset_0_0_0_3px_var(--color-ink)]"
+          className="field h-14 w-full pr-4 pl-6"
         />
       </label>
       <AnimatePresence>

@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done, and so are the admin dashboard (step 12) and the checkout with test payments (step 9). Of the vendor dashboard (step 8), products, orders and ways to pay are done. The shop's own settings come next.**
+Last updated: 2026-12-24. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done, and so are the admin dashboard (step 12) and the checkout with test payments (step 9). The vendor dashboard (step 8) is done too: products, orders, ways to pay and the shop's own settings. The admin dashboard now also covers orders, refunds, ways to pay, working inside a shop, and other admins. PayPal, cash on delivery and payouts (step 10) come next.**
 
 Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts the site and the backend online there by themselves. How that works, and what is still missing online, is under "The live site" in section 3.
 
@@ -26,7 +26,7 @@ A marketplace where many vendors sell through one site. Set by Mohammed on 2026-
 |---|---|---|
 | **Customer** | See all stores, categories and items. Buy from several stores in one bag. Has a dashboard for orders, parcels, returns, address, saved payment and followed stores | Can pay a store only with a method that store has turned on |
 | **Vendor** | Create an account, then run one store in full: name, look, products, stock, prices, orders, payment methods, opening and closing the store | **Exactly one store per vendor.** The account has no access until an admin approves it |
-| **Admin** | Full dashboard over the market, vendors and customers: approve or decline, pause a vendor, block a customer, set commission, manage categories, settle problems, choose which payment methods exist | Every admin action is written to a log |
+| **Admin** | Full dashboard over the market: approve, decline or pause shops and work inside them like their owner, move, cancel and refund orders, choose which ways to pay exist, block, rename or delete customers, set commission, manage categories and products, add and remove admins | Every admin action is written to a log |
 
 ### Browsing and signing in
 
@@ -91,12 +91,16 @@ One checkout makes one customer order, split into one vendor order per store. Ea
 
 How it works now (step 9):
 
-1. The bag lives in the visitor's browser. The bag page asks the backend what the things in it cost now (`POST /storefront/bag`) and says what changed, is sold out or is gone.
+1. The bag lives in the browser, and **everyone who signs in has their own** there. What a visitor put in goes along when they sign in, and signing out leaves an empty visitor's bag. A bag doesn't follow someone to another device yet. The bag page asks the backend what the things in it cost now (`POST /storefront/bag`) and says what changed, is sold out or is gone.
 2. Paying needs a signed-in customer. The backend refuses every other order, also one made outside our pages (`backend/src/workflows/hooks/who-can-buy.ts`).
 3. `POST /storefront/checkout` checks stock, prices, delivery and the shops' ways to pay again. If the total isn't exactly what the customer saw, nothing is ordered.
 4. One payment, one order per shop, 10% commission on the goods and not on delivery. A double click or a lost connection can't buy twice.
 5. The customer gets a receipt and every shop gets its own part by email. `/orders/ID` shows the parcels, only to the customer who ordered.
 6. The vendor moves a parcel from To pack to Packed to With the courier on `/vendor/orders`. The customer sees each step on `/orders/ID` and gets an email when it leaves. A packed parcel can go back to be packed, one that left can't. A parcel stays in the vendor's list for 30 days after it left.
+
+**Buying one thing right away:** "Buy it now" on a product page opens the payment page for that product alone, with the number that was chosen. The bag stays as it is. The address of that page carries a name for the order, so reloading it can't buy twice.
+
+**Closing for a while:** a vendor closes the shop with `closed` in its metadata. People can still look at the shop and its products, but every buy button says "Closed for now" and the backend refuses an order with something from it. Orders from before stay open. This is separate from an admin pausing a shop, which hides it.
 
 **Ways to pay:** a shop's choice is the list `payments` in its metadata, with `card`, `paypal` and `cash`. A shop without the list takes cards. Vendors turn them on and off on `/vendor/payments`. A way the market can't take yet can't be turned on, and with nothing on, nobody can buy from the shop.
 
@@ -204,7 +208,7 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `dev test`, `dev check`, `dev format` | Backend and browser tests, code check, fix code style |
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
-| `dev sample` | Adds eleven sample vendors with open shops and 85 products: 62 with new real photos, the 8 older photos of "Clay & Grain", and our own 3D pictures with true sizes, most of which can be turned in 3D. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json` and `more-shops.json`. The browser tests add only the seven shops of `shops.json`. Running it again is safe: it only ever replaces the sample shops' own products |
+| `dev sample` | Adds eleven sample vendors with open shops and 85 products: 62 with new real photos, the 8 older photos of "Clay & Grain", and our own 3D pictures with true sizes, most of which can be turned in 3D. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json` and `more-shops.json`. The browser tests add only the seven shops of `shops.json`. Running it again is safe: it only ever replaces the sample shops' own products. It also gives a caption to products that have none, those of Plants Store included |
 | `dev admin EMAIL PASSWORD` | Creates an admin, who signs in at http://localhost:3000/office |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
@@ -221,7 +225,9 @@ Vercel builds `web/` and `backend/` from `vercel.json` and puts both online toge
 - Vercel refuses requests over 4.5 MB, so photos are made smaller in the browser and sent one at a time.
 - **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. Redis (`REDIS_URL`), which the live backend works without for now. A limit on sign-in attempts (step 13).
 - The free Hobby plan is only for personal or non-commercial use. Real sales need a paid plan.
-- `dev sample` is never used online, because that vendor's password is public.
+- **Sample data online:** with `SAMPLE_PASSWORD` in Vercel's settings (at least 8 characters, and not one from the sample files), `live.mjs` adds the eleven sample shops, Plants Store and the customer Sam, once, as soon as the photo storage works. All these accounts get that password. `PLANTS_STORE_EMAIL` sets the address Plants Store signs in with, otherwise it's `plants@example.com`. The admin isn't part of it. If the server stops halfway, the next start goes on where it was. In a test with Vercel's limits it took about 40 seconds, and visitors don't wait for it. To let it run again, delete the row `sample-data` from the table `live_version`.
+- Before emails work online, change the addresses `vendor@vendor.com` and `customer@customer.com`: those domains belong to others, who could then ask for a new password.
+- **Pictures** go out as they are (`images.unoptimized` in `web/next.config.ts`), because Vercel's resizer answers 404 when a project is made of services.
 
 ## 4. Design system
 
@@ -255,7 +261,7 @@ Apple doesn't publish a web spacing scale or card radius. These values are **our
 | Section spacing | Varies with meaning: 48 to 96 px on phone, 64 to 160 px on desktop. Related sections sit closer together |
 | Product card | The coloured field behind the product has radius 28 px, with the name, price and button under it. Where a picture sits inside a 28 px box with 12 px padding, its radius is **16 px**. Cards are for products only. Text sections are not boxed, and a card never sits inside another card |
 | Sheet or drawer | Radius 36 px, padding 16 px, so items inside have radius **20 px** |
-| Buttons, chips, search | Capsule, 44 px high |
+| Buttons, chips, fields, search, lists to choose from | Capsule. Buttons and chips 44 px high, fields 56 px, with the label above. A field for longer text has the card's 28 px corners and grows while you type. One rule draws all of them: `field` in `web/src/styles/tokens.css` |
 | Card border | None. Soft fill against the page. In high-contrast mode, a 1 px solid border |
 | Glass edge | 1 px inner highlight on top, 1 px darker inner edge below |
 | Glass fill | Blur with a tinted fill. Solid fill when the visitor asks for less transparency |
@@ -382,8 +388,8 @@ The home page (step 6) added these:
 
 | Address | What it is for | Who can open it |
 |---|---|---|
-| `/` | Home: the market street, search, products by category, the bag | Everyone |
-| `/browse` | All products, with filters for category, shop and price (`?category=`, `?shop=`, `?max=`, `?sort=`) | Everyone |
+| `/` | Home: the market street, search, products in random order with the same filters as `/browse`, the bag | Everyone |
+| `/browse` | All products, with filters for category, shop and price (`?category=`, `?shop=`, `?max=`, `?sort=`). The order is random until another one is chosen | Everyone |
 | `/shops/NAME` | One shop with its products. Following it and asking a question need a customer account | Everyone, once the shop is open |
 | `/products/NAME` | One product: photos or 3D view, finishes, the shops that sell it | Everyone |
 | `/sign-in` | Sign in as a buyer or a vendor (`?as=vendor` starts on vendor) | Everyone |
@@ -393,14 +399,20 @@ The home page (step 6) added these:
 | `/bag` | The bag, sorted by shop, and what is saved for later | Everyone |
 | `/bag/pay` | Paying: method, address, total | Customers, others go to `/bag` |
 | `/orders/ID` | The parcels of one order and where they are | The customer who ordered |
-| `/account` | The customer's own page. Orders and returns join it in step 11 | Customers, others go to `/sign-in` |
+| `/account` | The customer's own page with all their orders, each leading to its parcels. Returns join it in step 11 | Customers, others go to `/sign-in` |
 | `/vendor` | Apply to open a shop, see whether it is approved, what the vendor keeps of a sale | Vendors, others go to `/join` |
 | `/vendor/orders` | The shop's orders: what to pack, what is packed, what is with the courier | Vendors with an open shop |
 | `/vendor/payments` | The ways to pay that the shop takes. What the shop earned joins it in step 10 | Vendors with an open shop |
+| `/vendor/shop` | My shop: its sign, its awning, and closing it for a while | Vendors with an open shop |
 | `/vendor/products` | The shop's products: price, stock, order, hiding, deleting, delivery | Vendors with an open shop |
-| `/vendor/products/new` | Add a product with photos and a price | Vendors with an open shop |
+| `/vendor/products/new` | Add a product with photos, a caption and a price | Vendors with an open shop |
 | `/vendor/products/ID` | Change one product | The vendor whose product it is |
-| `/office` | The admin dashboard: applications, shops, products, customers, commission and categories, log | Admins, others see its sign-in form. No page links to it |
+| `/office` | The admin dashboard: applications, orders, shops, products, customers, ways to pay, commission and categories, admins, log | Admins, others see its sign-in form. No page links to it |
+| `/office/join` | Someone who was asked to be an admin chooses a password. The link carries a code and works for one day | Whoever has the link |
+
+Whoever is signed in has a menu at the top left with every page they can open, and signing out. The list is in `web/src/lib/pages.ts`, so add a new page there too. The main ones are also in the bar itself, except on a phone.
+
+An admin who goes into a shop from `/office` uses the vendor's own pages (`/vendor/...`) with a yellow strip that says whose shop it is.
 
 `/media/FILE` and `/vendor/products/photos` only deliver and receive photos.
 
@@ -417,9 +429,10 @@ The home page (step 6) added these:
 | # | Section | Mouse interaction | Library | Without a mouse |
 |---|---|---|---|---|
 | 1 | Market street | Drag to walk along. Hover lifts a stall and shows when it packs and what delivery costs. Click goes in | Three.js for the stalls, moved by Anime.js. Still pictures first, 3D after | Tab between stalls, arrow buttons |
-| 2 | Everything at true size | Drag along the shelf, hover for measurements, click a category | GSAP Draggable, Flip for the category change | Buttons, sizes listed |
-| 3 | One bag, a parcel from each shop | Drag products in and they sort into boxes by shop. Double-click takes one out | Motion, Anime.js for the total | Each product is a button |
-| 4 | Open a shop | Type a name and it appears on the sign. Hover a colour to change the awning | Anime.js on the Three.js stall | Text field, buttons |
+| 2 | All products, in random order | Click a category or shop, drag the price limit, sort. Cards glide to new places and can be dragged onto the bag | GSAP Flip, Motion | Same controls by keyboard, "Add to bag" button |
+| 3 | Everything at true size | Drag along the shelf, hover for measurements, click a category | GSAP Draggable, Flip for the category change | Buttons, sizes listed |
+| 4 | One bag, a parcel from each shop | Drag products in and they sort into boxes by shop. Double-click takes one out | Motion, Anime.js for the total | Each product is a button |
+| 5 | Open a shop | Type a name and it appears on the sign. Hover a colour to change the awning | Anime.js on the Three.js stall | Text field, buttons |
 
 With many vendors the street shows a chosen set (followed, near, new), and "All shops" lists the rest. It never loads every stall at once.
 
@@ -429,6 +442,8 @@ With many vendors the street shows a chosen set (followed, near, new), and "All 
 |---|---|---|---|
 | Filters | Click category and shop, drag the price limit | Motion | Same controls by keyboard |
 | Product grid | Cards glide to new places. Hover fills the card with the shop's colour. Drag a card onto the bag | GSAP Flip, Motion | "Add to bag" button |
+| How many, bag or buy | Press for more or fewer. Once it is in the bag, the number is the bag's own | None, on purpose | Buttons, or write the number |
+| 3D view | Drag to turn, right button or Shift to move, Ctrl and wheel to come closer, double-click to start again | Three.js, GSAP | Buttons, arrow keys, + and -. On a phone one finger turns, "Move it" pushes, two fingers come closer |
 | Shop header | Follow, or walk to the next stall | Three.js stall, Motion | Buttons |
 | Shop counter | Pick products up and set them side by side at true size | Motion | Product links |
 | Buying from this shop | Hover or click to open delivery, payment methods, returns and problems | Motion | Expandable headings |
@@ -441,7 +456,7 @@ How the data works:
 
 - **One product, several shops.** Every shop puts its own offer (price, stock, condition) on a product. Browse shows a product once, with the best offer: in stock before sold out, new before used, then the lowest price. When a shop is picked, it shows that shop's offer.
 - **Finishes** are variants of a product. Each has its own picture and colour, and the 3D model takes that colour.
-- **3D models** are optional. A product without one shows its picture or its photos. A material named `finish` in the file takes the colour, and an animation named `apart` takes the product apart.
+- **3D models** are optional. A product with one gets the 3D view section. A product without one shows its picture or its photos and has no 3D view, because a flat photo turned in space isn't 3D. A material named `finish` in the file takes the colour, and an animation named `apart` takes the product apart.
 - **Spare parts** are ordinary products that point to the product they belong to.
 - **Filters are in the address**, so a filtered page can be shared.
 - **Following** a shop is saved in the customer's account. **Questions** go to the shop by email, at most 10 an hour per customer, and the shop answers by email. Both need signing in.
@@ -469,11 +484,11 @@ How the data works:
 | What you keep | Slide the price and see the commission | Anime.js | Arrow keys |
 | Orders | Drag an order from To pack to Packed to With the courier. Double-click for the address | Motion | Button on each order. On a phone a finger scrolls, and the order flies to its next column by itself |
 | Products and stock | Change price and stock in the row, show, hide or delete a product, bring back the last deleted one. Rows can be dragged into the order customers see | GSAP Flip, Motion | Buttons, arrow keys on the handle of a row |
-| Add or change a product | Drop photos on the left half and drag them into order. The price tag swings when the price changes. The size stands next to a mug | Anime.js, GSAP Flip | Choose photos, "Put it first" |
+| Add or change a product | Write the name, caption and price. Drop photos on the left half and drag them into order. The price tag swings when the price changes. The size stands next to a mug | Anime.js, GSAP Flip | Choose photos, "Put it first" |
 | Empty counter, product saved | Turn the stall. Drop a photo onto the empty one to start | Three.js | Buttons |
 | Next payment | Hover a line to see where it comes from | Motion | Click |
 | How customers pay you | Click a method on or off | Motion | Switch |
-| My shop | Edit sign and awning on the live stall, close or open the shop | Anime.js on Three.js | Form |
+| My shop | Turn the stall. Pointing at an awning colour tries it on, pressing it or dragging it onto the stall keeps it. Closing the shop rolls down its shutter | Anime.js on Three.js | Form and buttons |
 
 ### Admin
 
@@ -482,12 +497,15 @@ How the data works:
 | Admin sign-in | Hover a stall to light it. All light up on signing in | Motion | Tab |
 | Applications | Drag the stall onto Approve or Decline, or click | Motion | Buttons |
 | Shops | Search, filter, sort. Pull the shutter on a stall down to pause the shop, push it up to open it. Edit the sign, text and awning on the live stall | GSAP Flip for sorting, Motion for the shutter | Buttons |
+| Orders | Drag the parcel along the line from the shop to the door, or press a stop. Search and filter. Open an order to fix its address, give money back or cancel it | Motion | Stops are buttons |
 | Products | Drag a picture onto the tray to take it off sale or put it back. Edit text and prices, delete | Motion | Buttons |
-| Customers | Search, block with a reason, unblock | Motion | Buttons |
+| Customers | Search, rename, see their orders, send a password link, block with a reason, unblock, delete | Motion | Buttons |
 | Commission and categories | Slide the usual rate and each category's own. Add, rename or hide a category, drag to reorder | Motion | Arrow keys, up and down buttons |
 | Log | Click a name to see everything that happened to it | None | Tab |
 | Problems | Refund or ask the shop, with undo until it is sent | Motion | Buttons |
-| Payment methods | Switch a method on or off for the whole market | Motion | Switch |
+| Ways to pay | Press a switch, it counts for every shop at once | Motion | Space |
+| Inside a shop | The vendor's pages, with every interaction they have | As there | As there |
+| Admins | Ask someone by email, copy their link, take it back, remove an admin | Motion | Tab |
 
 Working screens (dashboards, checkout) use quick, small movement only. No scroll effects and no 3D apart from the stall.
 
@@ -540,12 +558,12 @@ Each step ends with something to look at in the browser, an update to this file 
 | 4 | Shared clock, Lenis, lazy loading, reduced-motion switch | `feat: add motion foundation` | Done |
 | 5 | Accounts and the three roles, vendor sign-up, admin approval | `feat: add roles and vendor approval` | Done: sign-up, sign-in, the window, opening a shop, approving and declining, applying again, forgotten passwords, three emails |
 | 6 | Home and the market street | `feat: add home and market street` | Done: the 3D street, search, true-size shelf, bag with parcels, your own stall, footer |
-| 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, finishes, shops compared, spare parts |
-| 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders and ways to pay done: columns to drag between, addresses, the email when a parcel leaves, switches for the ways to pay. Shop settings (sign, awning, closing for a while) follow |
+| 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, a 3D section to turn, move and come closer, how many, buying right away, finishes, shops compared, spare parts |
+| 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders and ways to pay done: columns to drag between, addresses, the email when a parcel leaves, switches for the ways to pay. Shop settings done: the sign, the awning and closing for a while |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | Done with test payments: bag by shop, saved for later, address, one payment, an order per shop, commission, emails, parcels page. A real card company waits for the country |
 | 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
 | 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | |
-| 12 | Admin dashboard: shops, products, customers, commission, categories, log | `feat: add admin dashboard` | Done, moved forward at Mohammed's request. Orders, refunds, problems and payment methods join it with steps 9 to 11 |
+| 12 | Admin dashboard: shops, products, customers, commission, categories, log | `feat: add admin dashboard` | Done, with orders, refunds, ways to pay, working inside a shop and other admins. Problems and returns join it in step 11, payouts in the step that connects a payment company |
 | 13 | Speed, accessibility, security (including a limit on sign-in attempts) and browser testing, production image | `chore: harden and optimise for launch` | |
 
 ## 10. Risks
@@ -587,7 +605,9 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | The theme follows the system, with a switch in the navigation bar |
 | 2026-12-24 | Browsers from 2024 on are supported (Chrome and Edge 123, Firefox 128, Safari 17.5), because the colours of both themes depend on them |
 | 2026-12-24 | Declining, declined shop, forgotten password and email screens **approved by Mohammed**, who asked for inputs that fit the main style better |
-| 2026-12-24 | Inputs are solid plates without an outline, like the shop signs, with the label inside. Hover and typing draw a dark edge. Checkboxes and sliders match |
+| 2026-12-24 | Asked for by Mohammed: inputs that match the rest of the site. They are capsules like the buttons, filters and search, with the label above. What browsers add themselves (blue behind saved details, a second eye in Edge, the blue cross, the grey drop-down list) is gone or in our style |
+| 2026-12-24 | Asked for by Mohammed: a menu at the top left with the profile, the pages each person can open, and signing out. Sign out is nowhere else. Its edge is the awning of the vendor's own stall |
+| 2026-12-24 | The list of a customer's orders moved forward from step 11, because the page of an older order couldn't be reached any more |
 | 2026-12-24 | Requested by Mohammed: "Sign in" and "Register" in the top bar, and a sample vendor with a real store and photos |
 | 2026-12-24 | Sample photos come from Unsplash (free for commercial use). Sources are in `backend/sample/README.md` |
 | 2026-12-24 | The site hands out only images from what vendors upload, so no other file can run as part of our site |
@@ -613,6 +633,18 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | The vendor's page from the design is split into Orders, Products and Payments, because one page with everything gets long on a phone. The look stays as approved |
 | 2026-12-24 | A vendor sends an order whole, in one parcel. Nobody marks a parcel as arrived yet, that comes with the customer's dashboard in step 11 |
 | 2026-12-24 | Requested by Mohammed: more shops and more products with real, sharp photos. Four new sample shops (Slow Kettle for coffee, Saddle Stitch for bags, Cast On for knitwear, Half Frame for film cameras). Every photo is at least 1100 pixels on its shorter side and was looked at in full size |
+| 2026-12-24 | Asked for by Mohammed: products come in a random order, new with every visit, on the home page and on `/browse`. Filters narrow that order down, and "Sort by" replaces it. Asking for more goes on in the same order, so nothing comes twice |
+| 2026-12-25 | Requested by Mohammed: buy one product without the bag, choose how many on the product page, a 3D view to turn and move the product, and a bag for each user |
+| 2026-12-25 | A new name on the sign doesn't change the shop's address, so links to it keep working |
+| 2026-12-25 | Proposed, not decided: vendors can add a 3D file (.glb) to a product, so real products get the 3D view too |
+| 2026-12-24 | Asked for by Mohammed a second time: the admin controls everything in the market. Orders, refunds, ways to pay, customers' accounts and other admins are in the dashboard |
+| 2026-12-24 | An admin works in a shop through the vendor's own pages, so whatever a vendor can do, an admin can do too, also in a paused shop. All of it goes into the log |
+| 2026-12-24 | An order can be cancelled until the courier has it. The money goes back and the goods are for sale again. After that only money can go back |
+| 2026-12-24 | Only an admin marks a parcel as arrived, until customers can do it themselves in step 11 |
+| 2026-12-24 | A refund says how much was given back before, so a double click never pays twice |
+| 2026-12-24 | A new admin gets a link and chooses a password. The office shows the link too, because the live site can't send email yet. Someone who already shops or sells here needs another email for it |
+| 2026-12-24 | A deleted customer's orders stay, because the shops and the accounts need them |
+| 2026-12-25 | Requested by Mohammed: a caption for every product, written by the vendor. It is optional, one line of at most 90 characters, and shows on the cards and under the name on the product page. Search finds words in it too. The captions for the products that already existed are in `backend/sample/captions.json`, and `dev sample` fills them in where a product has none |
 
 ## 12. Sources
 

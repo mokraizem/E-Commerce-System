@@ -33,7 +33,7 @@ export function NewStall({ openShop, commission }: Props) {
             Type a name and see it on the sign. We look at each shop before it
             opens, and take {commission}% when something sells.
           </p>
-          <div className="mt-6 flex max-w-130 flex-wrap items-center gap-2 [--color-field:var(--color-fill)]">
+          <div className="mt-6 flex max-w-130 flex-wrap items-end gap-2 [--color-field:var(--color-fill)]">
             <TextField
               label="Name of your shop"
               maxLength={SIGN_LENGTH}

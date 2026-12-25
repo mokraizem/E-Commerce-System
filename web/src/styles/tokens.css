@@ -56,6 +56,40 @@
   }
 }
 
+/* Everything people type in or choose from. The ring shows it is pointed at or in use. */
+@utility field {
+  color: var(--color-ink);
+  background-color: var(--color-field);
+  border-radius: var(--radius-card);
+  cursor: text;
+  font-size: 19px;
+  font-weight: 600;
+  outline: none;
+  transition: box-shadow 0.2s;
+  & :is(input, textarea) {
+    background-color: transparent;
+    outline: none;
+  }
+  &::placeholder,
+  & ::placeholder {
+    color: var(--color-muted);
+    font-weight: 400;
+    opacity: 1;
+  }
+  &:hover {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  &:focus,
+  &:has(:is(input, textarea):focus) {
+    box-shadow: inset 0 0 0 3px var(--color-ink);
+  }
+  @media (prefers-contrast: more) {
+    &:not(:focus, :has(:focus)) {
+      box-shadow: inset 0 0 0 2px var(--color-ink);
+    }
+  }
+}
+
 /* Only for controls that float over the page, never for content. */
 @utility glass {
   color: var(--color-ink);

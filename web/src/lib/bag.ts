@@ -12,7 +12,7 @@ export type BagItem = {
 };
 
 /** The most of one thing in one order. */
-const MOST = 99;
+export const MOST = 99;
 
 type Bag = {
   items: BagItem[];
@@ -24,7 +24,7 @@ type Bag = {
   loaded: boolean;
   /** The product being dragged now, for the places it can be dropped on. */
   dragged?: Product;
-  add: (product?: Product) => void;
+  add: (product?: Product, count?: number) => void;
   setCount: (id: string, count: number) => void;
   /** Takes a product out, however many there are. */
   take: (id: string) => void;
@@ -37,14 +37,17 @@ type Bag = {
 };
 
 // Browsers have randomUUID only on secure pages, and a phone may open the market over plain http.
-const newOrder = () =>
+export const newOrder = () =>
   [...crypto.getRandomValues(new Uint32Array(4))]
     .map((n) => n.toString(16).padStart(8, "0"))
     .join("");
 
-const mostOf = ({ stock }: Product) => Math.min(MOST, stock ?? MOST);
+export const mostOf = ({ stock }: Product) => Math.min(MOST, stock ?? MOST);
 
-/** Kept in the browser, so a visitor can fill it before signing in. */
+/** Where the browser keeps the bag of someone who hasn't signed in. */
+const VISITOR = "bag";
+
+/** Kept in the browser, so a visitor can fill it before signing in. Everyone who signs in has their own. */
 export const useBag = create<Bag>()(
   persist(
     (set, get) => {
@@ -58,7 +61,7 @@ export const useBag = create<Bag>()(
         later: [],
         order: newOrder(),
         loaded: false,
-        add: (product) => {
+        add: (product, count = 1) => {
           if (!product) return;
           const { items, later } = get();
           const isIn = items.some((i) => i.product.id === product.id);
@@ -66,10 +69,16 @@ export const useBag = create<Bag>()(
             items: isIn
               ? items.map((i) =>
                   i.product.id === product.id
-                    ? { ...i, count: Math.min(i.count + 1, mostOf(product)) }
+                    ? {
+                        ...i,
+                        count: Math.min(i.count + count, mostOf(product)),
+                      }
                     : i,
                 )
-              : [...items, { product, count: 1 }],
+              : [
+                  ...items,
+                  { product, count: Math.min(count, mostOf(product)) },
+                ],
             later: later.filter((p) => p.id !== product.id),
           });
         },
@@ -116,7 +125,15 @@ export const useBag = create<Bag>()(
       };
     },
     {
-      name: "bag",
+      name: VISITOR,
+      // What another person had in it never stays.
+      merge: (saved, now) => ({
+        ...now,
+        items: [],
+        later: [],
+        order: newOrder(),
+        ...(saved as Partial<Bag> | undefined),
+      }),
       version: 4,
       // Bags from before version 3 hold products in another shape, so they start empty.
       migrate: (old, version) => ({
@@ -136,6 +153,30 @@ export const useBag = create<Bag>()(
     },
   ),
 );
+
+const open = (name: string) => {
+  useBag.persist.setOptions({ name });
+  useBag.persist.rehydrate();
+};
+
+/** Takes the bag of this person, or the visitor's. What someone put in before signing in goes along. */
+export function openBag(person?: string) {
+  open(VISITOR);
+  if (!person) return;
+  const { items, later } = useBag.getState();
+  open(`${VISITOR}:${person}`);
+  if (!items.length && !later.length) return;
+  localStorage.removeItem(VISITOR);
+  for (const { product, count } of items) useBag.getState().add(product, count);
+  const mine = useBag.getState();
+  const has = (id: string) =>
+    [...mine.items.map((i) => i.product), ...mine.later].some(
+      (p) => p.id === id,
+    );
+  useBag.setState({
+    later: [...mine.later, ...later.filter((p) => !has(p.id))],
+  });
+}
 
 export const countItems = (items: BagItem[]) =>
   items.reduce((sum, i) => sum + i.count, 0);
@@ -164,6 +205,7 @@ export const parcelsOf = (items: BagItem[]) =>
 /** Why this can't be ordered as it is, or nothing. */
 export function problemOf({ product, count, gone }: BagItem) {
   if (gone) return "No longer for sale.";
+  if (product.shop.closed) return `${product.shop.name} is closed for now.`;
   if (product.soldOut) return "Sold out for now.";
   if (count > mostOf(product)) return `Only ${mostOf(product)} left.`;
 }

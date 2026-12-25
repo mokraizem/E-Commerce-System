@@ -220,6 +220,12 @@ test("an order is only for the person who made it", async () => {
   assert.equal((await look(buyer)).status, 200);
   assert.equal((await look(other)).status, 404);
   assert.equal((await look({})).status, 401);
+
+  const list = async (headers) => (await ok("GET", "/storefront/orders", headers)).orders;
+  const listed = (await list(buyer)).find((o) => o.id === mine.id);
+  assert.ok(listed.items.length && listed.shops.length && listed.total > 0, JSON.stringify(listed));
+  assert.ok((await list(other)).every((o) => o.id !== mine.id));
+  assert.equal((await call("GET", "/storefront/orders", {})).status, 401);
 });
 
 test("a shop packs and sends its own parcels, and the customer hears of it", async () => {
@@ -298,4 +304,35 @@ test("a shop chooses how customers can pay it", async () => {
   assert.equal((await set(["card"])).status, 204);
   assert.deepEqual((await ok("GET", "/vendor/goods", till.headers)).delivery, { fee: 2, packs: 1, arrives: 3 });
   assert.equal((await buy(order([one(cup)], 12))).status, 201);
+});
+
+test("nobody can buy from a shop that closed for a while, but people can still look", async () => {
+  const away = await openShop("away");
+  const jar = await sell(away, "Jar", 10, 5, 2);
+  const change = (body, headers = away.headers) => call("POST", "/vendor/sellers/me", headers, body);
+  assert.equal((await buy(order([one(jar)], 12))).status, 201);
+
+  assert.equal((await change({ metadata: { closed: true } })).status, 200);
+  assert.match((await buy(order([one(jar)], 12))).data.message, /is closed for now/);
+  // One closed shop stops the whole order, and nothing is paid or taken from the shelf.
+  assert.match((await buy(order([one(jar), one(phones)], 267))).data.message, /away.* is closed for now/);
+  const { products, sellers } = await ok("POST", "/storefront/bag", {}, { offers: [jar.id] });
+  assert.equal(products[0].stock, 4);
+  assert.equal(sellers[0].metadata.closed, true);
+  const seen = await ok("GET", `/store/sellers?handle=${away.seller.handle}`, store);
+  assert.equal(seen.sellers[0].metadata.closed, true);
+  // The order from before is still there to pack.
+  assert.equal((await ok("GET", "/vendor/parcels", away.headers)).parcels.length, 1);
+
+  // Changing one thing leaves the others alone.
+  const name = `gone ${run}`;
+  assert.equal((await change({ name, handle: away.seller.handle, metadata: { awning: "toys" } })).status, 200);
+  const [now] = (await ok("GET", `/store/sellers?handle=${away.seller.handle}`, store)).sellers;
+  assert.equal(now.name, name);
+  assert.deepEqual(now.metadata, { delivery: 2, packs: 1, arrives: 3, closed: true, awning: "toys" });
+  assert.match((await change({ name: clay.seller.name })).data.message, /exist/i);
+  assert.equal((await change({ metadata: { closed: false } }, { ...away.headers, "x-seller-id": clay.seller.id })).status >= 400, true);
+
+  assert.equal((await change({ metadata: { closed: false } })).status, 200);
+  assert.equal((await buy(order([one(jar)], 12))).status, 201);
 });

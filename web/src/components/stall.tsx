@@ -10,6 +10,8 @@ type Props = {
   goods?: Product[];
   /** Shows a picture with sample goods instead. */
   stocked?: boolean;
+  /** The shutter is down. */
+  closed?: boolean;
   priority?: boolean;
 };
 
@@ -17,7 +19,8 @@ const across = (units: number) => `${(units / STALL.width) * 100}%`;
 const up = (units: number) => `${(units / STALL.height) * 100}%`;
 
 /** A shop's stall as a still picture. It fills the width it is given. */
-export function Stall({ awning, name, goods = [], stocked, priority }: Props) {
+export function Stall(props: Props) {
+  const { awning, name, goods = [], stocked, closed, priority } = props;
   const look = awnings.find((a) => a.id === awning) ?? awnings[0];
   return (
     <span className="@container relative block aspect-[920/1240]">
@@ -46,6 +49,11 @@ export function Stall({ awning, name, goods = [], stocked, priority }: Props) {
           }}
         />
       ))}
+      <span className="absolute inset-x-[14.2%] top-[21.6%] h-[40.8%] overflow-hidden">
+        <span
+          className={`absolute inset-0 bg-[repeating-linear-gradient(to_top,#b4c0c5_0_2.5cqw,#dde4e6_2.5cqw_3cqw,#8d9aa0_3cqw_3.2cqw)] transition-transform duration-500 ease-settle ${closed ? "" : "-translate-y-full"}`}
+        />
+      </span>
       <span
         className="absolute top-[72.6%] left-1/4 grid h-[8.4%] w-1/2 place-items-center overflow-hidden leading-none font-bold tracking-[-0.02em] whitespace-nowrap text-[#15181a]"
         style={{

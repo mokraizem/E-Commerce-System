@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Button } from "@/components/button";
 import { TrueSize } from "@/components/true-size";
 import { countOf, useBag } from "@/lib/bag";
 import {
@@ -14,10 +13,13 @@ import {
   type ProductPage,
   stateOf,
   totalOf,
+  whyNot,
 } from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
 import { useDragScroll } from "@/motion/use-drag-scroll";
+import { Buy } from "./buy";
+import { LookAround } from "./look-around";
 import { Offers } from "./offers";
 import { Parts } from "./parts";
 import { Photos } from "./photos";
@@ -30,13 +32,15 @@ type Props = {
   /** From the address: the handle of a shop, and a finish. */
   shop?: string;
   finish?: string;
+  /** A customer is signed in. */
+  canPay: boolean;
 };
 
 const canBuyFirst = (a: Offer, b: Offer) =>
-  Number(a.soldOut) - Number(b.soldOut);
+  Number(!!whyNot(a)) - Number(!!whyNot(b));
 
-export function ProductDetails({ page, shop, finish }: Props) {
-  const { name, about, variants, offers, images, model, parts } = page;
+export function ProductDetails({ page, shop, finish, canPay }: Props) {
+  const { name, caption, about, variants, offers, images, model, parts } = page;
   const from = (id?: string, handle?: string) =>
     offers.find((o) => o.variant === id && o.shop.handle === handle);
   const [variant, setVariant] = useState(
@@ -50,7 +54,6 @@ export function ProductDetails({ page, shop, finish }: Props) {
   const [live, setLive] = useState(false);
   const turn = useRef<Turn>(null);
   const compare = useRef<HTMLDivElement>(null);
-  const { items, add } = useBag();
 
   const here = offers.filter((o) => o.variant === variant?.id);
   // A shop that doesn't have this finish makes place for the lowest total.
@@ -61,7 +64,6 @@ export function ProductDetails({ page, shop, finish }: Props) {
 
   const shown = hovered ?? variant;
   const hasFinishes = variants.length > 1;
-  const inBag = countOf(items, offer.id);
   const paint = paintOf(offer.shop);
   const more = page.more.filter((p) => p.shop.id === offer.shop.id).slice(0, 8);
 
@@ -137,6 +139,11 @@ export function ProductDetails({ page, shop, finish }: Props) {
             <h1 className="text-[44px] leading-none font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">
               {name}
             </h1>
+            {caption && (
+              <p className="-mt-2 text-lead font-semibold text-pretty wrap-anywhere">
+                {caption}
+              </p>
+            )}
             <p className="whitespace-pre-line">{about}</p>
             {hasFinishes && (
               // biome-ignore lint/a11y/useSemanticElements: a row of toggles, not form fields
@@ -184,17 +191,7 @@ export function ProductDetails({ page, shop, finish }: Props) {
                 {stateOf(offer)}
               </p>
             </div>
-            <Button
-              disabled={offer.soldOut}
-              onClick={() => add(offer)}
-              className="min-h-14! text-[19px]"
-            >
-              {offer.soldOut
-                ? "Sold out"
-                : inBag
-                  ? `In your bag, ${inBag}`
-                  : `Add to bag, ${priceLine(offer)}`}
-            </Button>
+            <Buy key={offer.id} offer={offer} canPay={canPay} />
             {here.length > 1 && (
               <button
                 type="button"
@@ -211,6 +208,15 @@ export function ProductDetails({ page, shop, finish }: Props) {
           </div>
         </div>
       </section>
+      {model && (
+        <div style={paint}>
+          <LookAround
+            model={model}
+            name={hasFinishes ? `${name}, ${variant.name.toLowerCase()}` : name}
+            color={variant.color}
+          />
+        </div>
+      )}
       {here.length > 1 && (
         <div ref={compare} className="scroll-mt-4">
           <Offers
@@ -233,11 +239,6 @@ export function ProductDetails({ page, shop, finish }: Props) {
     </>
   );
 }
-
-const priceLine = (offer: Offer) =>
-  offer.shop.delivery === undefined
-    ? `${dollars(offer.price)} plus delivery`
-    : `${dollars(totalOf(offer))} delivered`;
 
 /** Black or white, whichever can be read on this colour. */
 function readableOn(hex: string) {
@@ -296,7 +297,7 @@ function SameParcel({ products }: { products: Product[] }) {
             <li key={product.id} className="flex-none">
               <button
                 type="button"
-                disabled={product.soldOut}
+                disabled={!!whyNot(product)}
                 onClick={() => add(product)}
                 className="group block text-left disabled:opacity-60"
               >
@@ -306,11 +307,10 @@ function SameParcel({ products }: { products: Product[] }) {
                 <span className="mt-3 block max-w-50 min-w-28 font-semibold">
                   {product.name}
                 </span>
-                {product.soldOut
-                  ? "Sold out"
-                  : inBag
+                {whyNot(product) ??
+                  (inBag
                     ? `In bag, ${inBag}`
-                    : `Add for ${dollars(product.price)}`}
+                    : `Add for ${dollars(product.price)}`)}
               </button>
             </li>
           );

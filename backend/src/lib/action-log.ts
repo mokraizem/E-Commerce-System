@@ -7,7 +7,10 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { officeOf } from "./holds";
 
 /** What the first part of an admin address is about, and what the admin calls it. */
-const subjects: Record<string, { entity: string; name: string }> = {
+const subjects: Record<
+  string,
+  { entity: string; name: string; before?: string }
+> = {
   sellers: { entity: "seller", name: "name" },
   applications: { entity: "seller", name: "name" },
   products: { entity: "product", name: "title" },
@@ -15,12 +18,39 @@ const subjects: Record<string, { entity: string; name: string }> = {
   customers: { entity: "customer", name: "email" },
   "product-categories": { entity: "product_category", name: "name" },
   "commission-rates": { entity: "commission_rate", name: "name" },
+  orders: { entity: "order", name: "display_id", before: "Order " },
+  shops: { entity: "seller", name: "name" },
+  goods: { entity: "offer", name: "product.title" },
+  parcels: { entity: "order", name: "display_id", before: "Order " },
+  users: { entity: "user", name: "email" },
+  invites: { entity: "invite", name: "email" },
 };
+
+/** Photos are part of the product that is saved right after them. Accepting an invite is no admin's doing. */
+const quiet = ["uploads", "invites/accept"];
 
 const verbs: Record<string, string> = { POST: "update", DELETE: "delete" };
 
 type Data = Record<string, any>;
 type AdminRequest = MedusaRequest & { auth_context?: { actor_id?: string } };
+
+/** What an address changes, and how. Work inside one shop is about its goods and parcels. */
+function read(method: string, url: string) {
+  const [, , kind, id, ...rest] = url.split("?")[0].split("/");
+  const [part, thing] = rest;
+  const own = ["goods", "parcels"].includes(part ?? "") && kind === "shops";
+  if (own && thing !== "order" && thing !== "delivery")
+    return {
+      kind: part,
+      id: thing,
+      verb: rest[2] ?? (thing ? verbs[method] : "create"),
+    };
+  return {
+    kind,
+    id,
+    verb: rest[rest.length - 1] ?? (id ? verbs[method] : "create"),
+  };
+}
 
 /** Writes down everything an admin changes, whichever route it goes through. */
 export async function logAdminAction(
@@ -28,14 +58,15 @@ export async function logAdminAction(
   res: MedusaResponse,
   next: MedusaNextFunction,
 ) {
-  if (req.method === "GET") return next();
-  const [, , kind, id, ...rest] = req.originalUrl.split("?")[0].split("/");
+  const path = req.originalUrl.replace("/admin/", "");
+  if (req.method === "GET" || quiet.some((start) => path.startsWith(start)))
+    return next();
+  const { kind, id, verb } = read(req.method, req.originalUrl);
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
   const body = (req.body ?? {}) as Data;
-  const verb = rest[rest.length - 1] ?? (id ? verbs[req.method] : "create");
 
   // Asked before the change, because a deleted thing has no name anymore.
-  let subject = String(body.name ?? body.title ?? "");
+  let subject = String(body.name ?? body.title ?? body.email ?? "");
   const known = subjects[kind];
   if (id && known) {
     const { data } = await query.graph({
@@ -44,9 +75,10 @@ export async function logAdminAction(
       filters: { id },
     } as Parameters<typeof query.graph>[0]);
     const row = data[0] as Data | undefined;
-    subject = known.name
+    const name = known.name
       .split(".")
-      .reduce<any>((value, key) => value?.[key], row) ?? "";
+      .reduce<any>((value, key) => value?.[key], row);
+    subject = `${known.before ?? ""}${name ?? ""}`;
   }
 
   const write = async () => {
@@ -83,8 +115,18 @@ export async function logAdminAction(
 
 /** The reason or the new amount. For anything else only which fields changed, never their content. */
 function describe(body: Data) {
-  if (typeof body.reason === "string") return body.reason.trim().slice(0, 500);
-  if (typeof body.price === "number") return `$${body.price}`;
+  if (typeof body.reason === "string") {
+    const reason = body.reason.trim().slice(0, 500);
+    return typeof body.amount === "number"
+      ? `$${body.amount}. ${reason}`
+      : reason;
+  }
+  if (typeof body.stage === "string") return body.stage;
+  const methods = body.methods ?? body.off;
+  if (Array.isArray(methods)) return methods.join(", ") || "none";
+  if (Object.keys(body).length === 1 && typeof body.price === "number") return `$${body.price}`;
   if (typeof body.value === "number") return `${body.value}%`;
-  return Object.keys(body).join(", ");
+  return Object.keys(body)
+    .flatMap((key) => (key === "metadata" ? Object.keys(body.metadata ?? {}) : key))
+    .join(", ");
 }

@@ -138,6 +138,23 @@ test("a vendor adds the first product, and a customer finds it", async ({
   ).toBeVisible();
 });
 
+test("a vendor writes a caption, and customers read it under the name", async ({
+  page,
+}) => {
+  const caption = `Holds one stem ${id}`;
+  await stock(page, ["Vase"]);
+  await page.getByRole("link", { name: "Vase" }).click();
+  await label(page, "Caption").fill(caption);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(row(page, "Vase")).toContainText(caption);
+
+  await page.goto(`/browse?shop=${shop.handle}`);
+  await expect(page.getByText(caption)).toBeVisible();
+  await page.getByRole("link", { name: `Vase ${id}` }).click();
+  await expect(heading(page, `Vase ${id}`)).toBeVisible();
+  await expect(page.getByText(caption)).toBeVisible();
+});
+
 test("the first photo can be changed, and one without a background keeps its true size", async ({
   page,
 }) => {

@@ -2,40 +2,52 @@
 
 import type { ComponentProps } from "react";
 import type {
+  Admins as AdminsData,
   Customer,
   LogLine,
+  MarketMethod,
+  Order,
   Page,
   Product,
   Shop,
 } from "@/lib/office-types";
-import type { VendorShop } from "@/lib/session";
-import { findProducts } from "./actions";
+import type { VendorShop, Viewer } from "@/lib/session";
+import { findOrders, findProducts } from "./actions";
+import { Admins } from "./admins";
 import { Applications } from "./applications";
 import { Commission } from "./commission";
 import { Customers } from "./customers";
 import { Log } from "./log";
 import { OfficeBar } from "./office-bar";
+import { allOrders, Orders } from "./orders";
+import { Payments } from "./payments";
 import { allProducts, Products } from "./products";
 import { Shops } from "./shops";
 import { useList } from "./use-list";
 
 type Props = {
+  viewer: Viewer;
   waiting: VendorShop[];
+  orders: Page<Order>;
   shops: Page<Shop>;
   products: Page<Product>;
   customers: Page<Customer>;
+  methods: MarketMethod[];
+  admins: AdminsData;
   commission: ComponentProps<typeof Commission>;
   log: Page<LogLine>;
 };
 
 export function Office(props: Props) {
+  const orders = useList(findOrders, props.orders, allOrders);
   const products = useList(findProducts, props.products, allProducts);
   return (
     <>
-      <OfficeBar />
+      <OfficeBar viewer={props.viewer} />
       <main>
         <Applications shops={props.waiting} />
         <div className="page-width pb-28">
+          <Orders list={orders} />
           <Shops
             first={props.shops}
             onProducts={({ id, name }) => {
@@ -44,8 +56,17 @@ export function Office(props: Props) {
             }}
           />
           <Products list={products} />
-          <Customers first={props.customers} />
+          <Customers
+            first={props.customers}
+            onOrders={({ id, name, email }) => {
+              const customer = { id, name: name || email };
+              orders.search({ ...allOrders, customer });
+              document.getElementById("orders")?.scrollIntoView();
+            }}
+          />
+          <Payments saved={props.methods} />
           <Commission {...props.commission} />
+          <Admins {...props.admins} />
           <Log first={props.log} />
         </div>
       </main>

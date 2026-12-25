@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
+import { Stepper } from "@/components/stepper";
 import { TextArea, TextField } from "@/components/text-field";
 import {
+  CAPTION_LENGTH,
   type Goods,
   type GoodsInput,
   NAME_LENGTH,
@@ -20,7 +22,6 @@ import { handover } from "./handover";
 import { PhotoSide } from "./photo-side";
 import { Saved } from "./saved";
 import { SizeNextToMug } from "./size-next-to-mug";
-import { Stepper } from "./stepper";
 import { usePhotos } from "./use-photos";
 
 const AWAY = "We can't reach the market right now. Try again soon.";
@@ -81,6 +82,7 @@ function Fields({
         : undefined) ??
       "",
   );
+  const [caption, setCaption] = useState(goods?.caption ?? "");
   const [about, setAbout] = useState(goods?.about ?? "");
   const [width, setWidth] = useState(String(goods?.width ?? ""));
   const [height, setHeight] = useState(String(goods?.height ?? ""));
@@ -125,6 +127,7 @@ function Fields({
       if (!addresses) return;
       const input: GoodsInput = {
         name,
+        caption,
         about,
         price: amount,
         stock,
@@ -174,7 +177,7 @@ function Fields({
           name={name || "Your product"}
         />
         <div className="flex min-w-0 flex-[1_1_440px] justify-center px-[clamp(20px,4vw,48px)] pt-26 pb-14 max-sm:basis-full max-sm:pt-10">
-          <div className="flex w-full max-w-140 flex-col gap-3.5">
+          <div className="flex w-full max-w-140 flex-col gap-4">
             <h1 className="mb-3.5 text-[clamp(40px,4.6vw,60px)] leading-[0.96] font-extrabold tracking-[-0.035em] text-balance">
               {goods ? "Change this product" : "New product"}
             </h1>
@@ -187,9 +190,9 @@ function Fields({
               onChange={(event) => setName(event.target.value)}
             />
             <div className="flex flex-wrap gap-3.5">
-              <label className="flex-[1_1_190px] cursor-text rounded-sheet-inner bg-field px-5 pt-2.5 pb-2 transition-shadow hover:shadow-[inset_0_0_0_2px_var(--color-ink)] has-focus:shadow-[inset_0_0_0_3px_var(--color-ink)] contrast-more:shadow-[inset_0_0_0_2px_var(--color-ink)]">
-                <span className="block text-small font-semibold">Price</span>
-                <span className="flex items-baseline text-[40px] leading-[1.15] font-extrabold tracking-[-0.03em]">
+              <label className="flex-[1_1_190px]">
+                <span className="mb-1.5 block font-semibold">Price</span>
+                <span className="field flex items-center px-6 text-[28px] font-extrabold tracking-[-0.03em]">
                   $
                   <input
                     aria-label="Price"
@@ -200,25 +203,24 @@ function Fields({
                     onChange={(event) =>
                       setPrice(event.target.value.replace(/[^\d.,]/g, ""))
                     }
-                    className="h-12 w-full min-w-0 bg-transparent outline-none placeholder:text-muted"
+                    className="h-14 w-full min-w-0 placeholder:font-extrabold"
                   />
                 </span>
               </label>
-              <div className="flex-[1_1_190px] rounded-sheet-inner bg-field px-5 pt-2.5 pb-2">
-                <span className="block text-small font-semibold">
+              <div className="flex-[1_1_190px]">
+                <span className="mb-1.5 block font-semibold">
                   How many do you have?
                 </span>
-                <div className="flex h-13 items-center">
-                  <Stepper
-                    label="How many do you have?"
-                    thing="in stock"
-                    value={stock}
-                    onChange={(value) => {
-                      setStock(value);
-                      setError("");
-                    }}
-                  />
-                </div>
+                <Stepper
+                  large
+                  label="How many do you have?"
+                  thing="in stock"
+                  value={stock}
+                  onChange={(value) => {
+                    setStock(value);
+                    setError("");
+                  }}
+                />
               </div>
             </div>
             <p role="status" className="mx-1 min-h-6.25">
@@ -245,6 +247,14 @@ function Fields({
                 ))}
               </div>
             </fieldset>
+            <TextField
+              label="Caption"
+              maxLength={CAPTION_LENGTH}
+              placeholder="One line that makes people look twice"
+              autoComplete="off"
+              value={caption}
+              onChange={(event) => setCaption(event.target.value)}
+            />
             <TextArea
               label="Describe it"
               rows={3}

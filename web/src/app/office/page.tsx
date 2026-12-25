@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import {
   findCustomers,
+  findOrders,
   findProducts,
   findShops,
+  getAdmins,
   getCommission,
   getLog,
+  getMarketMethods,
   getWaiting,
 } from "@/lib/office";
 import { PAGE } from "@/lib/office-types";
@@ -19,24 +22,41 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  if ((await getViewer())?.role !== "admin") return <OfficeSignIn />;
+  const viewer = await getViewer();
+  if (viewer?.role !== "admin") return <OfficeSignIn />;
 
-  const [waiting, shops, products, customers, commission, log] =
-    await Promise.all([
-      getWaiting(),
-      findShops({ words: "", sort: "new" }, PAGE),
-      findProducts({ words: "", hidden: false }, PAGE),
-      findCustomers({ words: "", blocked: false }, PAGE),
-      getCommission(),
-      getLog({}, PAGE),
-    ]);
+  const [
+    waiting,
+    orders,
+    shops,
+    products,
+    customers,
+    methods,
+    commission,
+    admins,
+    log,
+  ] = await Promise.all([
+    getWaiting(),
+    findOrders({ words: "" }, PAGE),
+    findShops({ words: "", sort: "new" }, PAGE),
+    findProducts({ words: "", hidden: false }, PAGE),
+    findCustomers({ words: "", blocked: false }, PAGE),
+    getMarketMethods(),
+    getCommission(),
+    getAdmins(),
+    getLog({}, PAGE),
+  ]);
   return (
     <Office
+      viewer={viewer}
       waiting={waiting}
+      orders={orders}
       shops={shops}
       products={products}
       customers={customers}
+      methods={methods}
       commission={commission}
+      admins={admins}
       log={log}
     />
   );

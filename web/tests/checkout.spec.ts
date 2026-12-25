@@ -16,7 +16,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 /** Two cacti from Sapling ($18, delivery $9) and a speaker from North Audio ($179, delivery $6). */
 async function fillBag(page: Page) {
-  await page.goto("/browse");
+  await page.goto("/browse?sort=shop");
   const add = (name: string) =>
     page.getByRole("button", { name: `Add ${name} to bag` }).click();
   await add("Small cactus");
@@ -131,8 +131,14 @@ test("a visitor signs in, pays once and follows the parcels", async ({
   await expect(open).toHaveText(closed ?? "");
   await expect(page.getByText("$230 for 2 parcels")).toBeVisible();
 
-  // The next order remembers the address.
+  // The account lists it and leads back to it.
   const order = page.url();
+  await page.goto("/account");
+  await page.getByRole("link", { name: /2 parcels from .*\$230/ }).click();
+  await expect(heading(page)).toHaveText("2 shops are packing your order");
+  expect(new URL(page.url()).pathname).toBe(new URL(order).pathname);
+
+  // The next order remembers the address.
   await fillBag(page);
   await page.getByRole("button", { name: "Check out" }).click();
   await expect(page.getByLabel("Street and number")).toHaveValue(

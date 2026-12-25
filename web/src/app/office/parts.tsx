@@ -79,7 +79,7 @@ export function Search({ label, value, onSearch }: SearchProps) {
       placeholder={label}
       value={value}
       onChange={(event) => onSearch(event.target.value)}
-      className="min-h-12 w-72 max-w-full rounded-full bg-fill px-5 font-semibold transition-shadow placeholder:font-normal placeholder:text-muted hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus:shadow-[inset_0_0_0_3px_var(--color-ink)] focus:outline-none max-sm:w-full"
+      className="field h-14 w-80 max-w-full pr-4 pl-6 [--color-field:var(--color-fill)] max-sm:w-full"
     />
   );
 }
@@ -160,6 +160,8 @@ type ReasonProps = {
   reasons: string[];
   button: string;
   className?: string;
+  /** What else it needs, above the reason. */
+  children?: ReactNode;
   onBack: () => void;
   onSend: (reason: string) => Promise<Result>;
   onSent?: () => void;
@@ -172,6 +174,7 @@ export function Reason({
   reasons,
   button,
   className = PANEL,
+  children,
   onBack,
   onSend,
   onSent,
@@ -190,6 +193,7 @@ export function Reason({
   return (
     <div className={className}>
       <strong className="text-lead">{title}</strong>
+      {children}
       <div className="my-3 flex flex-wrap gap-1.5">
         {reasons.map((reason) => (
           <Chip

@@ -182,6 +182,22 @@ test("price, words, photos and size change, and customers see it", async () => {
   assert.deepEqual(goods.find((g) => g.id === id), changed);
 });
 
+test("a caption is shown to customers, can be found and can be taken away", async () => {
+  const caption = `Holds one stem ${run}`;
+  const { id, handle, caption: none } = await add(clay, { name: `Bud vase ${run}` });
+  assert.equal(none, "");
+  assert.equal((await change(clay, id, { caption })).caption, caption);
+  // Another change leaves the caption alone.
+  assert.equal((await change(clay, id, { price: 12 })).caption, caption);
+  const { product } = await ok("GET", `/storefront/products/${handle}`, store);
+  assert.equal(product.subtitle, caption);
+  const query = new URLSearchParams({ q: caption });
+  const { products } = await ok("GET", `/storefront/products?${query}`, store);
+  assert.deepEqual(products.map((p) => [p.id, p.subtitle]), [[id, caption]]);
+  await refused(400, "POST", `/vendor/goods/${id}`, clay.headers, { caption: "x".repeat(91) });
+  assert.equal((await change(clay, id, { caption: "" })).caption, "");
+});
+
 test("two products can have the same name, in any alphabet", async () => {
   const [a, b] = [await add(clay, { name: "كوب" }), await add(clay, { name: "كوب" })];
   assert.notEqual(a.handle, b.handle);

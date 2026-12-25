@@ -12,6 +12,7 @@ export default async function Page() {
     getViewer(),
     getCommission(),
   ]);
+  if (viewer?.role === "admin") redirect("/office#shops");
   if (viewer?.role !== "vendor") redirect("/join?as=vendor");
   return (
     <main>

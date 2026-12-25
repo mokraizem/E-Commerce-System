@@ -8,8 +8,8 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 
 | Page | On this PC | Live | What it is for | Who can open it |
 |---|---|---|---|---|
-| `/` | <http://localhost:3000/> | <https://mokraizem-marketplace.vercel.app/> | Home: the market street, search and the bag | Everyone |
-| `/browse` | <http://localhost:3000/browse> | <https://mokraizem-marketplace.vercel.app/browse> | All products, with filters for category, shop and price | Everyone |
+| `/` | <http://localhost:3000/> | <https://mokraizem-marketplace.vercel.app/> | Home: the market street, search, products in random order with filters, and the bag | Everyone |
+| `/browse` | <http://localhost:3000/browse> | <https://mokraizem-marketplace.vercel.app/browse> | All products in random order, with filters for category, shop and price | Everyone |
 | `/shops/NAME` | `http://localhost:3000/shops/NAME` | `https://mokraizem-marketplace.vercel.app/shops/NAME` | One shop and its products | Everyone, once the shop is open |
 | `/products/NAME` | `http://localhost:3000/products/NAME` | `https://mokraizem-marketplace.vercel.app/products/NAME` | One product and the shops that sell it | Everyone |
 | `/bag` | <http://localhost:3000/bag> | <https://mokraizem-marketplace.vercel.app/bag> | The bag, sorted by shop, and what is saved for later | Everyone |
@@ -26,7 +26,7 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 |---|---|---|---|---|
 | `/bag/pay` | <http://localhost:3000/bag/pay> | <https://mokraizem-marketplace.vercel.app/bag/pay> | Pay: method, address and total. On this PC it is a test and no money moves. The live site has no way to pay yet | Signed-in customers |
 | `/orders/ID` | `http://localhost:3000/orders/ID` | `https://mokraizem-marketplace.vercel.app/orders/ID` | The parcels of one order and where they are | The customer who ordered |
-| `/account` | <http://localhost:3000/account> | <https://mokraizem-marketplace.vercel.app/account> | The customer's own page. Purchases come here later | Signed-in customers |
+| `/account` | <http://localhost:3000/account> | <https://mokraizem-marketplace.vercel.app/account> | The customer's own page with all their orders | Signed-in customers |
 
 ## Vendors
 
@@ -35,15 +35,17 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 | `/vendor` | <http://localhost:3000/vendor> | <https://mokraizem-marketplace.vercel.app/vendor> | Apply to open a shop and see its status | Signed-in vendors |
 | `/vendor/orders` | <http://localhost:3000/vendor/orders> | <https://mokraizem-marketplace.vercel.app/vendor/orders> | Pack orders and hand them to the courier, with the address of each | Vendors with an open shop |
 | `/vendor/payments` | <http://localhost:3000/vendor/payments> | <https://mokraizem-marketplace.vercel.app/vendor/payments> | Turn the ways to pay on and off | Vendors with an open shop |
+| `/vendor/shop` | <http://localhost:3000/vendor/shop> | <https://mokraizem-marketplace.vercel.app/vendor/shop> | Change the shop's sign and awning, and close it for a while | Vendors with an open shop |
 | `/vendor/products` | <http://localhost:3000/vendor/products> | <https://mokraizem-marketplace.vercel.app/vendor/products> | Change prices and stock, reorder, hide or delete products, set delivery | Vendors with an open shop |
-| `/vendor/products/new` | <http://localhost:3000/vendor/products/new> | <https://mokraizem-marketplace.vercel.app/vendor/products/new> | Add a product with photos and a price | Vendors with an open shop |
+| `/vendor/products/new` | <http://localhost:3000/vendor/products/new> | <https://mokraizem-marketplace.vercel.app/vendor/products/new> | Add a product with photos, a caption and a price | Vendors with an open shop |
 | `/vendor/products/ID` | `http://localhost:3000/vendor/products/ID` | `https://mokraizem-marketplace.vercel.app/vendor/products/ID` | Change one product | The vendor who owns it |
 
 ## Admins
 
 | Page | On this PC | Live | What it is for | Who can open it |
 |---|---|---|---|---|
-| `/office` | <http://localhost:3000/office> | <https://mokraizem-marketplace.vercel.app/office> | Admin dashboard: applications, shops, products, customers, commission and categories, log | Admins. No page links to it |
+| `/office` | <http://localhost:3000/office> | <https://mokraizem-marketplace.vercel.app/office> | Admin dashboard: applications, orders, shops, products, customers, ways to pay, commission and categories, admins, log | Admins. No page links to it |
+| `/office/join` | <http://localhost:3000/office/join> | <https://mokraizem-marketplace.vercel.app/office/join> | A new admin chooses a password | Only with the link from the office |
 
 ## Only on this PC
 

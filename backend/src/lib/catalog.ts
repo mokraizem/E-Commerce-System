@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 
 export type CatalogFilter = {
-  /** Words from the name or the description. */
+  /** Words from the name, the caption or the description. */
   q?: string;
   /** The handle of a category. */
   category?: string;
@@ -10,7 +10,9 @@ export type CatalogFilter = {
   shops?: string[];
   handles?: string[];
   max?: number;
-  sort: "shop" | "low" | "high" | "fast";
+  sort: "mix" | "shop" | "low" | "high" | "fast";
+  /** The same seed gives the same random order, so the next page of products goes on where the last one ended. */
+  seed?: string;
   limit: number;
   offset: number;
 };
@@ -23,6 +25,8 @@ export type Offer = {
   metadata: Record<string, unknown> | null;
   handle: string;
   title: string;
+  /** The caption. */
+  subtitle: string | null;
   thumbnail: string | null;
   /** The finish, for products that come in several. */
   finish: string | null;
@@ -34,18 +38,18 @@ export type Offer = {
 };
 
 const COLUMNS = `
-  o.id, o.seller_id, o.variant_id, o.metadata, o.created_at, p.handle, p.title,
+  o.id, o.seller_id, o.variant_id, o.metadata, o.created_at, p.handle, p.title, p.subtitle,
   coalesce(v.thumbnail, p.thumbnail) as thumbnail, v.variant_rank,
   case when (select count(*) from product_variant x where x.product_id = p.id and x.deleted_at is null) > 1
     then v.title end as finish,
   c.price, coalesce(k.code, 'new') as condition_code, coalesce(k.label, 'New') as condition_label,
   not o.manage_inventory or o.allow_backorder or coalesce(i.stock, 0) > 0 as in_stock,
   case when o.manage_inventory and not o.allow_backorder then coalesce(i.stock, 0) end as stock,
-  s.created_at as shop_opened,
+  coalesce(s.metadata->'closed' = 'true'::jsonb, false) as is_closed, s.created_at as shop_opened,
   case when jsonb_typeof(o.metadata->'place') = 'number' then (o.metadata->>'place')::int end as place_in_shop,
   case when jsonb_typeof(s.metadata->'arrives') = 'number' then (s.metadata->>'arrives')::numeric end as arrives`;
 
-// Only shops that are open right now, and only products that are on sale.
+// Only shops that customers may see, and only products that are on sale.
 const ON_SALE = `
   from offer o
   join seller s on s.id = o.seller_id and s.deleted_at is null and s.status = 'open'
@@ -71,6 +75,7 @@ const ON_SALE = `
   where o.deleted_at is null`;
 
 const ORDER = {
+  mix: "md5(product_id || :seed), id",
   shop: "shop_opened desc, seller_id, place_in_shop nulls last, created_at desc, id",
   low: "price, created_at, id",
   high: "price desc, created_at, id",
@@ -91,6 +96,7 @@ const toOffer = (row: Row): Offer => ({
   metadata: row.metadata,
   handle: row.handle,
   title: row.title,
+  subtitle: row.subtitle,
   thumbnail: row.thumbnail,
   finish: row.finish,
   price: Number(row.price),
@@ -109,9 +115,10 @@ export async function listCatalog(
   const values: Record<string, unknown> = {
     limit: filter.limit,
     offset: filter.offset,
+    seed: filter.seed ?? "",
   };
   if (filter.q) {
-    where.push("(p.title ilike :words or p.description ilike :words)");
+    where.push("(p.title ilike :words or p.subtitle ilike :words or p.description ilike :words)");
     values.words = `%${filter.q.replace(/[\\%_]/g, "\\$&")}%`;
   }
   if (filter.category) {
@@ -138,7 +145,7 @@ export async function listCatalog(
     ranked as (
       select *, row_number() over (
         partition by ${once}
-        order by in_stock desc, condition_code <> 'new', price, variant_rank, created_at
+        order by in_stock and not is_closed desc, condition_code <> 'new', price, variant_rank, created_at
       ) as place
       from offers
     ),

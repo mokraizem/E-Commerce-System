@@ -1,3 +1,4 @@
+import type { Address, Method } from "./market";
 import type { VendorShop } from "./session";
 
 /** How many rows a list shows at first, and adds each time. */
@@ -15,6 +16,8 @@ export type ShopQuery = {
 export type Product = {
   id: string;
   name: string;
+  /** One line under the name. */
+  caption: string;
   about: string;
   image: string;
   onSale: boolean;
@@ -38,6 +41,57 @@ export type Customer = {
   blocked?: string;
 };
 export type CustomerQuery = { words: string; blocked: boolean };
+
+/** How far an order is, in the order that it goes through them. */
+export const orderStages = ["waiting", "packed", "sent", "delivered"] as const;
+export type OrderStage = (typeof orderStages)[number];
+export type OrderState = OrderStage | "cancelled";
+
+/** What one shop sends to one customer. */
+export type Order = {
+  id: string;
+  number: number;
+  state: OrderState;
+  at: string;
+  shop: Subject;
+  customer: { id: string | null; email: string };
+  total: number;
+  delivery: number;
+  paid: number;
+  refunded: number;
+  /** The payment was allowed, but never taken. */
+  owed: boolean;
+  address: Address;
+  items: {
+    id: string;
+    name: string;
+    finish: string | null;
+    image: string;
+    count: number;
+    price: number;
+  }[];
+};
+export type OrderQuery = {
+  words: string;
+  state?: OrderState;
+  customer?: Subject;
+};
+
+export type MarketMethod = {
+  id: Method;
+  on: boolean;
+  /** A payment company handles it. */
+  connected: boolean;
+  /** No money moves. */
+  test: boolean;
+};
+
+export type Admins = {
+  /** The one who is looking. */
+  me: string;
+  admins: { id: string; email: string; since: string }[];
+  invites: { id: string; email: string; token: string; until: string }[];
+};
 
 export type Category = {
   id: string;

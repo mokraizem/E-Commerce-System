@@ -34,7 +34,7 @@ export function PasswordField({ isNew }: { isNew?: boolean }) {
           aria-pressed={seen}
           aria-label="Show password"
           onClick={() => setSeen(!seen)}
-          className="absolute top-1/2 right-3 -translate-y-1/2 text-ink"
+          className="text-ink"
         >
           {seen ? "Hide" : "Show"}
         </Button>

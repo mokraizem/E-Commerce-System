@@ -20,6 +20,7 @@ import {
   type Product,
   plural,
   productPath,
+  whyNot,
   withFinish,
 } from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
@@ -169,6 +170,7 @@ function Item({ item }: { item: BagItem }) {
   useEffect(() => setTouch(matchMedia("(pointer: coarse)").matches), []);
   const name = withFinish(product);
   const problem = problemOf(item);
+  const isOut = gone || !!whyNot(product);
 
   return (
     <m.li
@@ -194,7 +196,7 @@ function Item({ item }: { item: BagItem }) {
           className="group flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5 pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
         >
           <span
-            className={`grid size-21 flex-none place-items-center ${gone || product.soldOut ? "opacity-45" : ""}`}
+            className={`grid size-21 flex-none place-items-center ${isOut ? "opacity-45" : ""}`}
           >
             {image && (
               <Image
@@ -235,7 +237,7 @@ function Item({ item }: { item: BagItem }) {
               Save for later
             </button>
           </div>
-          {gone || product.soldOut ? (
+          {isOut ? (
             <Button look="quiet" onClick={() => setCount(id, 0)}>
               Take it out
             </Button>

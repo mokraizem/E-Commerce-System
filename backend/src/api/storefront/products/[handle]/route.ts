@@ -14,6 +14,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       "id",
       "handle",
       "title",
+      "subtitle",
       "description",
       "metadata",
       "images.url",

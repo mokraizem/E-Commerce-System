@@ -3,6 +3,7 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils";
+import { updateStoresWorkflow } from "@medusajs/medusa/core-flows";
 import { updateSellersWorkflow } from "@mercurjs/core/workflows";
 
 /** The ways to pay that a shop can turn on. */
@@ -20,6 +21,43 @@ export const providers: Partial<Record<Method, string>> =
   process.env.NODE_ENV === "production" ? {} : { card: TEST_PROVIDER };
 
 export const isTest = (provider: string) => provider === TEST_PROVIDER;
+
+async function marketStore(container: MedusaContainer) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({
+    entity: "store",
+    fields: ["id", "metadata"],
+  });
+  return data[0];
+}
+
+const stoppedIn = (metadata?: Record<string, unknown> | null): Method[] => {
+  const { payments_off } = metadata ?? {};
+  return Array.isArray(payments_off)
+    ? METHODS.filter((m) => payments_off.includes(m))
+    : [];
+};
+
+/** The ways to pay that an admin turned off for the whole market. */
+export const stoppedMethods = async (container: MedusaContainer) =>
+  stoppedIn((await marketStore(container))?.metadata);
+
+/** The ways to pay that work right now, before a shop's own choice. */
+export async function openMethods(container: MedusaContainer) {
+  const stopped = await stoppedMethods(container);
+  return METHODS.filter((m) => providers[m] && !stopped.includes(m));
+}
+
+export async function stopMethods(container: MedusaContainer, off: Method[]) {
+  const store = await marketStore(container);
+  if (!store) return;
+  await updateStoresWorkflow(container).run({
+    input: {
+      selector: { id: store.id },
+      update: { metadata: { ...store.metadata, payments_off: off } },
+    },
+  });
+}
 
 /** What a shop turned on. A shop that never chose takes cards. */
 export function methodsOf(metadata?: Record<string, unknown> | null): Method[] {

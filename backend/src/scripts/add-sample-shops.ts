@@ -17,7 +17,9 @@ import {
   updateOffersWorkflow,
   updateSellersWorkflow,
 } from "@mercurjs/core/workflows";
+import captions from "../../sample/captions.json";
 import moreShops from "../../sample/more-shops.json";
+import plantsStore from "../../sample/plants-store.json";
 import firstShops from "../../sample/shops.json";
 
 type Item = {
@@ -66,6 +68,7 @@ const finishes = {
 
 const api = "http://localhost:9000";
 const currency_code = "usd";
+const customer = { first_name: "Sam", email: "customer@customer.com" };
 /** Raise this when the sample products get something new. Older ones are then replaced. */
 const VERSION = 2;
 
@@ -80,14 +83,31 @@ function allShops(): Shop[] {
   return shops;
 }
 
-/** Adds approved vendors with products and pictures (`dev sample`). Their password is public, so it only runs on your own computer. With "few" it adds only the first shops, which the browser tests count on. */
+/**
+ * Adds approved vendors with products and pictures.
+ * `dev sample` runs it on your own computer, with the passwords from the files. With "few" it adds only the first shops, which the browser tests count on.
+ * `live.mjs` runs it online with "live", once. Everyone can read the files, so there all accounts get SAMPLE_PASSWORD from the settings. It also adds Plants Store and the customer, which your own computer already has.
+ */
 export default async function addSampleShops({ container, args }: ExecArgs) {
+  const isLive = args.includes("live");
   const { hostname } = new URL(process.env.SITE_URL!);
-  if (process.env.NODE_ENV === "production" || hostname !== "localhost") {
+  if (
+    !isLive &&
+    (process.env.NODE_ENV === "production" || hostname !== "localhost")
+  ) {
     throw new Error("The sample shops are only for your own computer.");
   }
   await addRegion(container);
-  const all = args.includes("few") ? (firstShops as Shop[]) : allShops();
+  let all = args.includes("few") ? (firstShops as Shop[]) : allShops();
+  if (isLive) {
+    const password = livePassword(all);
+    const plants = {
+      ...plantsStore,
+      email: process.env.PLANTS_STORE_EMAIL || "plants@example.com",
+    } as unknown as Shop;
+    all = [...all, plants].map((shop) => ({ ...shop, password }));
+    await addCustomer(container, password);
+  }
   const opened: Opened[] = [];
   for (const shop of all) opened.push(await openShop(container, shop));
   // The makers come first. The other shops sell what is already there.
@@ -97,6 +117,51 @@ export default async function addSampleShops({ container, args }: ExecArgs) {
     await addResales(container, shop, all, opened[i]);
   for (const [i, shop] of all.entries())
     await keepOrder(container, shop, opened[i]);
+  await addCaptions(container);
+}
+
+function livePassword(shops: Shop[]) {
+  const password = process.env.SAMPLE_PASSWORD ?? "";
+  const isPublic = shops.some((shop) => shop.password === password);
+  if (password.length < 8 || isPublic) {
+    throw new Error(
+      "SAMPLE_PASSWORD needs at least 8 characters, and can't be a password from the sample files.",
+    );
+  }
+  return password;
+}
+
+/** Signs up like any other customer. */
+async function addCustomer(container: Container, password: string) {
+  const { email } = customer;
+  const [there] = await find(container, "customer", ["id"], {
+    email,
+    has_account: true,
+  });
+  if (there) return;
+  const [key] = await find(container, "api_key", ["token"], {
+    type: "publishable",
+  });
+  const post = async (url: string, body: unknown, token?: string) => {
+    const response = await fetch(api + url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-publishable-api-key": key.token,
+        ...(token && { authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(`${url}: ${data.message}`);
+    return data;
+  };
+  const account = { email, password };
+  const url = "/auth/customer/emailpass";
+  const { token } = await post(`${url}/register`, account).catch(() =>
+    post(url, account),
+  );
+  await post("/store/customers", customer, token);
 }
 
 type Container = ExecArgs["container"];
@@ -276,11 +341,15 @@ async function addDelivery(
 }
 
 /** This shop's sample with this title. A sample without any offer is left over from a run that stopped halfway. Other shops' products are never touched. */
-async function findProduct(container: Container, title: string, by: string) {
+async function findProduct(
+  container: Container,
+  title: string,
+  { id: by, handle }: Opened,
+) {
   const products = await find(
     container,
     "product",
-    ["id", "handle", "metadata"],
+    ["id", "handle", "metadata", "variants.sku"],
     { title },
   );
   for (const product of products) {
@@ -288,7 +357,12 @@ async function findProduct(container: Container, title: string, by: string) {
       product_id: product.id,
     });
     const isMine = offers.some((o) => o.seller_id === by);
-    if (isMine || (!offers.length && product.metadata?.sample))
+    const isLeftOver =
+      !offers.length &&
+      product.variants.some((v: { sku?: string }) =>
+        v.sku?.startsWith(`${handle}-`),
+      );
+    if (isMine || isLeftOver)
       return { ...product, isOnSale: offers.length > 0 };
   }
 }
@@ -300,7 +374,7 @@ async function addProducts(container: Container, shop: Shop, opened: Opened) {
   // Backwards, so spare parts are there before the product they belong to.
   const items = [...shop.products.entries()].reverse();
   const known = await Promise.all(
-    items.map(([, { title }]) => findProduct(container, title, opened.id)),
+    items.map(([, { title }]) => findProduct(container, title, opened)),
   );
   for (const [n, [i, item]] of items.entries()) {
     const old = known[n];
@@ -320,9 +394,18 @@ async function addProducts(container: Container, shop: Shop, opened: Opened) {
       name: item.category,
     });
     const sku = `${opened.handle}-${i + 1}`;
+    // Two shops can sell different things with the same name, and each needs its own address.
+    const sameName = await find(container, "product", ["id"], {
+      title: item.title,
+    });
     const { product } = await send("/vendor/products", {
       status: "published",
       title: item.title,
+      handle: sameName.length
+        ? `${item.title} ${opened.handle}`
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+        : undefined,
       description: item.description,
       thumbnail: urls[0],
       images: urls.map((url) => ({ url })),
@@ -358,6 +441,11 @@ async function addProducts(container: Container, shop: Shop, opened: Opened) {
         },
       });
     }
+    await send(`/vendor/sales-channels/${opened.channel}/products`, {
+      add: [product.id],
+    });
+    await addOffers(container, opened, product.variants, item);
+    // Last, because this marks the product as finished. After a stop halfway it is made again.
     await updateProductsWorkflow(container).run({
       input: {
         selector: { id: product.id },
@@ -370,10 +458,6 @@ async function addProducts(container: Container, shop: Shop, opened: Opened) {
         },
       },
     });
-    await send(`/vendor/sales-channels/${opened.channel}/products`, {
-      add: [product.id],
-    });
-    await addOffers(container, opened, product.variants, item);
     made.set(item.title, product.handle);
     log.info(`Added ${item.title}`);
   }
@@ -438,6 +522,32 @@ async function keepOrder(container: Container, shop: Shop, opened: Opened) {
       updated_by: opened.id,
     },
   });
+}
+
+/** Gives products the captions from the file. One that the vendor wrote stays. The file also has captions for shops that aren't samples. */
+async function addCaptions(container: Container) {
+  const log = container.resolve(ContainerRegistrationKeys.LOGGER);
+  let count = 0;
+  for (const [name, texts] of Object.entries(captions)) {
+    const sellers = await find(container, "seller", ["id"], { name });
+    if (!sellers.length) continue;
+    const offers = await find(
+      container,
+      "offer",
+      ["product.id", "product.title", "product.subtitle"],
+      { seller_id: sellers.map((s) => s.id) },
+    );
+    const products = new Map(offers.map(({ product }) => [product?.id, product]));
+    for (const [id, product] of products) {
+      const subtitle = (texts as Record<string, string>)[product?.title];
+      if (!subtitle || product.subtitle) continue;
+      await updateProductsWorkflow(container).run({
+        input: { selector: { id }, update: { subtitle } },
+      });
+      count++;
+    }
+  }
+  if (count) log.info(`Wrote ${count} captions.`);
 }
 
 /** Puts a product on sale in one shop, in each of its finishes. */

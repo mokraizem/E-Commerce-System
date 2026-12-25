@@ -99,7 +99,7 @@ function Application({
         <div className="my-5 flex flex-col">
           {checks.map((text) => (
             <label key={text} className="flex min-h-12 items-center gap-3.5">
-              <input type="checkbox" className="size-5.5 accent-ink" />
+              <input type="checkbox" />
               {text}
             </label>
           ))}

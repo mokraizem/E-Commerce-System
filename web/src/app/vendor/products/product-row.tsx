@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { Stepper } from "@/components/stepper";
 import { type Goods, nameOf, photoPath, stateOf, toNumber } from "@/lib/goods";
-import { Stepper } from "./stepper";
 
 /** Several quick presses on plus or minus are saved as one change. */
 const PAUSE = 600;
@@ -56,10 +56,17 @@ export function ProductRow({ goods, hold, onChange, onDelete, onStep }: Props) {
           />
         )}
       </span>
-      <span
-        className={`wrap-anywhere ${borrowed ? "" : "underline decoration-1 underline-offset-4"}`}
-      >
-        {name}
+      <span className="wrap-anywhere">
+        <span
+          className={
+            borrowed ? "" : "underline decoration-1 underline-offset-4"
+          }
+        >
+          {name}
+        </span>
+        {goods.caption && (
+          <span className="block font-normal text-muted">{goods.caption}</span>
+        )}
       </span>
     </>
   );
@@ -67,7 +74,7 @@ export function ProductRow({ goods, hold, onChange, onDelete, onStep }: Props) {
   return (
     <li
       {...hold}
-      className="group relative grid cursor-grab grid-cols-[minmax(0,1fr)_116px_176px_116px_84px] items-center gap-x-4 border-t border-ink/15 bg-paper px-2 py-3.5 transition-colors select-none hover:bg-ink/4 active:cursor-grabbing max-md:flex max-md:flex-wrap max-md:cursor-auto max-md:gap-y-2 max-md:px-0"
+      className="group relative grid cursor-grab grid-cols-[minmax(0,1fr)_116px_176px_116px_84px] items-center gap-x-4 border-t border-ink/15 bg-paper px-2 py-3.5 transition-colors select-none hover:bg-ink/4 active:cursor-grabbing max-md:flex max-md:flex-wrap max-md:cursor-auto max-md:gap-x-2 max-md:gap-y-2 max-md:px-0"
     >
       <div className="flex min-w-0 items-center gap-2 font-semibold max-md:basis-full">
         {borrowed ? (
@@ -101,7 +108,7 @@ export function ProductRow({ goods, hold, onChange, onDelete, onStep }: Props) {
           />
         </button>
       </div>
-      <label className="flex items-center font-semibold">
+      <label className="field flex w-27 max-md:w-21 items-center pl-4 text-body [--color-field:var(--color-fill)]">
         $
         <input
           aria-label={`Price of ${name}`}
@@ -115,7 +122,7 @@ export function ProductRow({ goods, hold, onChange, onDelete, onStep }: Props) {
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
-          className="h-11 w-23 rounded-[14px] bg-transparent px-1 outline-none hover:shadow-[inset_0_0_0_2px_var(--color-ink)] focus:shadow-[inset_0_0_0_3px_var(--color-ink)] max-md:w-18"
+          className="h-11 w-full min-w-0 pr-3 pl-0.5"
         />
       </label>
       <Stepper

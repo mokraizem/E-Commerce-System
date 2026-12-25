@@ -248,7 +248,7 @@ function CategoryRow({
                 () => setRenaming(false),
               );
             }}
-            className="flex min-w-0 grow items-center gap-2 [--color-field:var(--color-fill)]"
+            className="flex min-w-0 grow items-end gap-2 [--color-field:var(--color-fill)]"
           >
             <TextField
               label="New name"
@@ -261,7 +261,7 @@ function CategoryRow({
               }
               className="min-w-0 grow"
             />
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy} className="min-h-14">
               Save
             </Button>
           </form>
@@ -344,7 +344,7 @@ function NewCategory() {
       }}
       className={`${PANEL} mt-6 max-w-140`}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-end gap-2">
         <TextField
           label="Add a category"
           name="name"
@@ -352,7 +352,7 @@ function NewCategory() {
           placeholder="Garden"
           className="min-w-0 grow"
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} className="min-h-14">
           Add
         </Button>
       </div>

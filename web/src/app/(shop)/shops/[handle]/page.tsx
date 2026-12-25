@@ -54,6 +54,12 @@ export default async function Page({ params }: Props) {
               <h1 className="text-[clamp(52px,9vw,124px)] leading-[0.92] font-extrabold tracking-[-0.04em] text-balance wrap-anywhere">
                 {shop.name}
               </h1>
+              {shop.closed && (
+                <p className="mt-6 max-w-[34ch] text-[24px] leading-[1.3] font-bold text-balance">
+                  Closed for now. You can look around, and buy again when the
+                  shop opens.
+                </p>
+              )}
               <p className="mt-6 max-w-[42ch] text-lead">{about}</p>
               <div className="mt-7 flex flex-wrap gap-2">
                 <Follow

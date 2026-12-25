@@ -55,7 +55,7 @@ export function Form({
         });
       }}
       aria-describedby={errorId}
-      className={`flex flex-col gap-3 ${className}`}
+      className={`flex flex-col gap-4 ${className}`}
     >
       {children}
       <p

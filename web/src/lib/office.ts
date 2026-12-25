@@ -1,11 +1,16 @@
 import "server-only";
 import { backend } from "./backend";
+import { photoPath } from "./goods";
 import type {
+  Admins,
   Category,
   Customer,
   CustomerQuery,
   LogLine,
   LogQuery,
+  MarketMethod,
+  Order,
+  OrderQuery,
   Page,
   Product,
   ProductQuery,
@@ -86,6 +91,7 @@ async function getHolds(kind: Hold["kind"]) {
 type ProductAnswer = {
   id: string;
   title: string;
+  subtitle: string | null;
   description: string | null;
   thumbnail: string | null;
   status: string;
@@ -115,7 +121,7 @@ export async function findProducts(
       order: "-created_at",
       limit,
       fields:
-        "id,title,description,thumbnail,status,variants.title,variants.offers.id,variants.offers.metadata",
+        "id,title,subtitle,description,thumbnail,status,variants.title,variants.offers.id,variants.offers.metadata",
     },
   );
   return {
@@ -126,6 +132,7 @@ export async function findProducts(
       ),
       id: product.id,
       name: product.title,
+      caption: product.subtitle ?? "",
       about: product.description ?? "",
       image: product.thumbnail ? new URL(product.thumbnail).pathname : "",
       onSale: product.status === "published",
@@ -175,6 +182,61 @@ export async function findCustomers(
       since: customer.created_at,
       blocked: holds.get(customer.id),
     })),
+  };
+}
+
+type OrderAnswer = Omit<Order, "items"> & {
+  items: (Omit<Order["items"][number], "image"> & {
+    thumbnail: string | null;
+  })[];
+};
+
+export async function findOrders(
+  { words, state, customer }: OrderQuery,
+  limit: number,
+): Promise<Page<Order>> {
+  const data = await read<{ orders: OrderAnswer[]; count: number }>(
+    "/admin/parcels",
+    { q: words, state, customer_id: customer?.id, limit },
+  );
+  return {
+    count: data.count,
+    items: data.orders.map((order) => ({
+      ...order,
+      items: order.items.map(({ thumbnail, ...item }) => ({
+        ...item,
+        image: photoPath(thumbnail ?? ""),
+      })),
+    })),
+  };
+}
+
+export const getMarketMethods = async () =>
+  (await read<{ methods: MarketMethod[] }>("/admin/payment-methods")).methods;
+
+export async function getAdmins(): Promise<Admins> {
+  type Row = { id: string; email: string; created_at: string };
+  type Invite = Row & { token: string; accepted: boolean; expires_at: string };
+  const [{ user }, { users }, { invites }] = await Promise.all([
+    read<{ user: Row }>("/admin/users/me"),
+    read<{ users: Row[] }>("/admin/users", { order: "created_at", limit: 100 }),
+    read<{ invites: Invite[] }>("/admin/invites", { limit: 100 }),
+  ]);
+  return {
+    me: user.id,
+    admins: users.map(({ id, email, created_at }) => ({
+      id,
+      email,
+      since: created_at,
+    })),
+    invites: invites
+      .filter((invite) => !invite.accepted)
+      .map(({ id, email, token, expires_at }) => ({
+        id,
+        email,
+        token,
+        until: expires_at,
+      })),
   };
 }
 

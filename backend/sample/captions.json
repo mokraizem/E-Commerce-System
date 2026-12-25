@@ -1,0 +1,121 @@
+{
+  "Plants Store": {
+    "Silver-green aglaonema": "For the room that never gets much sun",
+    "Lace aloe in a concrete pot": "Sits on the windowsill and asks for nothing",
+    "Prickly pear cactus": "A little desert for your sunniest window",
+    "Round terracotta pot with saucer": "The simple clay pot that cacti prefer",
+    "Yellow metal watering can": "Reaches the soil without wetting the leaves",
+    "Blue cactus in terracotta": "Grows straight up, in its own shade of blue",
+    "Zebra haworthia in a mint pot": "Small enough for the space beside your keyboard",
+    "Fiddle-leaf fig": "Find it a bright corner and let it stay there",
+    "Snake plant": "Start with this one if your plants tend to die",
+    "Monstera in a white pot": "One plant that fills an empty corner"
+  },
+  "Clay & Grain": {
+    "White everyday mug": "The mug you reach for first",
+    "Speckled cups and jar": "Four cups, one jar, no two glazes alike",
+    "Grey bottle vases, set of three": "Three vases that look good with a single stem",
+    "Sky blue plates, set of four": "Dinner looks better on blue",
+    "Wide shoulder vase": "Beautiful even when it is empty",
+    "Bottle and two cups": "For pouring something slowly, for two",
+    "Orange casserole with lid": "From the stove to the middle of the table",
+    "Turned wood vases, pair": "Wood outside, glass inside, so fresh flowers are fine",
+    "Red clay teapot": "It gets better with every pot of tea",
+    "Patterned bowls, set of three": "Everyone at breakfast gets their own pattern",
+    "Carved serving board": "Too good to keep in the cupboard",
+    "Black footed bowl": "Deep enough for a proper noodle soup"
+  },
+  "Paper Street": {
+    "Three notebooks": "One for work, one for home, one for secrets",
+    "Pencil cup": "A pink home for the pencils you keep losing",
+    "Four soft-cover notebooks": "Thin enough to forget in your pocket",
+    "Wrapped leather journal": "Tie it shut and take it anywhere",
+    "Green day journal": "A page a day, and a ribbon to find it",
+    "Gold envelopes and cards": "For the letter they will keep",
+    "Coloured pencils, 24 colours": "Enough blues for a whole sky",
+    "Gold fountain pen": "Makes even a shopping list look important"
+  },
+  "Little Wheels": {
+    "Wooden engine": "Six wheels, no batteries, no noise but yours",
+    "Stacking rings": "First they fall over, then they fit",
+    "Wooden vintage car": "Parks nicely on a bookshelf",
+    "Rocket building blocks": "Lift-off, then start again",
+    "Letter blocks": "Their name will be the first word",
+    "Interlocking cube puzzle": "Ten seconds to take apart, all evening to rebuild",
+    "Bear with a bow tie": "Always dressed for the occasion"
+  },
+  "Sapling": {
+    "Snake plant": "Forget it for two weeks and it won't mind",
+    "Small cactus": "Flowers for people who forget to water",
+    "Marble queen pothos": "Every leaf comes out a little different",
+    "Satin pothos": "Silver spots that trail down from a shelf",
+    "Olive tree that needs no water": "The one plant you can't kill",
+    "Pink orchid": "Flowers for weeks, not for days",
+    "Blue echeveria": "A flower made of leaves",
+    "Palm that needs no light": "Green for the corner where nothing grows"
+  },
+  "Desk Dept": {
+    "Desk lamp": "Light on your work, not in your eyes",
+    "Compact keyboard": "Leaves room for your coffee",
+    "Charging stand": "Keeps your phone up and out of your hands",
+    "Tan swivel chair": "Round, soft and ready to spin",
+    "Grey upholstered chair": "Comfortable enough to stay for dessert",
+    "Pink bendy lamp": "Bend it wherever you need the light",
+    "Round black clock": "The time, and nothing else to look at",
+    "Cordless mouse": "One cable less on the desk"
+  },
+  "North Audio": {
+    "Over-ear headphones": "Made to be repaired, not replaced",
+    "Shelf speaker": "No bigger than a few books",
+    "Earbuds and case": "The yellow case is hard to lose",
+    "Cushions, pair": "New pads for an old favourite",
+    "Driver": "One side gone quiet? Start here",
+    "Headband strip": "A small part that makes them feel new",
+    "Pocket speaker": "Music for the kitchen, then the park",
+    "Wired headphones": "Plug in and listen, that is all",
+    "Sony travel speaker with strap": "Hang it up and turn it up",
+    "Shure studio microphone": "Makes a spare room sound like a studio"
+  },
+  "Second Listen": {
+    "Technics turntable": "For the records you never gave away",
+    "Valve radio with a wooden case": "Give it half a minute to warm up",
+    "Funai radio cassette recorder": "Your old mixtapes are waiting",
+    "Sony Walkman with headphones": "Side A, side B, no notifications",
+    "Teal suitcase record player": "Open the lid and you have a party",
+    "Wind-up travel gramophone": "Music without a socket"
+  },
+  "Slow Kettle": {
+    "Stovetop moka pot": "The sound of it is half the pleasure",
+    "Glass pour-over jug": "Watch your coffee being made",
+    "French press": "Four minutes, one litre, everybody served",
+    "Hand grinder with a drawer": "Fresh coffee, and a little exercise",
+    "Dark roast beans, 1 kg": "Holds its own in a big cup of milk",
+    "House blend, 250 g": "The one we drink ourselves on a Monday"
+  },
+  "Saddle Stitch": {
+    "Tan leather tote": "It will look better in five years",
+    "Red-brown leather backpack": "Dressed for the office, packed for the weekend",
+    "Buckled messenger bag": "Room for a day's worth of paper",
+    "Woven leather bag": "Folds flat, dresses up",
+    "Small grey satchel": "By the handle or over the shoulder",
+    "Small black backpack": "For the days when you carry little"
+  },
+  "Cast On": {
+    "Rose cardigan with a white yoke": "Wear it open, so people ask who knitted it",
+    "Chestnut jumper": "The colour of the first cold week",
+    "Mustard ribbed beanie": "Easy to spot at the bus stop",
+    "Rust beanie": "Autumn, in a hat",
+    "Ribbed socks, three pairs": "Three good reasons to put your boots on",
+    "Fringed wool throw": "Big enough to share",
+    "Yarn and crochet hook": "Everything for a first evening of crochet"
+  },
+  "Half Frame": {
+    "Canon rangefinder, 40 mm": "Small enough to take along every day",
+    "Nikon SLR with a lens": "The one to learn on, and to keep",
+    "Rolleiflex twin-lens camera": "Look down, take your time, press",
+    "Polaroid Supercolor 1000": "The camera with the rainbow",
+    "Yellow Instax Mini 8": "Hand out the pictures before the party ends",
+    "Canon zoom lens, 24 to 105 mm": "One lens for the whole trip",
+    "Colour film, 36 pictures": "36 chances, so choose well"
+  }
+}

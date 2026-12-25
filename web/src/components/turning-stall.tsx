@@ -21,13 +21,20 @@ export function TurningStall({
   return (
     <div className="relative">
       <span className={`block ${live ? "opacity-0" : ""}`}>
-        <Stall awning={shop.awning} name={shop.name} goods={goods} priority />
+        <Stall
+          awning={shop.awning}
+          name={shop.name}
+          goods={goods}
+          closed={shop.closed}
+          priority
+        />
       </span>
       <Near className="absolute -inset-x-[18%] -top-[4%] bottom-0">
         <Stall3D
           color={lookOf(shop.awning).dot}
           name={shop.name}
           goods={goods}
+          closed={shop.closed}
           live={live}
           onLive={setLive}
         />

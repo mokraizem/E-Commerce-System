@@ -224,9 +224,14 @@ test("commission and categories", async ({ page }) => {
   const handle = added.getByRole("button", { name: `Rename ${name}` });
   await handle.dragTo(rows.nth(count - 3), { steps: 6 });
   await expect(rows.nth(count - 3)).toHaveAttribute("aria-label", name);
-  await expect(page.getByRole("list", { name: "Log" })).toContainText(
-    "place in the list",
-  );
+  // The button and the drag are each saved, and written down.
+  await expect(
+    page
+      .getByRole("list", { name: "Log" })
+      .getByRole("listitem")
+      .filter({ hasText: name })
+      .filter({ hasText: "place in the list" }),
+  ).toHaveCount(2);
   await page.reload();
   await expect(rows.nth(count - 3)).toHaveAttribute("aria-label", name);
 

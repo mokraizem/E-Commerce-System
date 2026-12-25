@@ -1,20 +1,28 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Result } from "@/app/actions";
 import { type Answer, backend } from "@/lib/backend";
+import { type Method, methods } from "@/lib/market";
 import * as office from "@/lib/office";
 import {
   type CustomerQuery,
   type LogQuery,
   MOST,
+  type OrderQuery,
+  type OrderStage,
+  orderStages,
   PAGE,
   type ProductQuery,
   type ShopQuery,
 } from "@/lib/office-types";
-import { tokenFor } from "@/lib/session";
+import { requestReset, tokenFor, visitShop } from "@/lib/session";
 import { awningIds, SIGN_LENGTH } from "@/lib/stalls";
+
+/** The longest line under a product's name. */
+const CAPTION = 90;
 
 const LATER = { error: "Something went wrong on our side. Try again." };
 const SIGN_IN_AGAIN = { error: "You were signed out. Sign in again." };
@@ -48,6 +56,17 @@ export async function findCustomers(query: CustomerQuery, limit: number) {
   return office.findCustomers(input, size.parse(limit));
 }
 
+export async function findOrders(query: OrderQuery, limit: number) {
+  const input = z
+    .object({
+      words,
+      state: z.enum([...orderStages, "cancelled"]).optional(),
+      customer: subject.optional(),
+    })
+    .parse(query);
+  return office.findOrders(input, size.parse(limit));
+}
+
 export async function findLog(query: LogQuery, limit: number) {
   const input = z
     .object({
@@ -69,6 +88,8 @@ type Send = (
 async function change(
   work: (send: Send) => Promise<Answer<unknown>>,
   exists = "That name is already taken.",
+  /** The backend says why in words that are meant for the admin. */
+  tells = false,
 ): Promise<Result> {
   const token = await tokenFor("admin");
   if (!token) return SIGN_IN_AGAIN;
@@ -78,6 +99,8 @@ async function change(
       body: method === "post" ? body : undefined,
     }),
   );
+  if (!answer.ok && tells && answer.status === 400)
+    return { error: answer.message };
   if (!answer.ok)
     return /exist/i.test(answer.message) ? { error: exists } : LATER;
   refresh();
@@ -117,7 +140,10 @@ const shopForm = z.object({
   awning: z.enum(awningIds),
 });
 
-export async function saveShop(id: string, form: FormData): Promise<Result> {
+export async function saveShop(
+  { id, handle }: { id: string; handle: string },
+  form: FormData,
+): Promise<Result> {
   const input = shopForm.safeParse(Object.fromEntries(form));
   if (!input.success) return firstError(input.error);
   const { name, about, awning } = input.data;
@@ -126,6 +152,8 @@ export async function saveShop(id: string, form: FormData): Promise<Result> {
       // The backend adds these to what the shop already has.
       send("post", at("sellers", id), {
         name,
+        // Without it a new name would also change the shop's address.
+        handle,
         description: about,
         metadata: { awning },
       }),
@@ -147,15 +175,20 @@ export async function deleteProduct(id: string) {
 
 const productForm = z.object({
   name: z.string().trim().min(1, "The product needs a name.").max(120),
+  caption: z.string().trim().max(CAPTION, "Keep the caption shorter."),
   about: z.string().trim().max(5000),
 });
 
 export async function saveProduct(id: string, form: FormData) {
   const input = productForm.safeParse(Object.fromEntries(form));
   if (!input.success) return firstError(input.error);
-  const { name, about } = input.data;
+  const { name, caption, about } = input.data;
   return change((send) =>
-    send("post", at("products", id), { title: name, description: about }),
+    send("post", at("products", id), {
+      title: name,
+      subtitle: caption,
+      description: about,
+    }),
   );
 }
 
@@ -257,4 +290,125 @@ export async function changeCategory(
       rank: place,
     }),
   );
+}
+
+// Orders. The backend says in plain words what can't be done and why.
+
+const changeOrder = (id: string, action: string, body?: unknown) =>
+  change((send) => send("post", at("orders", id, action), body), "", true);
+
+export async function moveOrder(id: string, to: OrderStage) {
+  return changeOrder(id, "/stage", { stage: z.enum(orderStages).parse(to) });
+}
+
+export async function chargeOrder(id: string) {
+  return changeOrder(id, "/charge");
+}
+
+export async function cancelOrder(id: string, reason: string) {
+  const input = reasonText.safeParse(reason);
+  if (!input.success) return firstError(input.error);
+  return changeOrder(id, "/call-off", { reason: input.data });
+}
+
+/** `refunded` is what the admin saw as given back so far, so a second click can't pay twice. */
+export async function refundOrder(
+  id: string,
+  input: { amount: string; refunded: number; reason: string },
+) {
+  const parsed = z
+    .object({ amount, refunded: z.number().min(0), reason: reasonText })
+    .safeParse(input);
+  if (!parsed.success) return firstError(parsed.error);
+  return changeOrder(id, "/refund", parsed.data);
+}
+
+const line = (what: string) =>
+  z.string().trim().min(1, `Fill in the ${what}.`).max(200);
+const addressForm = z.object({
+  name: line("name"),
+  street: line("street"),
+  city: line("city"),
+  postcode: z.string().trim().max(20),
+});
+
+export async function saveAddress(id: string, form: FormData) {
+  const input = addressForm.safeParse(Object.fromEntries(form));
+  if (!input.success) return firstError(input.error);
+  const { name, street, city, postcode } = input.data;
+  const [first_name, ...rest] = name.split(/\s+/);
+  return changeOrder(id, "", {
+    shipping_address: {
+      first_name,
+      last_name: rest.join(" "),
+      address_1: street,
+      city,
+      postal_code: postcode,
+    },
+  });
+}
+
+// Ways to pay, for the whole market.
+
+export async function stopMethods(off: Method[]) {
+  const input = z.array(z.enum(Object.keys(methods) as Method[])).parse(off);
+  return change((send) =>
+    send("post", "/admin/payment-methods", { off: input }),
+  );
+}
+
+// Customers.
+
+export async function renameCustomer(id: string, form: FormData) {
+  const input = line("name").safeParse(form.get("name"));
+  if (!input.success) return firstError(input.error);
+  const [first_name, ...rest] = input.data.split(/\s+/);
+  return change((send) =>
+    send("post", at("customers", id), {
+      first_name,
+      last_name: rest.join(" "),
+    }),
+  );
+}
+
+export async function deleteCustomer(id: string) {
+  return change((send) => send("delete", at("customers", id)));
+}
+
+export async function sendPasswordLink(email: string): Promise<Result> {
+  if (!(await tokenFor("admin"))) return SIGN_IN_AGAIN;
+  await requestReset("customer", z.email().parse(email));
+}
+
+// Admins.
+
+export async function inviteAdmin(form: FormData): Promise<Result> {
+  const input = z
+    .email("Enter a full email address, like name@example.com.")
+    .trim()
+    .toLowerCase()
+    .safeParse(form.get("email"));
+  if (!input.success) return firstError(input.error);
+  return change(
+    (send) => send("post", "/admin/invites", { email: input.data }),
+    "This person is already an admin, or was already asked.",
+  );
+}
+
+export async function withdrawInvite(id: string) {
+  return change((send) => send("delete", at("invites", id)));
+}
+
+export async function removeAdmin(id: string) {
+  return change((send) => send("delete", at("users", id)));
+}
+
+/** Opens the shop's own pages, as its vendor sees them. */
+export async function workInShop(
+  id: string,
+  page: "products" | "orders" | "payments",
+) {
+  if (!(await tokenFor("admin"))) return SIGN_IN_AGAIN;
+  await visitShop(z.string().max(100).parse(id));
+  redirect(`/vendor/${z.enum(["products", "orders", "payments"]).parse(page)}`);
 }

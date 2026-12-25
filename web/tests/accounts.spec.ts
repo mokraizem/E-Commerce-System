@@ -8,7 +8,17 @@ import {
 
 const password = "test-only-password";
 const admin = "office@example.com";
-const MUG = "White everyday mug, Clay & Grain";
+
+/** Packs one of the random products on the home page and returns its name. */
+async function pack(page: Page) {
+  const product = page
+    .getByRole("region", { name: "One bag, several parcels" })
+    .getByRole("listitem")
+    .getByRole("button")
+    .first();
+  await product.click();
+  return (await product.getAttribute("aria-label"))?.split(", ")[0] ?? "";
+}
 let id: string;
 
 test.beforeEach(() => {
@@ -49,11 +59,11 @@ test("a visitor fills a bag, then signs up in a window to pay", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: MUG }).click();
+  const packed = await pack(page);
   await page.getByRole("button", { name: "Check out" }).click();
   const dialog = page.getByRole("dialog", { name: "Sign in to pay" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByAltText("White everyday mug")).toBeVisible();
+  await expect(dialog.getByAltText(packed)).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -74,13 +84,13 @@ test("a visitor fills a bag, then signs up in a window to pay", async ({
   await page.getByRole("button", { name: "Check out" }).click();
   await page.waitForURL("**/bag");
   await expect(page.getByRole("region", { name: "In your bag" })).toContainText(
-    "White everyday mug",
+    packed,
   );
 });
 
 test("the window closes by dragging it down", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: MUG }).click();
+  await pack(page);
   await page.getByRole("button", { name: "Check out" }).click();
   const handle = page.getByTitle("Drag down to close");
   await handle.hover(); // waits until the window stands still
@@ -98,6 +108,9 @@ test("a customer signs out and in again", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Hello, Sam",
   );
+  // Signing out is in the menu and nowhere else.
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Menu of Sam" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL(/\/$/);
 

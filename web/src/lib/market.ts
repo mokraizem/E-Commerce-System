@@ -5,6 +5,8 @@ export type Shop = Look & {
   handle: string;
   name: string;
   awning: AwningId;
+  /** The vendor closed it for a while. People can look, but not buy. */
+  closed: boolean;
   /** Categories. */
   sells: string[];
   /** Days until a parcel leaves, and until it arrives. */
@@ -31,6 +33,8 @@ export type Product = {
   /** The name in its address. The same thing in another shop has the same one. */
   handle: string;
   name: string;
+  /** One line from the vendor. */
+  caption?: string;
   /** For products that come in several finishes. */
   finish?: string;
   /** Says so when it isn't new. */
@@ -61,6 +65,7 @@ export type Offer = Product & { variant: string };
 export type ProductPage = {
   handle: string;
   name: string;
+  caption: string;
   about: string;
   images: string[];
   /** The address of a 3D file. */
@@ -114,6 +119,7 @@ export type SentParcel = {
 export type Category = { handle: string; name: string };
 
 export const sorts = {
+  mix: "Random",
   shop: "Shop",
   low: "Lowest price",
   fast: "Fastest delivery",
@@ -124,6 +130,8 @@ export type Filter = {
   shop?: string;
   max?: number;
   sort: keyof typeof sorts;
+  /** Decides the random order. It changes with every visit and stays the same during one. */
+  seed: string;
 };
 
 export type Found = { products: Product[]; count: number };
@@ -131,6 +139,10 @@ export type Found = { products: Product[]; count: number };
 /** A product's page, with this shop's offer already chosen. */
 export const productPath = ({ handle, finish, shop }: Product) =>
   `/products/${handle}?${new URLSearchParams({ shop: shop.handle, ...(finish && { finish }) })}`;
+
+/** What stands on the button instead when nobody can buy it now. */
+export const whyNot = ({ soldOut, shop }: Product) =>
+  shop.closed ? "Closed for now" : soldOut ? "Sold out" : undefined;
 
 export const withFinish = ({ name, finish }: Product) =>
   finish ? `${name}, ${finish.toLowerCase()}` : name;

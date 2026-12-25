@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const name = `photo.${type.slice("image/".length)}`;
   form.append("files", new Blob([photo], { type }), name);
   const answer = await backend.post<{ files: { url: string }[] }>(
-    "/vendor/uploads",
+    own.at === "/vendor" ? "/vendor/uploads" : "/admin/uploads",
     { ...own.as, body: form },
   );
   const url = answer.ok && answer.data.files[0]?.url;

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { askShop, type Failed, type Outcome } from "@/lib/ask-shop";
 import {
+  CAPTION_LENGTH,
   type Delivery,
   type Goods,
   type GoodsInput,
@@ -48,6 +49,13 @@ const goodsForm = z.object({
     .min(1, "Add at least one photo.")
     .max(MOST_PHOTOS, `Use at most ${MOST_PHOTOS} photos.`),
   name: z.string().trim().min(1, "Say what it is.").max(NAME_LENGTH),
+  caption: z
+    .string()
+    .trim()
+    .max(
+      CAPTION_LENGTH,
+      `Keep the caption under ${CAPTION_LENGTH} characters.`,
+    ),
   price,
   stock,
   category: z.string().min(1, "Pick where people should find it."),

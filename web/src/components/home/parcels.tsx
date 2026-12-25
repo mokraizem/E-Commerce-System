@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import type { Ref } from "react";
+import { type Ref, useState } from "react";
 import { Button } from "@/components/button";
 import { PRODUCT_DRAG_TYPE } from "@/components/product-card";
 import { type Parcel, parcelsOf, useBag } from "@/lib/bag";
@@ -19,7 +19,9 @@ const spring = { type: "spring", bounce: 0.28, duration: 0.55 } as const;
 type Props = { products: Product[]; signedIn: boolean };
 
 /** The visitor's real bag, packed by shop. */
-export function Parcels({ products, signedIn }: Props) {
+export function Parcels({ products: mixed, signedIn }: Props) {
+  // The order is random, so an update from the server must not shuffle what someone is looking at.
+  const [products] = useState(mixed);
   const { items, dragged, add, take, empty } = useBag();
   const openSignIn = useSignInWindow((w) => w.open);
   const router = useRouter();

@@ -132,8 +132,8 @@ export async function createProductView(
   scene.add(sun);
 
   const camera = new PerspectiveCamera(FIELD, 1, 0.1, 100);
-  /** Change these and call `draw`. Angles are in radians, `apart` goes from 0 to 1. */
-  const pose = { ...REST, apart: 0 };
+  /** Change these and call `draw`. Angles are in radians, `apart` goes from 0 to 1. `x` and `y` move it, in radiuses of the product. */
+  const pose = { ...REST, x: 0, y: 0, zoom: 1, apart: 0 };
   let dirty = true;
   let seen = false;
   const watcher = new IntersectionObserver(([entry]) => {
@@ -150,7 +150,7 @@ export async function createProductView(
     // The narrower side of the canvas decides how far away the camera stands.
     const half = (FIELD * Math.PI) / 360;
     const side = Math.min(half, Math.atan(Math.tan(half) * camera.aspect));
-    camera.position.set(0, 0, radius / Math.sin(side));
+    camera.position.set(-pose.x, -pose.y, radius / Math.sin(side) / pose.zoom);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   }
@@ -159,6 +159,10 @@ export async function createProductView(
   return {
     pose,
     comesApart: !!clip,
+    /** How far something moves when a finger moves by one pixel. */
+    perPixel: () =>
+      (2 * camera.position.z * Math.tan((FIELD * Math.PI) / 360)) /
+      (canvas.clientHeight || 1),
     draw: () => {
       dirty = true;
     },

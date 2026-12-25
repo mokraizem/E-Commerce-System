@@ -58,9 +58,67 @@ async function refuseBlockedCustomer(
   );
 }
 
+type AdminRequest = MedusaRequest & {
+  auth_context?: { actor_id?: string };
+  seller_context?: { seller_id: string };
+};
+
+/** A session lasts a day, but an admin who was removed is out at once. */
+async function refuseRemovedAdmin(
+  req: AdminRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  const id = req.auth_context?.actor_id;
+  if (!id) return next();
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({
+    entity: "user",
+    fields: ["id"],
+    filters: { id },
+  });
+  next(
+    data.length
+      ? undefined
+      : new MedusaError(
+          MedusaError.Types.UNAUTHORIZED,
+          "You are no longer an admin.",
+        ),
+  );
+}
+
+/** Lets an admin work in a shop through the same code as its vendor. */
+async function enterShop(
+  req: AdminRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  const id = req.originalUrl.split("?")[0].split("/")[3];
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({
+    entity: "seller",
+    fields: ["id"],
+    filters: { id },
+  });
+  if (!data[0])
+    return next(new MedusaError(MedusaError.Types.NOT_FOUND, "Unknown shop."));
+  req.seller_context = { seller_id: data[0].id };
+  next();
+}
+
 export default defineMiddlewares({
   routes: [
-    { matcher: "/admin/*", middlewares: [logAdminAction] },
+    {
+      matcher: "/admin/*",
+      middlewares: [
+        authenticate("user", ["session", "bearer"], {
+          allowUnauthenticated: true,
+        }),
+        refuseRemovedAdmin,
+        logAdminAction,
+      ],
+    },
+    { matcher: "/admin/shops/*", middlewares: [enterShop] },
     {
       matcher: "/admin/products",
       methods: ["GET"],
@@ -81,7 +139,7 @@ export default defineMiddlewares({
       middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
     },
     {
-      matcher: "/storefront/orders/*",
+      matcher: "/storefront/orders*",
       middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
     },
     {

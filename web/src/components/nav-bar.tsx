@@ -4,8 +4,10 @@ import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { countItems, useBag } from "@/lib/bag";
-import type { Role } from "@/lib/session";
+import { countItems, openBag, useBag } from "@/lib/bag";
+import { mainPagesOf } from "@/lib/pages";
+import type { Viewer } from "@/lib/session";
+import { AccountMenu } from "./account-menu";
 import { PRODUCT_DRAG_TYPE } from "./product-card";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -14,21 +16,13 @@ const SignInWindow = dynamic(() => import("./sign-in-window"), { ssr: false });
 const link =
   "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap hover:bg-ink/9 max-sm:px-2 max-[430px]:px-1.25 max-[400px]:px-1";
 
-/** Where each role goes to run its own things. */
-const homes = {
-  customer: { href: "/account", label: "My account" },
-  vendor: { href: "/vendor", label: "My shop" },
-  admin: { href: "/office", label: "Office" },
-};
-
-export function NavBar({ role }: { role?: Role }) {
+export function NavBar({ viewer }: { viewer: Viewer | null }) {
+  const person = viewer?.id;
   const [over, setOver] = useState(false);
   const { items, dragged, add } = useBag();
   const count = countItems(items);
 
-  useEffect(() => {
-    useBag.persist.rehydrate();
-  }, []);
+  useEffect(() => openBag(person), [person]);
 
   return (
     <header className="sticky top-3 z-20 h-0 px-3">
@@ -36,17 +30,26 @@ export function NavBar({ role }: { role?: Role }) {
         aria-label="Main"
         className="glass mx-auto flex max-w-230 items-center gap-1 rounded-full p-1.5 font-medium max-sm:gap-0.5 max-[420px]:text-[0.9375rem]"
       >
+        {viewer && <AccountMenu viewer={viewer} named />}
         <Link href="/" className={`${link} font-extrabold tracking-tight`}>
           Market
         </Link>
         {/* The smallest phones find it in the footer. */}
-        <Link href="/browse" className={`${link} max-[380px]:hidden`}>
+        <Link
+          href="/browse"
+          className={`${link} ${viewer ? "" : "max-[380px]:hidden"}`}
+        >
           Browse
         </Link>
-        {role ? (
-          <Link href={homes[role].href} className={`${link} ml-auto`}>
-            {homes[role].label}
-          </Link>
+        {viewer ? (
+          // On a phone these are in the menu.
+          <span className="ml-auto flex items-center gap-1">
+            {mainPagesOf(viewer).map(({ path, name }) => (
+              <Link key={path} href={path} className={`${link} max-md:hidden`}>
+                {name}
+              </Link>
+            ))}
+          </span>
         ) : (
           <>
             <Link href="/join?as=vendor" className={`${link} max-sm:hidden`}>

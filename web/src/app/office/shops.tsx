@@ -9,7 +9,13 @@ import { TextArea, TextField } from "@/components/text-field";
 import type { Page, Shop, ShopQuery } from "@/lib/office-types";
 import { lookOf, SIGN_LENGTH } from "@/lib/stalls";
 import { useFlip } from "@/motion/use-flip";
-import { findShops, openShop, pauseShop, saveShop } from "./actions";
+import {
+  findShops,
+  openShop,
+  pauseShop,
+  saveShop,
+  workInShop,
+} from "./actions";
 import { AwningPicker } from "./awnings";
 import {
   Fold,
@@ -265,6 +271,7 @@ function ShopDetails({
       </div>
       <div className="flex min-w-0 grow basis-100 flex-col gap-4 max-sm:basis-full">
         {children}
+        {onPull && <WorkInside shop={shop} />}
         <form
           aria-label={`Details of ${shop.name}`}
           onChange={() => setSaved(false)}
@@ -272,7 +279,7 @@ function ShopDetails({
             event.preventDefault();
             const form = new FormData(event.currentTarget);
             run(
-              () => saveShop(shop.id, form),
+              () => saveShop({ id: shop.id, handle: shop.handle }, form),
               () => setSaved(true),
             );
           }}
@@ -316,5 +323,49 @@ function ShopDetails({
         </div>
       </div>
     </>
+  );
+}
+
+const inside = [
+  {
+    page: "products",
+    name: "Products",
+    about: "Add them, photos, stock, delivery",
+  },
+  { page: "orders", name: "Orders", about: "Pack them and send them" },
+  { page: "payments", name: "Payments", about: "How people can pay here" },
+] as const;
+
+/** Leads to the pages that the vendor has, with this shop in them. */
+function WorkInside({ shop }: { shop: Shop }) {
+  const { error, busy, run } = useChange();
+  return (
+    <div>
+      <p className="mb-2 font-bold">Go into the shop, as its owner can</p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {inside.map(({ page, name, about }) => (
+          <button
+            key={page}
+            type="button"
+            aria-label={`${name} of ${shop.name}`}
+            disabled={busy}
+            onClick={() => run(() => workInShop(shop.id, page))}
+            className="group rounded-card-inner border-2 border-ink/15 px-4 py-3 text-left transition hover:border-ink active:scale-98 disabled:opacity-60"
+          >
+            <strong className="flex justify-between">
+              {name}
+              <span
+                aria-hidden="true"
+                className="transition-transform group-hover:translate-x-1"
+              >
+                →
+              </span>
+            </strong>
+            <span className="text-small text-muted">{about}</span>
+          </button>
+        ))}
+      </div>
+      <Problem>{error}</Problem>
+    </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  RepeatWrapping,
   Shape,
   ShapeGeometry,
   SRGBColorSpace,
@@ -114,6 +115,31 @@ function build() {
   };
 }
 
+/** Between the counter and the awning, just in front of the front poles. */
+const SHUTTER = { width: 112, height: 104, z: 21.2 };
+const SLAT = 5;
+
+/** The grey slats, drawn once and repeated. */
+function createSlats() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 32;
+  const pen = canvas.getContext("2d");
+  if (pen) {
+    pen.fillStyle = "#93a0a6";
+    pen.fillRect(0, 0, 4, 32);
+    pen.fillStyle = "#c3ccd0";
+    pen.fillRect(0, 0, 4, 5);
+    pen.fillStyle = "#6f7d83";
+    pen.fillRect(0, 28, 4, 4);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapT = RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 const DEEPER = 1.2;
 const TEXT_WIDTH = 1024;
 
@@ -145,10 +171,6 @@ function createSign(name: string) {
   return { texture, write };
 }
 
-/** The size the browser has already loaded for the still picture is not known here, so a small one is asked for. */
-const small = (address: string) =>
-  `/_next/image?url=${encodeURIComponent(address)}&w=384&q=75`;
-
 /** Builds stalls that share their shapes. Call `dispose` when the scene goes. */
 export function createWorkshop(onLoad: () => void) {
   const shapes = build();
@@ -172,7 +194,7 @@ export function createWorkshop(onLoad: () => void) {
 
   function stand(product: Product, x: number, width: number, height: number) {
     const item = new Group();
-    const texture = loader.load(small(product.image), (loaded) => {
+    const texture = loader.load(product.image, (loaded) => {
       if (!product.size) {
         // A photo is cut to a square, like everywhere else.
         const { width: w, height: h } = loaded.image as HTMLImageElement;
@@ -264,7 +286,30 @@ export function createWorkshop(onLoad: () => void) {
         wall.color.copy(next).lerp(new Color(0xffffff), 0.72);
       };
       setPaint(new Color(color));
-      return { group: stall, flaps, goods, setPaint, write: sign.write };
+
+      let shutter: { mesh: Mesh; slats: CanvasTexture } | undefined;
+      const makeShutter = () => {
+        const slats = createSlats();
+        const steel = new MeshStandardMaterial({ map: slats, roughness: 0.6 });
+        const { width, height, z } = SHUTTER;
+        // Its top is its zero, so it can grow downwards.
+        const sheet = at(new PlaneGeometry(width, height), 0, -height / 2, 0);
+        const mesh = put(sheet, steel);
+        mesh.position.set(0, STALL.counter + height, z);
+        waste.push(slats, steel, sheet);
+        return { mesh, slats };
+      };
+      /** 0 is open and 1 is closed. */
+      const shut = (down: number) => {
+        if (!down && !shutter) return;
+        shutter ??= makeShutter();
+        const { mesh, slats } = shutter;
+        mesh.visible = down > 0.01;
+        mesh.scale.y = Math.max(0.01, down);
+        // More slats instead of taller ones, so it rolls and doesn't stretch.
+        slats.repeat.y = (down * SHUTTER.height) / SLAT;
+      };
+      return { group: stall, flaps, goods, setPaint, write: sign.write, shut };
     },
     dispose() {
       for (const thing of waste) thing.dispose();

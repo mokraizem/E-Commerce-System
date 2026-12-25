@@ -12,7 +12,7 @@ const NO_SHOP = {
   error: "You were signed out, or your shop is paused. Open My shop to see.",
 };
 
-/** Changes something in the vendor's own shop, and in every page under `page` that shows it. */
+/** Changes something in the vendor's own shop, or the one an admin works in, and in every page under `page` that shows it. */
 export async function askShop<T>(
   method: "post" | "delete",
   path: string,
@@ -21,7 +21,12 @@ export async function askShop<T>(
 ): Promise<Outcome<T>> {
   const own = await findOwnShop();
   if (!own) return NO_SHOP;
-  const answer: Answer<T> = await backend[method]<T>(`/vendor/${path}`, {
+  // The shop's own details have an address of their own for admins.
+  const isDetails = path === "sellers/me" && own.at !== "/vendor";
+  const address = isDetails
+    ? `/admin/sellers/${own.shop.id}`
+    : `${own.at}/${path}`;
+  const answer: Answer<T> = await backend[method]<T>(address, {
     ...own.as,
     body,
   });

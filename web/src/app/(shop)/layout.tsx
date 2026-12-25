@@ -10,7 +10,7 @@ export default async function ShopLayout({
   const viewer = await getViewer();
   return (
     <>
-      <NavBar role={viewer?.role} />
+      <NavBar viewer={viewer} />
       {children}
     </>
   );

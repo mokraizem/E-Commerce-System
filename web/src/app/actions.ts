@@ -17,7 +17,7 @@ import {
   tokenFor,
   whyBlocked,
 } from "@/lib/session";
-import { browseProducts, searchProducts } from "@/lib/shops";
+import { browseProducts, PAGE, searchProducts } from "@/lib/shops";
 import { awningIds, categories, SIGN_LENGTH } from "@/lib/stalls";
 
 export type Result = { error: string } | undefined;
@@ -25,6 +25,9 @@ export type Result = { error: string } | undefined;
 const WRONG = { error: "The email or password is wrong." };
 const OLD_LINK = {
   error: "This link is too old or was already used. Ask for a new one.",
+};
+const OLD_INVITE = {
+  error: "This link is too old or was taken back. Ask for a new one.",
 };
 const TAKEN = { error: "That email already has an account. Sign in instead." };
 const LATER = { error: "Something went wrong on our side. Try again." };
@@ -116,6 +119,37 @@ export async function signUpVendor(form: FormData): Promise<Result> {
 
 export async function signInAdmin(form: FormData): Promise<Result> {
   return signIn("admin", form);
+}
+
+/** Makes someone an admin who was asked to be one, and opens the office. */
+export async function joinOffice(
+  invite: string,
+  form: FormData,
+): Promise<Result> {
+  const input = z
+    .object({ email, password: newPassword })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return firstError(input.error);
+  const { password } = input.data;
+  let token = await register("admin", input.data.email, password);
+  if (!token) {
+    // An earlier try may have made the account but failed after that. A customer or vendor stays what they are.
+    const found = await authenticate("admin", input.data.email, password);
+    if (found && !Object.values(found.claims.app_metadata ?? {}).some(Boolean))
+      token = found.token;
+  }
+  if (!token) {
+    return {
+      error:
+        "This email already shops or sells here. Ask for a link to another one.",
+    };
+  }
+  const answer = await backend.post(
+    `/admin/invites/accept?token=${encodeURIComponent(invite)}`,
+    { token, body: { email: input.data.email } },
+  );
+  if (!answer.ok) return OLD_INVITE;
+  return (await signIn("admin", form)) ?? redirect("/office");
 }
 
 /** Always answers the same, so nobody can find out who has an account. */
@@ -260,18 +294,23 @@ const filter = z.object({
   category: z.string().max(100).optional(),
   shop: z.string().max(100).optional(),
   max: z.number().min(0).optional(),
-  sort: z.enum(["shop", "low", "fast"]),
+  sort: z.enum(["mix", "shop", "low", "fast"]),
+  seed: z.string().max(20),
 });
 
-/** The next products that pass the filters on the browse page. Nothing when the market can't be asked. */
+/** The next products that pass the visitor's filters. Nothing when the market can't be asked. */
 export async function browse(
   wanted: z.infer<typeof filter>,
   offset = 0,
+  limit = PAGE,
 ): Promise<Found | undefined> {
   const input = filter.safeParse(wanted);
   const from = z.number().int().min(0).safeParse(offset);
-  if (!input.success || !from.success) return;
-  return browseProducts(input.data, from.data).catch(() => undefined);
+  const most = z.number().int().min(1).max(PAGE).safeParse(limit);
+  if (!input.success || !from.success || !most.success) return;
+  return browseProducts(input.data, from.data, most.data).catch(
+    () => undefined,
+  );
 }
 
 const FOLLOW_AT_MOST = 200;

@@ -21,6 +21,10 @@ const STEP = 10; // dollars
 const PAUSE = 180; // ms after the slider's last move
 
 type Props = {
+  /** The page it is on, whose address keeps the filters. */
+  path: string;
+  /** How many products arrive at a time. */
+  step: number;
   first: Filter;
   found: Found;
   categories: Category[];
@@ -28,7 +32,15 @@ type Props = {
   highest: number;
 };
 
-export function Browse({ first, found, categories, shops, highest }: Props) {
+export function Browse({
+  path,
+  step,
+  first,
+  found,
+  categories,
+  shops,
+  highest,
+}: Props) {
   const [filter, setFilter] = useState(first);
   const [{ products, count }, setFound] = useState(found);
   const [failed, setFailed] = useState(false);
@@ -42,7 +54,7 @@ export function Browse({ first, found, categories, shops, highest }: Props) {
   /** Only the answer to the last change counts. */
   async function load(next: Filter, offset = 0) {
     const turn = ++latest.current;
-    const answer = await browse(next, offset).catch(() => undefined);
+    const answer = await browse(next, offset, step).catch(() => undefined);
     if (turn !== latest.current) return;
     setFailed(!answer);
     if (!answer) return;
@@ -61,7 +73,7 @@ export function Browse({ first, found, categories, shops, highest }: Props) {
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       // The address can be shared, and coming back shows the same products.
-      history.replaceState(null, "", `/browse${asQuery(next)}`);
+      history.replaceState(null, "", `${path}${asQuery(next)}`);
       load(next);
     }, pause);
   }
@@ -71,12 +83,15 @@ export function Browse({ first, found, categories, shops, highest }: Props) {
   const max = Math.min(filter.max ?? limit, limit);
   const shop = shops.find((s) => s.handle === filter.shop);
   const category = categories.find((c) => c.handle === filter.category);
+  const Title = path === "/" ? "h2" : "h1";
 
   return (
     <>
-      <h1 className="text-display text-balance wrap-anywhere">
+      <Title
+        className={`${path === "/" ? "text-title" : "text-display"} text-balance wrap-anywhere`}
+      >
         {shop?.name ?? category?.name ?? "All products"}
-      </h1>
+      </Title>
       <div className="mt-7 mb-8 flex flex-col gap-3">
         <Row label="Category">
           <Chip
@@ -149,7 +164,6 @@ export function Browse({ first, found, categories, shops, highest }: Props) {
               onChange={({ target }) =>
                 change({ sort: target.value as Filter["sort"] })
               }
-              className="min-h-11 cursor-pointer rounded-full bg-fill px-4 font-semibold hover:bg-ink/16"
             >
               {Object.entries(sorts).map(([value, name]) => (
                 <option key={value} value={value}>
@@ -236,7 +250,7 @@ function asQuery({ category, shop, max, sort }: Filter) {
     ...(category && { category }),
     ...(shop && { shop }),
     ...(max && { max: String(max) }),
-    ...(sort !== "shop" && { sort }),
+    ...(sort !== "mix" && { sort }),
   }).toString();
   return query && `?${query}`;
 }
