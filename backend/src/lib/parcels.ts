@@ -73,6 +73,7 @@ async function ordersOf(scope: MedusaContainer, seller_id: string, id?: string) 
 
 type OrderRow = Omit<OrderState, "items"> & {
   display_id: number;
+  currency_code: string;
   total: number;
   created_at: Date;
   shipping_address: {
@@ -117,6 +118,7 @@ export async function listParcels(scope: MedusaContainer, shop: string) {
     open.map((order) => order.id),
     [
       "display_id",
+      "currency_code",
       "total",
       "created_at",
       "shipping_address.*",
@@ -140,6 +142,7 @@ export async function listParcels(scope: MedusaContainer, shop: string) {
         /** What the shop promised its customers. */
         send_by: after(packs),
         arrives_by: after(arrives),
+        currency: order.currency_code,
         total: order.total,
         address: {
           name: [at?.first_name, at?.last_name].filter(Boolean).join(" "),

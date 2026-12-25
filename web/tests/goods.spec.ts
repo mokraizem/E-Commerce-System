@@ -104,7 +104,7 @@ test("a vendor adds the first product, and a customer finds it", async ({
   await expect(alert).toHaveText("Set a price first.");
   await label(page, "Price").fill("24,50");
   await expect(
-    page.getByText("You keep $22.05 of each one. We take $2.45."),
+    page.getByText("You keep ₪22.05 of each one. We take ₪2.45."),
   ).toBeVisible();
   await label(page, "How many do you have?").fill("0");
   await sell.click();
@@ -115,7 +115,7 @@ test("a vendor adds the first product, and a customer finds it", async ({
   await page.getByRole("button", { name: "Kitchen" }).click();
   await sell.click();
   await expect(alert).toHaveText("Say what delivery costs. It can be 0.");
-  await label(page, "Costs, in $").fill("6");
+  await label(page, "Costs, in ₪").fill("6");
   await label(page, "Days to pack").fill("2");
   await label(page, "Days to arrive").fill("4");
   await sell.click();
@@ -124,7 +124,7 @@ test("a vendor adds the first product, and a customer finds it", async ({
   // The second product doesn't ask about delivery again.
   await page.getByRole("button", { name: "Add another" }).click();
   await expect(label(page, "What is it?")).toHaveValue("");
-  await expect(label(page, "Costs, in $")).toHaveCount(0);
+  await expect(label(page, "Costs, in ₪")).toHaveCount(0);
 
   await page.context().clearCookies();
   await page.goto(`/shops/${shop.handle}`);
@@ -134,7 +134,7 @@ test("a vendor adds the first product, and a customer finds it", async ({
     .click();
   await expect(heading(page, name)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /\$30\.50 delivered/ }),
+    page.getByRole("button", { name: /₪30\.50 delivered/ }),
   ).toBeVisible();
 });
 
@@ -274,7 +274,7 @@ test("delivery can be changed under the list", async ({ page }) => {
     name: "Delivery from your shop",
   });
   await delivery.getByRole("button", { name: "Change" }).click();
-  await delivery.getByLabel("Costs, in $").fill("0");
+  await delivery.getByLabel("Costs, in ₪").fill("0");
   await delivery.getByRole("button", { name: "Save delivery" }).click();
   await expect(delivery.getByText(/^Delivery is free\./)).toBeVisible();
 });

@@ -40,7 +40,7 @@ async function openShop(name) {
     name: `${name} ${run}`,
     email: email(name),
     member_email: email(name),
-    currency_code: "usd",
+    currency_code: "ils",
   });
   await ok("POST", `/admin/sellers/${seller.id}/approve`, admin, {});
   return { seller, headers: { ...(await signIn("member", name)), "x-seller-id": seller.id } };
@@ -75,7 +75,7 @@ async function customer(who) {
   await ok("POST", "/store/customers", { ...store, ...fresh }, { email: email(who), first_name: "Sam" });
   return signIn("customer", who);
 }
-const address = { name: "Sam de Vries", street: "1 Test Street", city: "Test", postcode: "10001", country: "us" };
+const address = { name: "Sam de Vries", street: "1 Test Street", city: "Test", postcode: "10001", country: "ps" };
 const order = (items, total, more) => ({ key: randomUUID(), items, total, address, method: "card", ...more });
 const one = (goods, count = 1) => ({ offer: goods.id, count });
 const buy = (body, headers = buyer) => call("POST", "/storefront/checkout", headers, body);
@@ -113,6 +113,16 @@ test("only a signed-in customer can buy", async () => {
   });
   const guest = await call("POST", `/store/carts/${cart.id}/complete`, store);
   assert.equal(guest.data.message, "Sign in before you buy.");
+  assert.equal(await left(mug), 3);
+});
+
+test("an admin can't buy, also not with a customer account", async () => {
+  assert.equal((await buy(order([one(mug)], 32.5), admin)).status, 401);
+  await ok("POST", "/store/customers", { ...store, ...(await signIn("customer", "admin")) }, { email: email("admin"), first_name: "Boss" });
+  const shopper = await signIn("customer", "admin");
+  const answer = await buy(order([one(mug)], 32.5), shopper);
+  assert.equal(answer.data.message, "Admins can't buy in their own market.");
+  assert.deepEqual(await groups(shopper), []);
   assert.equal(await left(mug), 3);
 });
 
@@ -172,7 +182,7 @@ test("the customer gets a receipt and each shop hears about its own part", async
     assert.fail(`No email for ${who}`);
   };
   const receipt = await inbox("buyer");
-  assert.match(receipt, /Total: \$312/);
+  assert.match(receipt, /Total: ₪312/);
   assert.match(receipt, /2 × Mug/);
   assert.match(receipt, /1 Test Street/);
   const news = await inbox("clay");
@@ -241,7 +251,7 @@ test("a shop packs and sends its own parcels, and the customer hears of it", asy
   assert.equal(parcel.items[0].count, 2);
   // Packed in one day and there in three.
   assert.equal(new Date(parcel.arrives_by) - new Date(parcel.send_by), 2 * 24 * 60 * 60 * 1000);
-  assert.deepEqual(parcel.address, { name: "Sam de Vries", street: "1 Test Street", city: "10001 Test", country: "us" });
+  assert.deepEqual(parcel.address, { name: "Sam de Vries", street: "1 Test Street", city: "10001 Test", country: "ps" });
 
   const move = (stage, headers = post.headers) => call("POST", `/vendor/parcels/${parcel.id}`, headers, { stage });
   const customerSees = async () => (await ok("GET", `/storefront/orders/${group}`, buyer)).parcels[0].stage;

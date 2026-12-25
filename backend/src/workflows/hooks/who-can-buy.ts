@@ -6,7 +6,7 @@ import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows";
 import { checkOpen } from "../../lib/closed";
 import { openMethods, providers, shopsRefusing } from "../../lib/payments";
 
-/** Buying needs an account, shops that are open, and a way to pay that every shop in the order turned on. */
+/** Buying needs an account that is no admin's, shops that are open, and a way to pay that every shop in the order turned on. */
 completeCartWithSplitOrdersWorkflow.hooks.validate(
   async ({ input }, { container }) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY);
@@ -14,6 +14,7 @@ completeCartWithSplitOrdersWorkflow.hooks.validate(
       entity: "cart",
       fields: [
         "customer.has_account",
+        "customer.email",
         "items.offer.seller_id",
         "payment_collection.payment_sessions.provider_id",
         "payment_collection.payment_sessions.status",
@@ -25,6 +26,18 @@ completeCartWithSplitOrdersWorkflow.hooks.validate(
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
         "Sign in before you buy.",
+      );
+    }
+    // Someone who runs the market can't shop in it, also not with a customer account under the same address.
+    const { data: admins } = await query.graph({
+      entity: "user",
+      fields: ["id"],
+      filters: { email: cart.customer.email ?? "" },
+    });
+    if (admins.length) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Admins can't buy in their own market.",
       );
     }
     const sellers = new Set<string>();

@@ -48,7 +48,7 @@ export async function openShop(
       name,
       email,
       member_email: email,
-      currency_code: "usd",
+      currency_code: "ils",
       metadata: { awning: "kiln", sells: ["Kitchen", "Desk"] },
     },
     bearer(fresh.token),
@@ -88,7 +88,7 @@ const photo = Buffer.from(
   "base64",
 );
 
-/** Puts products in the shop, five of each for $20. Returns the ids in the same order. */
+/** Puts products in the shop, five of each for ₪20. Returns the ids in the same order. */
 export async function sell(
   request: APIRequestContext,
   shop: OwnShop,

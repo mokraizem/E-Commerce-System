@@ -13,7 +13,7 @@ import {
   NAME_LENGTH,
   toNumber,
 } from "@/lib/goods";
-import { dollars, type Rates, type Shop } from "@/lib/market";
+import { money, type Rates, type Shop, SIGN } from "@/lib/market";
 import type { Category } from "@/lib/own-shop";
 import { paintOf } from "@/lib/stalls";
 import { deleteGoods, saveGoods } from "./actions";
@@ -173,7 +173,7 @@ function Fields({
       >
         <PhotoSide
           {...photos}
-          price={dollars(amount)}
+          price={money(amount)}
           name={name || "Your product"}
         />
         <div className="flex min-w-0 flex-[1_1_440px] justify-center px-[clamp(20px,4vw,48px)] pt-26 pb-14 max-sm:basis-full max-sm:pt-10">
@@ -193,7 +193,7 @@ function Fields({
               <label className="flex-[1_1_190px]">
                 <span className="mb-1.5 block font-semibold">Price</span>
                 <span className="field flex items-center px-6 text-[28px] font-extrabold tracking-[-0.03em]">
-                  $
+                  {SIGN}
                   <input
                     aria-label="Price"
                     inputMode="decimal"
@@ -225,7 +225,7 @@ function Fields({
             </div>
             <p role="status" className="mx-1 min-h-6.25">
               {amount > 0 &&
-                `You keep ${dollars(amount - cut)} of each one. We take ${dollars(cut)}.`}
+                `You keep ${money(amount - cut)} of each one. We take ${money(cut)}.`}
             </p>
             <fieldset className="min-w-0">
               <legend className="mb-1.5 font-semibold">

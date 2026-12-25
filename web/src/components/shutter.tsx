@@ -1,20 +1,28 @@
+"use client";
+
 import { animate, useMotionValue, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useRef } from "react";
-import { Stall } from "@/components/stall";
-import type { Shop } from "@/lib/office-types";
+import type { Product } from "@/lib/market";
+import type { AwningId } from "@/lib/stalls";
+import { Stall } from "./stall";
 
 /** How far it hangs down when the shop is open, so there is something to hold. */
 const OPEN = 16;
 
 type Props = {
-  shop: Pick<Shop, "name" | "awning">;
+  /** The name goes on the sign. */
+  shop: { name: string; awning: AwningId };
+  /** Stands on the counter. */
+  goods?: Product[];
   down: boolean;
   onPull: (down: boolean) => void;
+  /** What pulling it down and pushing it up does. */
+  hints: { down: string; up: string };
 };
 
-/** The shop's stall with a shutter. Pulling it down pauses the shop, pushing it up opens it. */
-export function Shutter({ shop, down, onPull }: Props) {
+/** A stall with a shutter that can be pulled down and pushed up. */
+export function Shutter({ shop, goods, down, onPull, hints }: Props) {
   const rest = down ? 100 : OPEN;
   const drop = useMotionValue(rest);
   const y = useTransform(drop, (value) => `${value - 100}%`);
@@ -32,14 +40,14 @@ export function Shutter({ shop, down, onPull }: Props) {
 
   return (
     <div className="relative">
-      <Stall awning={shop.awning} name={shop.name} />
+      <Stall awning={shop.awning} name={shop.name} goods={goods} />
       <div
         ref={window}
-        className="absolute top-[22%] right-[14.5%] bottom-[39%] left-[14.3%] overflow-hidden"
+        className="absolute top-[22%] right-[14.5%] bottom-[37.6%] left-[14.3%] overflow-hidden"
       >
         <m.div
           style={{ y }}
-          title={down ? "Push up to open the shop" : "Pull down to pause"}
+          title={down ? hints.up : hints.down}
           onPanStart={() => {
             start.current = drop.get();
           }}

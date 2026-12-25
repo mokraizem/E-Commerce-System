@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { countItems, openBag, useBag } from "@/lib/bag";
+import { useCanShop } from "@/lib/can-shop";
 import { mainPagesOf } from "@/lib/pages";
 import type { Viewer } from "@/lib/session";
 import { AccountMenu } from "./account-menu";
@@ -18,11 +19,14 @@ const link =
 
 export function NavBar({ viewer }: { viewer: Viewer | null }) {
   const person = viewer?.id;
+  const canShop = useCanShop();
   const [over, setOver] = useState(false);
   const { items, dragged, add } = useBag();
   const count = countItems(items);
 
-  useEffect(() => openBag(person), [person]);
+  useEffect(() => {
+    if (canShop) openBag(person);
+  }, [person, canShop]);
 
   return (
     <header className="sticky top-3 z-20 h-0 px-3">
@@ -70,43 +74,45 @@ export function NavBar({ viewer }: { viewer: Viewer | null }) {
         <span className="max-sm:hidden">
           <ThemeSwitch />
         </span>
-        <output
-          aria-label="Bag"
-          onDragOver={(event) => {
-            if (!event.dataTransfer.types.includes(PRODUCT_DRAG_TYPE)) return;
-            event.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setOver(false);
-            add(dragged);
-          }}
-          className={`rounded-full bg-ink whitespace-nowrap text-paper transition-transform duration-300 ease-settle hover:bg-ink/85 ${over ? "scale-125" : ""}`}
-        >
-          <Link
-            href="/bag"
-            draggable={false}
-            className="inline-flex min-h-11 items-center px-4 max-sm:px-3"
+        {canShop && (
+          <output
+            aria-label="Bag"
+            onDragOver={(event) => {
+              if (!event.dataTransfer.types.includes(PRODUCT_DRAG_TYPE)) return;
+              event.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setOver(false);
+              add(dragged);
+            }}
+            className={`rounded-full bg-ink whitespace-nowrap text-paper transition-transform duration-300 ease-settle hover:bg-ink/85 ${over ? "scale-125" : ""}`}
           >
-            {over ? (
-              "Drop to add"
-            ) : (
-              <>
-                Bag,&nbsp;
-                {/* A new key makes React replace the number, so it drops in on every change. */}
-                <m.span
-                  key={count}
-                  initial={count ? { y: -14, opacity: 0 } : false}
-                  animate={{ y: 0, opacity: 1 }}
-                >
-                  {count}
-                </m.span>
-              </>
-            )}
-          </Link>
-        </output>
+            <Link
+              href="/bag"
+              draggable={false}
+              className="inline-flex min-h-11 items-center px-4 max-sm:px-3"
+            >
+              {over ? (
+                "Drop to add"
+              ) : (
+                <>
+                  Bag,&nbsp;
+                  {/* A new key makes React replace the number, so it drops in on every change. */}
+                  <m.span
+                    key={count}
+                    initial={count ? { y: -14, opacity: 0 } : false}
+                    animate={{ y: 0, opacity: 1 }}
+                  >
+                    {count}
+                  </m.span>
+                </>
+              )}
+            </Link>
+          </output>
+        )}
       </nav>
       <SignInWindow />
     </header>

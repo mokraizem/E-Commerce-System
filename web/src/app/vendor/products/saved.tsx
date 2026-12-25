@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/button";
 import { TurningStall } from "@/components/turning-stall";
 import { type Goods, toProduct } from "@/lib/goods";
-import { dollars, type Shop } from "@/lib/market";
+import { money, type Shop } from "@/lib/market";
 
 type Props = { goods: Goods; shop: Shop; onAgain: () => void };
 
@@ -22,7 +22,7 @@ export function Saved({ goods, shop, onAgain }: Props) {
           <p className="mt-5 mb-6 max-w-[38ch] text-lead wrap-anywhere">
             {hidden
               ? `${name} waits in your list. Nobody else can see it until you put it on sale.`
-              : `${name} is on sale for ${dollars(price)}. People can find it now.`}
+              : `${name} is on sale for ${money(price)}. People can find it now.`}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button className="min-h-14 px-7.5 text-[19px]" onClick={onAgain}>

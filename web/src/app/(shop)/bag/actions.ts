@@ -16,9 +16,9 @@ export async function checkBag(ids: string[]): Promise<Product[] | undefined> {
 const line = (what: string) => z.string().trim().min(1, what).max(200);
 const address = z.object({
   name: line("Enter the full name."),
-  street: line("Enter the street and number."),
+  street: line("Enter the street and building."),
   city: line("Enter the city."),
-  postcode: z.string().trim().min(1, "Enter the postcode.").max(20),
+  postcode: z.string().trim().max(20, "That postcode is too long."),
   country: z.string().length(2, "Choose the country."),
 });
 

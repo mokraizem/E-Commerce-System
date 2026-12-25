@@ -7,7 +7,8 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { Near } from "@/components/near";
 import { countOf, useBag } from "@/lib/bag";
-import { dollars, type Product, whyNot } from "@/lib/market";
+import { useCanShop } from "@/lib/can-shop";
+import { money, type Product, whyNot } from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
 
@@ -31,6 +32,7 @@ export function Parts({ parts, name, image, model, color }: Props) {
   const byHand = useRef(false);
   const slider = useId();
   const { items, add } = useBag();
+  const canShop = useCanShop();
   const shop = parts[0]?.shop;
 
   useEffect(() => {
@@ -135,19 +137,21 @@ export function Parts({ parts, name, image, model, color }: Props) {
                   <span className="flex-1 leading-tight">
                     {part.name}
                     <br />
-                    {dollars(part.price)}
+                    {money(part.price)}
                   </span>
-                  <button
-                    type="button"
-                    disabled={!!whyNot(part)}
-                    onClick={() => add(part)}
-                    aria-label={
-                      whyNot(part) ? undefined : `Add ${part.name} to bag`
-                    }
-                    className="min-h-11 rounded-full bg-(--on-shop) px-4.5 font-semibold text-(--shop) transition hover:opacity-85 active:scale-97 disabled:opacity-50"
-                  >
-                    {whyNot(part) ?? (inBag ? `In bag, ${inBag}` : "Add")}
-                  </button>
+                  {canShop && (
+                    <button
+                      type="button"
+                      disabled={!!whyNot(part)}
+                      onClick={() => add(part)}
+                      aria-label={
+                        whyNot(part) ? undefined : `Add ${part.name} to bag`
+                      }
+                      className="min-h-11 rounded-full bg-(--on-shop) px-4.5 font-semibold text-(--shop) transition hover:opacity-85 active:scale-97 disabled:opacity-50"
+                    >
+                      {whyNot(part) ?? (inBag ? `In bag, ${inBag}` : "Add")}
+                    </button>
+                  )}
                 </li>
               );
             })}

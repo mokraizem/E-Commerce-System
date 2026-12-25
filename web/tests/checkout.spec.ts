@@ -14,7 +14,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-/** Two cacti from Sapling ($18, delivery $9) and a speaker from North Audio ($179, delivery $6). */
+/** Two cacti from Sapling (₪60, delivery ₪30) and a speaker from North Audio (₪590, delivery ₪20). */
 async function fillBag(page: Page) {
   await page.goto("/browse?sort=shop");
   const add = (name: string) =>
@@ -24,7 +24,7 @@ async function fillBag(page: Page) {
   await bag(page).getByRole("link").click();
   await page.waitForURL("**/bag");
   await part(page, "Sapling").getByRole("button", { name: "One more" }).click();
-  await expect(total(page)).toContainText("$230");
+  await expect(total(page)).toContainText("₪760");
 }
 
 async function signUpToPay(page: Page) {
@@ -46,7 +46,7 @@ async function signUpToPay(page: Page) {
 }
 
 async function pay(page: Page) {
-  await page.getByLabel("Street and number").fill("1 Test Street");
+  await page.getByLabel("Street and building").fill("1 Test Street");
   await page.getByLabel("City").fill("Springfield");
   await page.getByLabel("Postcode").fill("10001");
   await page.getByRole("button", { name: "Place the order" }).click();
@@ -65,16 +65,16 @@ test("the bag sorts itself by shop and keeps what is saved for later", async ({
   await later.scrollIntoViewIfNeeded();
   await speaker.dragTo(later);
   await expect(heading(page)).toHaveText("1 parcel on the way to one door");
-  await expect(total(page)).toContainText("$45");
+  await expect(total(page)).toContainText("₪150");
   await page.reload();
-  await expect(total(page)).toContainText("$45");
+  await expect(total(page)).toContainText("₪150");
 
   await later.getByRole("button", { name: /Put back: Shelf speaker/ }).click();
-  await expect(total(page)).toContainText("$230");
+  await expect(total(page)).toContainText("₪760");
 
   const cactus = part(page, "Sapling");
   await cactus.getByRole("button", { name: "One fewer" }).click();
-  await expect(total(page)).toContainText("$212");
+  await expect(total(page)).toContainText("₪700");
   await cactus.getByRole("button", { name: "One fewer" }).click();
   await expect(cactus).toBeHidden();
   await expect(bag(page)).toHaveText("Bag, 1");
@@ -82,6 +82,8 @@ test("the bag sorts itself by shop and keeps what is saved for later", async ({
 
 test("a bag is brought up to date before anyone pays", async ({ page }) => {
   await fillBag(page);
+  // The page's own check has to be over, or it writes the bag again.
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem("bag") ?? "");
     const [cactus, speaker] = saved.state.items;
@@ -91,13 +93,13 @@ test("a bag is brought up to date before anyone pays", async ({ page }) => {
   });
   await page.reload();
   await expect(
-    page.getByText("The price changed from $11 to $18."),
+    page.getByText("The price changed from ₪11 to ₪60."),
   ).toBeVisible();
   await expect(page.getByText("No longer for sale.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Check out" })).toBeDisabled();
   await page.getByRole("button", { name: "Take it out" }).click();
   await expect(page.getByRole("button", { name: "Check out" })).toBeEnabled();
-  await expect(total(page)).toContainText("$45");
+  await expect(total(page)).toContainText("₪150");
 });
 
 test("a visitor signs in, pays once and follows the parcels", async ({
@@ -114,7 +116,9 @@ test("a visitor signs in, pays once and follows the parcels", async ({
 
   await page.getByRole("button", { name: "Place the order" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Enter the street and number." }),
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Enter the street and building." }),
   ).toBeVisible();
   await pay(page);
 
@@ -129,19 +133,19 @@ test("a visitor signs in, pays once and follows the parcels", async ({
   const closed = await parcels.textContent();
   await parcels.click();
   await expect(open).toHaveText(closed ?? "");
-  await expect(page.getByText("$230 for 2 parcels")).toBeVisible();
+  await expect(page.getByText("₪760 for 2 parcels")).toBeVisible();
 
   // The account lists it and leads back to it.
   const order = page.url();
   await page.goto("/account");
-  await page.getByRole("link", { name: /2 parcels from .*\$230/ }).click();
+  await page.getByRole("link", { name: /2 parcels from .*₪760/ }).click();
   await expect(heading(page)).toHaveText("2 shops are packing your order");
   expect(new URL(page.url()).pathname).toBe(new URL(order).pathname);
 
   // The next order remembers the address.
   await fillBag(page);
   await page.getByRole("button", { name: "Check out" }).click();
-  await expect(page.getByLabel("Street and number")).toHaveValue(
+  await expect(page.getByLabel("Street and building")).toHaveValue(
     "1 Test Street",
   );
 

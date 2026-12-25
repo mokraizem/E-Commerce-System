@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Stall } from "@/components/stall";
-import { dollars, type Product, plural, type Stocked } from "@/lib/market";
+import { money, type Product, plural, type Stocked } from "@/lib/market";
 import { type AwningId, awnings } from "@/lib/stalls";
 import { useDragScroll } from "@/motion/use-drag-scroll";
 import { useMiddle } from "@/motion/use-middle";
@@ -166,7 +166,7 @@ function toStall({ shop, products }: Stocked): StreetStall {
   const { packs, delivery } = shop;
   const facts = [
     packs !== undefined && `Packs in ${plural(packs, "day")}`,
-    delivery !== undefined && `delivery ${dollars(delivery)}`,
+    delivery !== undefined && `delivery ${money(delivery)}`,
   ].filter(Boolean);
   return {
     id: shop.id,

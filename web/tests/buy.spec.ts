@@ -74,7 +74,7 @@ test("one product is bought right away, and the bag stays", async ({
   await expect(page.getByText(/^Only 2 × /)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/^Only 2 × /)).toBeVisible();
-  await page.getByLabel("Street and number").fill("1 Test Street");
+  await page.getByLabel("Street and building").fill("1 Test Street");
   await page.getByLabel("City").fill("Springfield");
   await page.getByLabel("Postcode").fill("10001");
   await page.getByRole("button", { name: "Place the order" }).click();

@@ -18,6 +18,7 @@ import {
 } from "@mercurjs/core/workflows";
 import { findOffers, type Offer } from "./catalog";
 import { checkOpen } from "./closed";
+import { COUNTRY } from "./money";
 import {
   type Method,
   openMethods,
@@ -49,6 +50,10 @@ const refuse = (message: string) =>
 
 const cents = (amount: unknown) => Math.round(Number(amount) * 100);
 
+/** Medusa writes its own name for Palestine at every start. */
+const placeName = (c: { iso_2: string; display_name: string }) =>
+  c.iso_2 === COUNTRY.code ? COUNTRY.name : c.display_name;
+
 /** The market's region, sales channel and the countries it delivers to. */
 export async function marketOf(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
@@ -65,7 +70,7 @@ export async function marketOf(container: MedusaContainer) {
     filters: { id: region },
   });
   const countries = (regions[0]?.countries ?? []).flatMap((c) =>
-    c ? [{ code: c.iso_2, name: c.display_name }] : [],
+    c ? [{ code: c.iso_2, name: placeName(c) }] : [],
   );
   return { region, channel, countries };
 }

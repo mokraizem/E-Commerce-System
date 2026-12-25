@@ -21,6 +21,7 @@ import captions from "../../sample/captions.json";
 import moreShops from "../../sample/more-shops.json";
 import plantsStore from "../../sample/plants-store.json";
 import firstShops from "../../sample/shops.json";
+import { COUNTRY, CURRENCY as currency_code } from "../lib/money";
 
 type Item = {
   title: string;
@@ -67,7 +68,6 @@ const finishes = {
 };
 
 const api = "http://localhost:9000";
-const currency_code = "usd";
 const customer = { first_name: "Sam", email: "customer@customer.com" };
 /** Raise this when the sample products get something new. Older ones are then replaced. */
 const VERSION = 2;
@@ -190,7 +190,7 @@ async function addRegion(container: Container) {
         {
           name: "Sample region",
           currency_code,
-          countries: ["us"],
+          countries: [COUNTRY.code],
           payment_providers: ["pp_system_default"],
         },
       ],
@@ -322,7 +322,7 @@ async function addDelivery(
     `/vendor/fulfillment-sets/${full.fulfillment_sets[0].id}/service-zones`,
     {
       name: `${name} zone`,
-      geo_zones: [{ type: "country", country_code: "us" }],
+      geo_zones: [{ type: "country", country_code: COUNTRY.code }],
     },
   );
   await send(`${place}/fulfillment-providers`, { add: ["manual_manual"] });

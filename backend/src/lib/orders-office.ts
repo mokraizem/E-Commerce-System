@@ -104,6 +104,7 @@ type Row = {
   created_at: Date;
   email: string;
   customer_id: string | null;
+  currency_code: string;
   total: number;
   shipping_total: number;
   seller: { id: string; name: string; email: string } | null;
@@ -149,6 +150,7 @@ async function load(scope: MedusaContainer, id: string[]) {
         "created_at",
         "email",
         "customer_id",
+        "currency_code",
         "total",
         "shipping_total",
         "seller.id",
@@ -222,6 +224,7 @@ export async function listOrders(scope: MedusaContainer, search: Search) {
         at: row.created_at,
         shop: { id: row.seller?.id ?? "", name: row.seller?.name ?? "" },
         customer: { id: row.customer_id, email: row.email },
+        currency: row.currency_code,
         total: row.total,
         delivery: row.shipping_total,
         paid,

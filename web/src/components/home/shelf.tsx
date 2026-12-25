@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { Chip } from "@/components/chip";
-import { dollars, type Product, productPath } from "@/lib/market";
+import { money, type Product, productPath } from "@/lib/market";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
 import { useDragScroll } from "@/motion/use-drag-scroll";
 import { useFlip } from "@/motion/use-flip";
@@ -164,7 +164,7 @@ function Item({ product, active, last }: ItemProps) {
         <span className="block h-28 pt-3 leading-[1.35] whitespace-nowrap">
           <strong className="font-semibold">{name}</strong>
           <br />
-          {dollars(price)}
+          {money(price)}
           <br />
           <span className="flex items-center gap-1.75 text-small">
             <span

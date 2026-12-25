@@ -55,6 +55,7 @@ export type Order = {
   at: string;
   shop: Subject;
   customer: { id: string | null; email: string };
+  currency: string;
   total: number;
   delivery: number;
   paid: number;

@@ -5,6 +5,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { approveShop } from "@/app/actions";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
+import { Shutter } from "@/components/shutter";
 import { TextArea, TextField } from "@/components/text-field";
 import type { Page, Shop, ShopQuery } from "@/lib/office-types";
 import { lookOf, SIGN_LENGTH } from "@/lib/stalls";
@@ -29,7 +30,6 @@ import {
   useChange,
   When,
 } from "./parts";
-import { Shutter } from "./shutter";
 import { TYPING, useList } from "./use-list";
 
 export const allShops: ShopQuery = { words: "", sort: "new" };
@@ -262,6 +262,7 @@ function ShopDetails({
           shop={{ name, awning }}
           down={down}
           onPull={onPull ?? (() => {})}
+          hints={{ up: "Push up to open the shop", down: "Pull down to pause" }}
         />
         {onPull && (
           <p className="mt-2 text-center text-small text-muted">

@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Asked }) {
           </section>
         )}
         {onShelf.length > 0 && <Shelf products={onShelf} />}
-        {products.length > 0 && (
+        {products.length > 0 && viewer?.role !== "admin" && (
           <Parcels
             products={products.slice(0, IN_THE_TRAY)}
             signedIn={viewer?.role === "customer"}

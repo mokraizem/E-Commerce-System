@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { findProducts } from "@/app/actions";
-import { dollars, type Product, productPath } from "@/lib/market";
+import { money, type Product, productPath } from "@/lib/market";
 
 const PAUSE = 250; // ms without typing before the search starts
 
@@ -115,7 +115,7 @@ export function Search() {
                     <strong className="block">{name}</strong>
                     {shop.name}
                   </span>
-                  <span>{dollars(price)}</span>
+                  <span>{money(price)}</span>
                 </Link>
               );
             })}

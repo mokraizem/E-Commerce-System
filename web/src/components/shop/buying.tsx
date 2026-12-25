@@ -2,7 +2,7 @@
 
 import * as m from "motion/react-m";
 import { useState } from "react";
-import { dollars, plural, type Shop } from "@/lib/market";
+import { money, plural, type Shop } from "@/lib/market";
 
 /** What a customer wants to know first. It opens by pointing or pressing. */
 export function Buying({ shop }: { shop: Shop }) {
@@ -68,7 +68,7 @@ function factsOf(shop: Shop): [title: string, text: string][] {
       delivery === undefined
         ? `${name} hasn't said yet. You see it before you pay.`
         : delivery
-          ? `${dollars(delivery)} for everything you buy from this shop, however many things that is.`
+          ? `${money(delivery)} for everything you buy from this shop, however many things that is.`
           : "Nothing. This shop delivers for free.",
     ],
     [

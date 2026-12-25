@@ -1,11 +1,11 @@
 "use client";
 
 import { type CSSProperties, useState } from "react";
-import { dollars } from "@/lib/market";
+import { money } from "@/lib/market";
 
 /** The commission is the percentage the market takes. */
 export function WhatYouKeep({ commission }: { commission: number }) {
-  const [price, setPrice] = useState(120);
+  const [price, setPrice] = useState(400);
   const cut = (price * commission) / 100;
   return (
     <section
@@ -14,20 +14,19 @@ export function WhatYouKeep({ commission }: { commission: number }) {
     >
       <div className="page-width">
         <h2 className="max-w-[18ch] text-[clamp(36px,5vw,64px)] leading-[1.05] font-bold tracking-[-0.02em] text-balance">
-          Sell something for {dollars(price)} and {dollars(price - cut)} is
-          yours
+          Sell something for {money(price)} and {money(price - cut)} is yours
         </h2>
         <label className="mt-8 block font-semibold">
           Slide to change the price
           <input
             type="range"
-            min={10}
-            max={500}
-            step={10}
+            min={20}
+            max={2000}
+            step={20}
             value={price}
             onChange={(event) => setPrice(Number(event.target.value))}
             style={
-              { "--fill": `${((price - 10) / 490) * 100}%` } as CSSProperties
+              { "--fill": `${((price - 20) / 1980) * 100}%` } as CSSProperties
             }
             className="mt-2 block w-full max-w-180"
           />
@@ -37,13 +36,13 @@ export function WhatYouKeep({ commission }: { commission: number }) {
             style={{ flexGrow: 100 - commission }}
             className="flex items-center bg-ink px-5 text-paper"
           >
-            You keep {dollars(price - cut)}
+            You keep {money(price - cut)}
           </span>
           <span
             style={{ flexGrow: commission }}
             className="flex min-w-29 items-center bg-raised px-3.5"
           >
-            We take {dollars(cut)}
+            We take {money(cut)}
           </span>
         </div>
         <p className="mt-4 max-w-[60ch]">

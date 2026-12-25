@@ -53,7 +53,7 @@ async function buy(request: APIRequestContext, count: number) {
         street: "1 Test Street",
         city: "Springfield",
         postcode: "10001",
-        country: "us",
+        country: "ps",
       },
     },
   });
@@ -146,17 +146,17 @@ test("money goes back in part, and a cancelled order gives back the rest", async
   await order.getByRole("button", { name: "Give money back" }).click();
   await order.getByLabel(/Amount in/).fill("999");
   await order.getByRole("button", { name: "It arrived broken" }).click();
-  await order.getByRole("button", { name: "Give back $999" }).click();
+  await order.getByRole("button", { name: "Give back ₪999" }).click();
   await expect(order.getByText("more than what is left")).toBeVisible();
-  await order.getByRole("button", { name: `One Mug ${run}, $20` }).click();
-  await order.getByRole("button", { name: "Give back $20.00" }).click();
-  await expect(order.getByText("Paid $45, $20 given back")).toBeVisible();
+  await order.getByRole("button", { name: `One Mug ${run}, ₪20` }).click();
+  await order.getByRole("button", { name: "Give back ₪20.00" }).click();
+  await expect(order.getByText("Paid ₪45, ₪20 given back")).toBeVisible();
 
   await order.getByRole("button", { name: "Cancel the order" }).click();
   await order.getByRole("button", { name: "The shop can't send it" }).click();
   await order.getByRole("button", { name: /^Cancel it/ }).click();
   await expect(order.getByText("This order was cancelled")).toContainText(
-    "$45 given back",
+    "₪45 given back",
   );
 });
 

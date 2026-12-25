@@ -60,7 +60,7 @@ const thing = (name, price, stock) => ({
   cutout: false,
   hidden: false,
 });
-const address = { name: "Sam de Vries", street: "1 Test Street", city: "Test", postcode: "10001", country: "us" };
+const address = { name: "Sam de Vries", street: "1 Test Street", city: "Test", postcode: "10001", country: "ps" };
 const purchase = (goods, count, total) => ({
   key: randomUUID(),
   items: [{ offer: goods.id, count }],
@@ -108,7 +108,7 @@ before(async () => {
     name: `Kiln ${run}`,
     email: email("vendor"),
     member_email: email("vendor"),
-    currency_code: "usd",
+    currency_code: "ils",
   }));
   await ok("POST", `/admin/sellers/${shop.id}/approve`, admin, {});
   vendor = { ...(await signIn("member", "vendor")), "x-seller-id": shop.id };
@@ -181,13 +181,13 @@ test("a refund never gives back more than was paid, and a second click does noth
   const twice = await Promise.all([call(...refund(4.5, 0)), call(...refund(4.5, 0))]);
   assert.deepEqual(twice.map((r) => r.status).sort(), [204, 400]);
   assert.equal((await look(order.id)).refunded, 4.5);
-  const { Text } = await mailTo("buyer", "You get $4.50 back");
+  const { Text } = await mailTo("buyer", "You get ₪4.50 back");
   assert.match(Text, /It came broken/);
 
   await ok(...refund(19.5, 4.5));
   assert.equal((await look(order.id)).refunded, 24);
   await refused(/more than/, ...refund(1, 24));
-  assert.deepEqual((await log(order.id))[0], ["orders.refund", `Order ${order.number}`, "$19.5. It came broken."]);
+  assert.deepEqual((await log(order.id))[0], ["orders.refund", `Order ${order.number}`, "₪19.50. It came broken."]);
 });
 
 test("a cancelled order gives back the money and the goods", async () => {
@@ -217,7 +217,7 @@ test("a payment that was never taken can be taken later", async () => {
   const { regions } = await ok("GET", "/store/regions", store);
   const { cart } = await ok("POST", "/store/carts", headers, { region_id: regions[0].id, email: email("buyer") });
   await ok("POST", `/store/carts/${cart.id}`, headers, {
-    shipping_address: { first_name: "Sam", address_1: "1 Test Street", city: "Test", country_code: "us" },
+    shipping_address: { first_name: "Sam", address_1: "1 Test Street", city: "Test", country_code: "ps" },
   });
   await ok("POST", `/store/carts/${cart.id}/line-items`, headers, { offer_id: mug.id, quantity: 1 });
   const { shipping_options } = await ok("GET", `/store/shipping-options?cart_id=${cart.id}`, headers);

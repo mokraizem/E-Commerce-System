@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { Chip } from "@/components/chip";
-import { dollars, type Offer, stateOf, totalOf, whyNot } from "@/lib/market";
+import { money, type Offer, stateOf, totalOf, whyNot } from "@/lib/market";
 import { useFlip } from "@/motion/use-flip";
 
 const words = ["", "One", "Two", "Three", "Four", "Five", "Six"];
@@ -94,11 +94,11 @@ export function Offers({ offers, chosen, onChoose }: Props) {
                   </span>
                   <span className="text-right">
                     <strong className="block text-[28px] leading-[1.1] tracking-[-0.02em]">
-                      {dollars(totalOf(offer))}
+                      {money(totalOf(offer))}
                     </strong>
                     {shop.delivery === undefined
                       ? "plus delivery"
-                      : `${dollars(price)} + ${dollars(shop.delivery)}`}
+                      : `${money(price)} + ${money(shop.delivery)}`}
                   </span>
                 </button>
               </li>

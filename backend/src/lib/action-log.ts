@@ -5,6 +5,7 @@ import type {
 } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { officeOf } from "./holds";
+import { money } from "./money";
 
 /** What the first part of an admin address is about, and what the admin calls it. */
 const subjects: Record<
@@ -67,17 +68,22 @@ export async function logAdminAction(
 
   // Asked before the change, because a deleted thing has no name anymore.
   let subject = String(body.name ?? body.title ?? body.email ?? "");
+  let currency: string | undefined;
   const known = subjects[kind];
   if (id && known) {
     const { data } = await query.graph({
       entity: known.entity,
-      fields: [known.name],
+      fields: [
+        known.name,
+        ...(known.entity === "order" ? ["currency_code"] : []),
+      ],
       filters: { id },
     } as Parameters<typeof query.graph>[0]);
     const row = data[0] as Data | undefined;
     const name = known.name
       .split(".")
       .reduce<any>((value, key) => value?.[key], row);
+    currency = row?.currency_code;
     subject = `${known.before ?? ""}${name ?? ""}`;
   }
 
@@ -94,7 +100,7 @@ export async function logAdminAction(
       action: `${kind}.${verb}`,
       subject_id: id ?? null,
       subject,
-      detail: describe(body),
+      detail: describe(body, currency),
     });
   };
 
@@ -114,17 +120,17 @@ export async function logAdminAction(
 }
 
 /** The reason or the new amount. For anything else only which fields changed, never their content. */
-function describe(body: Data) {
+function describe(body: Data, currency?: string) {
   if (typeof body.reason === "string") {
     const reason = body.reason.trim().slice(0, 500);
     return typeof body.amount === "number"
-      ? `$${body.amount}. ${reason}`
+      ? `${money(body.amount, currency)}. ${reason}`
       : reason;
   }
   if (typeof body.stage === "string") return body.stage;
   const methods = body.methods ?? body.off;
   if (Array.isArray(methods)) return methods.join(", ") || "none";
-  if (Object.keys(body).length === 1 && typeof body.price === "number") return `$${body.price}`;
+  if (Object.keys(body).length === 1 && typeof body.price === "number") return money(body.price);
   if (typeof body.value === "number") return `${body.value}%`;
   return Object.keys(body)
     .flatMap((key) => (key === "metadata" ? Object.keys(body.metadata ?? {}) : key))

@@ -46,12 +46,12 @@ before(async () => {
   // A shop can only use a currency that the market sells in.
   const { regions } = await ok("GET", "/admin/regions?fields=*countries", admin);
   const region =
-    regions.find((r) => r.countries.some((c) => c.iso_2 === "us")) ??
+    regions.find((r) => r.countries.some((c) => c.iso_2 === "ps")) ??
     (
       await ok("POST", "/admin/regions", admin, {
         name: "Test region",
-        currency_code: "usd",
-        countries: ["us"],
+        currency_code: "ils",
+        countries: ["ps"],
         payment_providers: ["pp_system_default"],
       })
     ).region;
@@ -63,7 +63,7 @@ before(async () => {
     name: run,
     email: email("vendor"),
     member_email: email("vendor"),
-    currency_code: "usd",
+    currency_code: "ils",
   }));
   await ok("POST", `/admin/sellers/${shop.id}/approve`, admin, {});
   vendor = { ...(await signIn("member", "vendor")), "x-seller-id": shop.id };
@@ -82,7 +82,7 @@ before(async () => {
     inventory_items: [
       { title: run, required_quantity: 1, stock_levels: [{ location_id: stock_location.id, stocked_quantity: 5 }] },
     ],
-    prices: [{ amount: 40, currency_code: "usd" }],
+    prices: [{ amount: 40, currency_code: "ils" }],
   }));
 
   await ok("POST", "/store/customers", { ...store, ...(await signIn("customer", "buyer", "/register")) }, { email: email("buyer") });
@@ -136,7 +136,7 @@ test("an admin changes a price", async () => {
   const { products } = await ok("GET", `/storefront/products?shop=${shop.id}`);
   assert.equal(products[0].price, 32.5);
   const [line] = await log(offer.id);
-  assert.deepEqual([line.subject, line.detail], [product.title, "$32.5"]);
+  assert.deepEqual([line.subject, line.detail], [product.title, "₪32.50"]);
 });
 
 test("a blocked customer is shut out at once and can come back", async () => {

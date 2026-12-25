@@ -3,14 +3,17 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { TrueSize } from "@/components/true-size";
 import { countOf, useBag } from "@/lib/bag";
+import { useCanShop } from "@/lib/can-shop";
 import {
-  dollars,
+  money,
   type Offer,
   type Product,
   type ProductPage,
+  productPath,
   stateOf,
   totalOf,
   whyNot,
@@ -275,13 +278,17 @@ function Round({ label, path, onClick }: RoundProps) {
 /** Other things from the same shop at true size. Delivery is paid once per shop. */
 function SameParcel({ products }: { products: Product[] }) {
   const { items, add } = useBag();
+  const canShop = useCanShop();
+  const router = useRouter();
   const row = useRef<HTMLUListElement>(null);
   useDragScroll(row);
   return (
     <section aria-label="Same parcel" className="py-22">
       <div className="page-width">
         <h2 className="max-w-[18ch] text-title text-balance">
-          Add to the same parcel, no extra delivery
+          {canShop
+            ? "Add to the same parcel, no extra delivery"
+            : "More from this shop"}
         </h2>
       </div>
       <ul
@@ -297,8 +304,10 @@ function SameParcel({ products }: { products: Product[] }) {
             <li key={product.id} className="flex-none">
               <button
                 type="button"
-                disabled={!!whyNot(product)}
-                onClick={() => add(product)}
+                disabled={canShop && !!whyNot(product)}
+                onClick={() =>
+                  canShop ? add(product) : router.push(productPath(product))
+                }
                 className="group block text-left disabled:opacity-60"
               >
                 <span className="block transition-transform duration-300 ease-settle group-hover:-translate-y-3.5 group-active:translate-y-0">
@@ -310,7 +319,7 @@ function SameParcel({ products }: { products: Product[] }) {
                 {whyNot(product) ??
                   (inBag
                     ? `In bag, ${inBag}`
-                    : `Add for ${dollars(product.price)}`)}
+                    : `${canShop ? "Add for " : ""}${money(product.price)}`)}
               </button>
             </li>
           );

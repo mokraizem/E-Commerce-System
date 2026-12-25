@@ -4,7 +4,7 @@ import { useDragControls } from "motion/react";
 import * as m from "motion/react-m";
 import Image from "next/image";
 import { Button } from "@/components/button";
-import { dollars } from "@/lib/market";
+import { countryName, money } from "@/lib/market";
 import {
   contentsOf,
   promiseOf,
@@ -28,16 +28,6 @@ function stageAt({ clientX, clientY }: PointerEvent) {
   const { stage } = (column as HTMLElement | undefined)?.dataset ?? {};
   return stages.find((s) => s === stage);
 }
-
-const nameOf = (country: string) => {
-  try {
-    return new Intl.DisplayNames("en", { type: "region" }).of(
-      country.toUpperCase(),
-    );
-  } catch {
-    return country;
-  }
-};
 
 type Props = {
   order: ShopOrder;
@@ -124,7 +114,7 @@ export function OrderCard({
           data-address
           className="mt-3 border-t border-ink/15 pt-3 wrap-anywhere select-text"
         >
-          Order {number}, {dollars(total)} with delivery
+          Order {number}, {money(total, order.currency)} with delivery
           <br />
           {address.name}
           <br />
@@ -132,7 +122,7 @@ export function OrderCard({
           <br />
           {address.city}
           <br />
-          {nameOf(address.country)}
+          {countryName(address.country)}
         </p>
       )}
       <div className="mt-2.5 flex flex-wrap gap-1.5">

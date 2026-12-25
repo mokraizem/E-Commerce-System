@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { TextField } from "@/components/text-field";
-import { dollars } from "@/lib/market";
+import { countryName, money, signOf } from "@/lib/market";
 import type { Order, OrderQuery, OrderState } from "@/lib/office-types";
 import {
   cancelOrder,
@@ -49,13 +49,14 @@ const refundReasons = [
 
 const round = (amount: number) => Math.round(amount * 100) / 100;
 
-function moneyOf({ total, paid, refunded, owed }: Order) {
+function moneyOf(order: Order) {
+  const { total, paid, refunded, owed } = order;
   if (owed) return "Not paid yet";
   if (!paid) return "Nothing was paid";
-  if (!refunded) return `Paid ${dollars(paid)}`;
+  if (!refunded) return `Paid ${money(paid, order.currency)}`;
   return refunded >= total
-    ? `${dollars(refunded)} given back`
-    : `Paid ${dollars(paid)}, ${dollars(refunded)} given back`;
+    ? `${money(refunded, order.currency)} given back`
+    : `Paid ${money(paid, order.currency)}, ${money(refunded, order.currency)} given back`;
 }
 
 export function Orders({ list }: { list: List<Order, OrderQuery> }) {
@@ -167,7 +168,7 @@ function OrderRow({ order, opened, onToggle }: RowProps) {
         </span>
         <span className="flex flex-none flex-col items-end sm:w-40">
           <strong className={stopped ? "line-through" : ""}>
-            {dollars(total)}
+            {money(total, order.currency)}
           </strong>
           <span className={owed ? "font-semibold text-alert" : "text-muted"}>
             {owed ? "Not paid yet" : states[state]}
@@ -211,16 +212,22 @@ function OrderDetails({ order }: { order: Order }) {
                 <span className="min-w-0">
                   {count} × {finish ? `${name}, ${finish.toLowerCase()}` : name}
                 </span>
-                <span className="tabular-nums">{dollars(count * price)}</span>
+                <span className="tabular-nums">
+                  {money(count * price, order.currency)}
+                </span>
               </li>
             ))}
             <li className="flex justify-between gap-4 py-1">
               Delivery
-              <span className="tabular-nums">{dollars(delivery)}</span>
+              <span className="tabular-nums">
+                {money(delivery, order.currency)}
+              </span>
             </li>
             <li className="mt-1 flex justify-between gap-4 border-t border-ink/15 pt-2 font-bold">
               {moneyOf(order)}
-              <span className="tabular-nums">{dollars(order.total)}</span>
+              <span className="tabular-nums">
+                {money(order.total, order.currency)}
+              </span>
             </li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -289,7 +296,7 @@ function Refund({ order, left, onBack }: RefundProps) {
       title="How much goes back?"
       label="Why? The customer gets this by email"
       reasons={refundReasons}
-      button={`Give back $${amount || "0"}`}
+      button={`Give back ${signOf(order.currency)}${amount || "0"}`}
       onBack={onBack}
       onSend={(reason) => refundOrder(id, { amount, refunded, reason })}
       onSent={onBack}
@@ -301,12 +308,12 @@ function Refund({ order, left, onBack }: RefundProps) {
             pressed={Number(amount) === price}
             onPress={() => setAmount(price.toFixed(2))}
           >
-            {name}, {dollars(price)}
+            {name}, {money(price, order.currency)}
           </Chip>
         ))}
       </div>
       <TextField
-        label={`Amount in $, up to ${left.toFixed(2)}`}
+        label={`Amount in ${signOf(order.currency)}, up to ${left.toFixed(2)}`}
         inputMode="decimal"
         value={amount}
         onChange={(event) => setAmount(event.target.value)}
@@ -329,7 +336,7 @@ function Address({ order, editable }: { order: Order; editable: boolean }) {
         <br />
         {address.postcode} {address.city}
         <br />
-        {address.country.toUpperCase()}
+        {countryName(address.country)}
         <br />
         {customer.email}
       </address>

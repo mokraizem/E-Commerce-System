@@ -8,7 +8,7 @@ import { AdminStrip } from "./admin-strip";
 import { MyShop, Pages } from "./pages";
 
 const link =
-  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap max-sm:px-[1.6vw] hover:bg-ink/9";
+  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap max-sm:px-[1.5vw] hover:bg-ink/9";
 
 export default async function VendorLayout({
   children,

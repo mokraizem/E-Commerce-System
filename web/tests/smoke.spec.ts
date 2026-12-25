@@ -38,3 +38,25 @@ test("nothing is wider than a phone screen", async ({ page }) => {
   );
   expect(extra).toBeLessThanOrEqual(0);
 });
+
+test("an address without a page is a stall with a real shop behind its shutter", async ({
+  page,
+}) => {
+  const answer = await page.goto("/lamps/petrol-lampz");
+  expect(answer?.status()).toBe(404);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("Nobody has a stall here");
+  await expect(page.getByText("petrol-lampz")).toBeVisible();
+
+  const box = await page.getByTitle("Push up to see").boundingBox();
+  if (!box) throw new Error("No shutter");
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, box.y + box.height - 12);
+  await page.mouse.down();
+  await page.mouse.move(x, box.y + 20, { steps: 8 });
+  await page.mouse.up();
+  await expect(heading).toHaveText(/ is open, though$/);
+  const shop = (await heading.innerText()).replace(" is open, though", "");
+  await page.getByRole("link", { name: `Visit ${shop}` }).click();
+  await expect(heading).toHaveText(shop);
+});

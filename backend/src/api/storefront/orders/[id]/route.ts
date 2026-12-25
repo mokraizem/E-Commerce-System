@@ -42,6 +42,7 @@ export async function GET(
       fields: [
         "orders.display_id",
         "orders.total",
+        "orders.currency_code",
         "orders.shipping_total",
         "orders.seller.id",
         "orders.seller.name",
@@ -58,6 +59,7 @@ export async function GET(
     parcels: orders.map((order) => ({
       number: order.display_id,
       seller: order.seller,
+      currency: order.currency_code,
       total: order.total,
       delivery: order.shipping_total,
       paid: order.payment_status === "captured",

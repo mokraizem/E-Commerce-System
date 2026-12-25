@@ -16,7 +16,7 @@ import {
 } from "@/lib/bag";
 import {
   arrival,
-  dollars,
+  money,
   type Product,
   plural,
   productPath,
@@ -106,13 +106,13 @@ export function Contents({ parcels, later, isReady, onPay }: Props) {
                   />
                   {shop.name}
                 </span>
-                <span>{dollars(goods)}</span>
+                <span>{money(goods)}</span>
               </li>
             ))}
           </ul>
           <p className="mt-3 flex justify-between gap-3 border-t border-white/25 pt-3">
             <span>Delivery, {plural(parcels.length, "parcel")}</span>
-            <span>{dollars(deliveryOf(parcels))}</span>
+            <span>{money(deliveryOf(parcels))}</span>
           </p>
         </Total>
       )}
@@ -151,7 +151,7 @@ function ShopParcel({ parcel: { shop, items } }: { parcel: Parcel }) {
           {shop.delivery === undefined
             ? "This shop doesn't deliver yet. Save its things for later to order the rest."
             : shop.delivery
-              ? `Delivery from this shop, ${dollars(shop.delivery)}`
+              ? `Delivery from this shop, ${money(shop.delivery)}`
               : "This shop delivers for free"}
         </p>
       </div>
@@ -220,13 +220,13 @@ function Item({ item }: { item: BagItem }) {
               </Link>
             </h3>
             <p>
-              {dollars(price)}
-              {count > 1 && `, ${dollars(price * count)} together`}
+              {money(price)}
+              {count > 1 && `, ${money(price * count)} together`}
             </p>
             {(problem || was !== undefined) && (
               <p role="status" className="font-semibold">
                 {problem ??
-                  `The price changed from ${dollars(was ?? price)} to ${dollars(price)}.`}
+                  `The price changed from ${money(was ?? price)} to ${money(price)}.`}
               </p>
             )}
             <button

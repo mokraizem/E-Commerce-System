@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { Stepper } from "@/components/stepper";
 import { type Goods, nameOf, photoPath, stateOf, toNumber } from "@/lib/goods";
+import { SIGN } from "@/lib/market";
 
 /** Several quick presses on plus or minus are saved as one change. */
 const PAUSE = 600;
@@ -109,7 +110,7 @@ export function ProductRow({ goods, hold, onChange, onDelete, onStep }: Props) {
         </button>
       </div>
       <label className="field flex w-27 max-md:w-21 items-center pl-4 text-body [--color-field:var(--color-fill)]">
-        $
+        {SIGN}
         <input
           aria-label={`Price of ${name}`}
           inputMode="decimal"

@@ -19,6 +19,7 @@ import {
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Product } from "@/lib/market";
+import pictureAt from "@/lib/picture";
 import { layOut, STALL } from "@/lib/stalls";
 
 // The market stall from the approved design. Its measurements are centimetres.
@@ -194,16 +195,19 @@ export function createWorkshop(onLoad: () => void) {
 
   function stand(product: Product, x: number, width: number, height: number) {
     const item = new Group();
-    const texture = loader.load(product.image, (loaded) => {
-      if (!product.size) {
-        // A photo is cut to a square, like everywhere else.
-        const { width: w, height: h } = loaded.image as HTMLImageElement;
-        const side = Math.min(w, h);
-        loaded.repeat.set(side / w, side / h);
-        loaded.offset.set((1 - side / w) / 2, (1 - side / h) / 2);
-      }
-      onLoad();
-    });
+    const texture = loader.load(
+      pictureAt({ src: product.image, width: 400 }),
+      (loaded) => {
+        if (!product.size) {
+          // A photo is cut to a square, like everywhere else.
+          const { width: w, height: h } = loaded.image as HTMLImageElement;
+          const side = Math.min(w, h);
+          loaded.repeat.set(side / w, side / h);
+          loaded.offset.set((1 - side / w) / 2, (1 - side / h) / 2);
+        }
+        onLoad();
+      },
+    );
     texture.colorSpace = SRGBColorSpace;
     const print = new MeshBasicMaterial({
       map: texture,

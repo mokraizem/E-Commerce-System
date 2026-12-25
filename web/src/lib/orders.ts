@@ -10,6 +10,7 @@ export type ShopOrder = {
   /** What the shop promised its customers. */
   send_by: string;
   arrives_by: string;
+  currency: string;
   total: number;
   address: { name: string; street: string; city: string; country: string };
   items: {

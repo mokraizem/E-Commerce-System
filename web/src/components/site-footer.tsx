@@ -10,6 +10,7 @@ export async function SiteFooter() {
       shops={shops}
       openShop={viewer?.role === "vendor" ? "/vendor" : "/join?as=vendor"}
       signedIn={!!viewer}
+      canShop={viewer?.role !== "admin"}
     />
   );
 }

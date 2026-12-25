@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { backend } from "@/lib/backend";
-import type { Found } from "@/lib/market";
+import { CURRENCY, type Found } from "@/lib/market";
 import {
   authenticate,
   endSession,
@@ -231,7 +231,7 @@ export async function sendShop(form: FormData): Promise<Result> {
           email,
           member_email: email,
           first_name: owner || session.name,
-          currency_code: "usd",
+          currency_code: CURRENCY,
         },
       });
   if (!answer.ok) {

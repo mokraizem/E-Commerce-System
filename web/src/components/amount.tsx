@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { dollars } from "@/lib/market";
+import { money } from "@/lib/market";
 import { animate } from "@/motion/anime";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
 
@@ -15,8 +15,8 @@ export default function Amount({ value, label }: Props) {
   useEffect(() => {
     const show = () => {
       if (digits.current)
-        // Whole amounts count in whole dollars.
-        digits.current.textContent = dollars(
+        // Whole amounts count in whole shekels.
+        digits.current.textContent = money(
           Number.isInteger(value)
             ? Math.round(shown.current.value)
             : shown.current.value,
@@ -37,7 +37,7 @@ export default function Amount({ value, label }: Props) {
   return (
     <output className="block">
       <span className="sr-only">
-        {label}, {dollars(value)}
+        {label}, {money(value)}
       </span>
       <span aria-hidden="true">
         <span ref={digits} className="tabular-nums" />

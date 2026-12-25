@@ -263,6 +263,7 @@ export type PastOrder = {
   id: string;
   /** When it was placed. */
   placed: string;
+  currency: string;
   /** With delivery. */
   total: number;
   shops: string[];

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { TextArea, TextField } from "@/components/text-field";
-import { dollars } from "@/lib/market";
+import { money, SIGN } from "@/lib/market";
 import type { Product, ProductQuery } from "@/lib/office-types";
 import {
   deleteProduct,
@@ -41,7 +41,7 @@ function priceOf({ offers }: Product) {
   const prices = offers.map((offer) => offer.price);
   if (!prices.length) return "No price";
   const [low, high] = [Math.min(...prices), Math.max(...prices)];
-  return low === high ? dollars(low) : `${dollars(low)} to ${dollars(high)}`;
+  return low === high ? money(low) : `${money(low)} to ${money(high)}`;
 }
 
 function stateOf(product: Product) {
@@ -356,7 +356,7 @@ function PriceForm({ offer }: { offer: Product["offers"][number] }) {
     >
       <div className="flex items-end gap-2">
         <TextField
-          label={`${label}, in $`}
+          label={`${label}, in ${SIGN}`}
           name="price"
           inputMode="decimal"
           defaultValue={offer.price.toFixed(2)}

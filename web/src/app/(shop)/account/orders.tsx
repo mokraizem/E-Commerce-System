@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { dollars, plural } from "@/lib/market";
+import { money, plural } from "@/lib/market";
 import type { PastOrder } from "@/lib/shops";
 import { useHere } from "@/lib/use-here";
 
@@ -41,7 +41,7 @@ export function Orders({ orders }: { orders?: PastOrder[] }) {
         </p>
       )}
       <ul>
-        {orders?.map(({ id, placed, total, shops, items }) => (
+        {orders?.map(({ id, placed, currency, total, shops, items }) => (
           <li key={id} className="border-t border-ink/15 last:border-b">
             <Link
               href={`/orders/${id}`}
@@ -73,7 +73,7 @@ export function Orders({ orders }: { orders?: PastOrder[] }) {
                 </time>
               </span>
               <span className="text-lead font-semibold tabular-nums">
-                {dollars(total)}
+                {money(total, currency)}
               </span>
             </Link>
           </li>

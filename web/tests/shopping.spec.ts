@@ -45,7 +45,7 @@ test.describe("browsing", () => {
     await expect(page).toHaveURL(/\?category=plants$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Plants");
 
-    await page.getByRole("slider", { name: "Highest price" }).fill("20");
+    await page.getByRole("slider", { name: "Highest price" }).fill("70");
     await expect(page.getByText("1 product.")).toBeVisible();
     expect(await names(cards(page))).toEqual(["Small cactus"]);
     await page.reload();
@@ -165,7 +165,7 @@ test.describe("a product", () => {
     await expect(shops.first()).toContainText("Desk Dept");
     await shops.first().getByRole("button").click();
     await expect(page.getByText("Sold by Desk Dept")).toBeVisible();
-    await page.getByRole("button", { name: "Add to bag, $250" }).click();
+    await page.getByRole("button", { name: "Add to bag, ₪830" }).click();
     await expect(bag(page)).toHaveText("Bag, 1");
   });
 

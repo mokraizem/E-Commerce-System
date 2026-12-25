@@ -8,12 +8,12 @@
     "sells": [
       "Kitchen"
     ],
-    "delivery": 8,
+    "delivery": 25,
     "products": [
       {
         "title": "White everyday mug",
         "description": "A plain white mug with a comfortable handle. Holds 300 ml and goes in the dishwasher.",
-        "price": 18,
+        "price": 60,
         "stock": 24,
         "photo": "mug.jpg",
         "category": "Kitchen"
@@ -21,7 +21,7 @@
       {
         "title": "Speckled cups and jar",
         "description": "Four small cups and a tall jar in speckled stoneware, each glazed by hand, so no two are quite the same.",
-        "price": 74,
+        "price": 245,
         "stock": 6,
         "photo": "cups.jpg",
         "category": "Kitchen"
@@ -29,7 +29,7 @@
       {
         "title": "Grey bottle vases, set of three",
         "description": "Three narrow vases for a stem or two. The tallest is 24 cm.",
-        "price": 62,
+        "price": 205,
         "stock": 8,
         "photo": "bottles.jpg",
         "category": "Kitchen"
@@ -37,7 +37,7 @@
       {
         "title": "Sky blue plates, set of four",
         "description": "Dinner plates with an uneven edge and a soft blue glaze. 26 cm across.",
-        "price": 88,
+        "price": 290,
         "stock": 10,
         "photo": "plates.jpg",
         "category": "Kitchen"
@@ -45,7 +45,7 @@
       {
         "title": "Wide shoulder vase",
         "description": "A round, matt vase in warm white. It stands well on its own, or with one big branch.",
-        "price": 95,
+        "price": 310,
         "stock": 4,
         "photo": "shoulder-vase.jpg",
         "category": "Kitchen"
@@ -53,7 +53,7 @@
       {
         "title": "Bottle and two cups",
         "description": "A tall bottle with two cups, in white stoneware with dark specks.",
-        "price": 58,
+        "price": 190,
         "stock": 7,
         "photo": "sake.jpg",
         "category": "Kitchen"
@@ -61,7 +61,7 @@
       {
         "title": "Orange casserole with lid",
         "description": "Heavy, enamelled and happy on any stove or in the oven. Enough for four to six people.",
-        "price": 129,
+        "price": 430,
         "stock": 5,
         "photo": "casserole.jpg",
         "category": "Kitchen"
@@ -69,7 +69,7 @@
       {
         "title": "Turned wood vases, pair",
         "description": "Two small vases turned from solid wood, with a glass tube inside for the water.",
-        "price": 46,
+        "price": 150,
         "stock": 9,
         "photo": "wood-vases.jpg",
         "category": "Kitchen"
@@ -88,14 +88,14 @@
     "sells": [
       "Paper"
     ],
-    "delivery": 4,
+    "delivery": 13,
     "packs": 2,
     "arrives": 3,
     "products": [
       {
         "title": "Three notebooks",
         "description": "Three sewn notebooks with plain pages, in pink, white and navy.",
-        "price": 21,
+        "price": 70,
         "stock": 30,
         "picture": "books.webp",
         "width": 23.4,
@@ -106,7 +106,7 @@
       {
         "title": "Pencil cup",
         "description": "A pink metal cup with four pencils in it.",
-        "price": 16,
+        "price": 55,
         "stock": 18,
         "picture": "pencils.webp",
         "width": 9.7,
@@ -126,14 +126,14 @@
     "sells": [
       "Toys"
     ],
-    "delivery": 5,
+    "delivery": 17,
     "packs": 1,
     "arrives": 2,
     "products": [
       {
         "title": "Wooden engine",
         "description": "A beech engine with six wheels that turn. About 20 cm long.",
-        "price": 34,
+        "price": 110,
         "stock": 12,
         "picture": "train.webp",
         "width": 19.7,
@@ -144,7 +144,7 @@
       {
         "title": "Stacking rings",
         "description": "Five painted rings and a ball on a beech stand.",
-        "price": 22,
+        "price": 75,
         "stock": 16,
         "picture": "rings.webp",
         "width": 11.1,
@@ -164,14 +164,14 @@
     "sells": [
       "Plants"
     ],
-    "delivery": 9,
+    "delivery": 30,
     "packs": 1,
     "arrives": 3,
     "products": [
       {
         "title": "Snake plant",
         "description": "Puts up with shade and with being forgotten. 47 cm tall with its pot.",
-        "price": 42,
+        "price": 140,
         "stock": 9,
         "picture": "snake.webp",
         "width": 15,
@@ -182,7 +182,7 @@
       {
         "title": "Small cactus",
         "description": "A flowering cactus in a yellow pot. Water it once a month.",
-        "price": 18,
+        "price": 60,
         "stock": 20,
         "picture": "cactus.webp",
         "width": 10.6,
@@ -202,14 +202,14 @@
     "sells": [
       "Desk"
     ],
-    "delivery": 6,
+    "delivery": 20,
     "packs": 1,
     "arrives": 1,
     "products": [
       {
         "title": "Desk lamp",
         "description": "A steel lamp with a shade that tilts. Its warm light sits 36 cm above the desk.",
-        "price": 139,
+        "price": 460,
         "stock": 7,
         "width": 21.6,
         "height": 41.6,
@@ -233,7 +233,7 @@
       {
         "title": "Compact keyboard",
         "description": "A 60% keyboard in petrol, with quiet switches.",
-        "price": 159,
+        "price": 520,
         "stock": 11,
         "width": 32.1,
         "height": 11.8,
@@ -257,7 +257,7 @@
       {
         "title": "Charging stand",
         "description": "Holds a phone upright while it charges.",
-        "price": 59,
+        "price": 195,
         "stock": 14,
         "width": 10.2,
         "height": 12.3,
@@ -283,7 +283,7 @@
     "alsoSells": [
       {
         "title": "Over-ear headphones",
-        "price": 244,
+        "price": 810,
         "stock": 6
       }
     ]
@@ -297,14 +297,14 @@
     "sells": [
       "Sound"
     ],
-    "delivery": 6,
+    "delivery": 20,
     "packs": 1,
     "arrives": 2,
     "products": [
       {
         "title": "Over-ear headphones",
         "description": "Wired or wireless, 38 hours on a charge. Every worn part can be replaced.",
-        "price": 249,
+        "price": 820,
         "stock": 8,
         "width": 20,
         "height": 18.4,
@@ -333,7 +333,7 @@
       {
         "title": "Shelf speaker",
         "description": "A cloth-covered speaker that is 18 cm tall.",
-        "price": 179,
+        "price": 590,
         "stock": 6,
         "width": 9.5,
         "height": 18.2,
@@ -357,7 +357,7 @@
       {
         "title": "Earbuds and case",
         "description": "Two earbuds in a yellow case that charges them.",
-        "price": 129,
+        "price": 430,
         "stock": 15,
         "width": 6.2,
         "height": 4.9,
@@ -381,7 +381,7 @@
       {
         "title": "Cushions, pair",
         "description": "Two soft pads for the over-ear headphones. They twist off and on by hand.",
-        "price": 24,
+        "price": 80,
         "stock": 40,
         "category": "Sound",
         "picture": "cushions.webp",
@@ -391,7 +391,7 @@
       {
         "title": "Driver",
         "description": "The part that makes the sound. One piece, for either side of the over-ear headphones.",
-        "price": 39,
+        "price": 130,
         "stock": 40,
         "category": "Sound",
         "picture": "driver.webp",
@@ -401,7 +401,7 @@
       {
         "title": "Headband strip",
         "description": "The padded strip under the band of the over-ear headphones. It clips in.",
-        "price": 14,
+        "price": 45,
         "stock": 40,
         "category": "Sound",
         "picture": "strip.webp",
@@ -420,7 +420,7 @@
     "sells": [
       "Sound"
     ],
-    "delivery": 8,
+    "delivery": 25,
     "packs": 2,
     "arrives": 5,
     "returns": 30,
@@ -428,7 +428,7 @@
     "alsoSells": [
       {
         "title": "Over-ear headphones",
-        "price": 179,
+        "price": 590,
         "stock": 2,
         "condition": "used",
         "finishes": [
@@ -438,7 +438,7 @@
       },
       {
         "title": "Shelf speaker",
-        "price": 118,
+        "price": 390,
         "stock": 1,
         "condition": "used",
         "finishes": [

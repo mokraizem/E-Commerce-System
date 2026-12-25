@@ -1,6 +1,6 @@
 # E-Commerce: multi-vendor marketplace, project plan
 
-Last updated: 2026-12-24. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done, and so are the admin dashboard (step 12) and the checkout with test payments (step 9). The vendor dashboard (step 8) is done too: products, orders, ways to pay and the shop's own settings. The admin dashboard now also covers orders, refunds, ways to pay, working inside a shop, and other admins. PayPal, cash on delivery and payouts (step 10) come next.**
+Last updated: 2026-12-25. Status: **design approved. Steps 1 to 7 (Docker, backend proof, design system, animation setup, accounts and roles, home and the market street, browse, shop and product pages) are done, and so are the admin dashboard (step 12) and the checkout with test payments (step 9). The vendor dashboard (step 8) is done too: products, orders, ways to pay and the shop's own settings. The admin dashboard now also covers orders, refunds, ways to pay, working inside a shop, and other admins. PayPal, cash on delivery and payouts (step 10) come next.**
 
 Live address: https://mokraizem-marketplace.vercel.app. Every push to `main` puts the site and the backend online there by themselves. How that works, and what is still missing online, is under "The live site" in section 3.
 
@@ -26,7 +26,7 @@ A marketplace where many vendors sell through one site. Set by Mohammed on 2026-
 |---|---|---|
 | **Customer** | See all stores, categories and items. Buy from several stores in one bag. Has a dashboard for orders, parcels, returns, address, saved payment and followed stores | Can pay a store only with a method that store has turned on |
 | **Vendor** | Create an account, then run one store in full: name, look, products, stock, prices, orders, payment methods, opening and closing the store | **Exactly one store per vendor.** The account has no access until an admin approves it |
-| **Admin** | Full dashboard over the market: approve, decline or pause shops and work inside them like their owner, move, cancel and refund orders, choose which ways to pay exist, block, rename or delete customers, set commission, manage categories and products, add and remove admins | Every admin action is written to a log |
+| **Admin** | **Can't buy and has no bag** (Mohammed, 2026-12-25), and the backend refuses it too. Full dashboard over the market: approve, decline or pause shops and work inside them like their owner, move, cancel and refund orders, choose which ways to pay exist, block, rename or delete customers, set commission, manage categories and products, add and remove admins | Every admin action is written to a log |
 
 ### Browsing and signing in
 
@@ -85,6 +85,15 @@ What this means for us:
 - **Several payments in one order** can also succeed partly (card works, PayPal is cancelled). Stores that are paid go ahead, the others stay in the bag with a clear message.
 - **Vendors who take only cash** can run up unpaid commission. Proposed: a limit, after which cash is switched off until it is settled.
 
+### Country and money
+
+Decided by Mohammed on 2026-12-25: the market is in **Palestine** and everything costs **shekels (₪)**.
+
+- One file for each side says so: `backend/src/lib/money.ts` and `web/src/lib/market.ts`.
+- `backend/src/migration-scripts/move-to-palestine.ts` moved every database over from dollars, once, at 3.30 shekels for a dollar ([Raya, 25 December 2026](https://www.raya.ps/news/1231355.html)). Prices became whole shekels under ₪20, steps of 5 under ₪300 and steps of 10 above it. It also empties the cache, because Redis would keep the dollar region for an hour and refuse every order.
+- Orders from before keep the dollars they were paid in, and are shown in dollars.
+- A postcode is optional, because many addresses here have none.
+
 ### Orders
 
 One checkout makes one customer order, split into one vendor order per store. Each vendor sees only their own part. Each part has its own parcel, delivery cost, status, return and refund.
@@ -112,12 +121,12 @@ How it works now (step 9):
 
 | # | Question | Assumption until answered |
 |---|---|---|
-| 1 | **Which country is the market in?** Decides whether Stripe and PayPal can be used at all, plus tax and currency | Stripe and PayPal are both available |
+| 1 | **Which payment company?** The market is in Palestine (Mohammed, 2026-12-25), and neither Stripe nor PayPal lists it. Proposed: cards through Lahza, applied for at Bank of Palestine, plus cash on delivery. Mohammed asks the bank about many shops, splitting a payment, fees and papers | Lahza in test mode first |
 | 2 | What commission rate? | 10% in the design, adjustable per category |
 | 3 | Is cash on delivery wanted? | Yes, as a third method |
 | 4 | Who delivers, the vendor or a market courier? | Each vendor sends their own parcels and sets the cost |
 | 5 | Name, logo and colours of the market? | Working name "Market" |
-| 6 | Languages and currency? | English and USD. Layout is ready for a right-to-left language |
+| 6 | Languages? | English. Layout is ready for a right-to-left language. The currency is decided: shekels |
 | 7 | Real product photos? | Sample models. Vendors upload their own photos later |
 | 8 | The shop page says "30 days to send it back" for the sample shops, and that the market steps in after a problem. Is that the rule for every shop? | Each shop sets its own number of days, and the market decides when a shop and a customer don't agree |
 | 9 | May shops sell used goods? | Yes, marked "Used, checked". New ones are listed first |
@@ -227,7 +236,7 @@ Vercel builds `web/` and `backend/` from `vercel.json` and puts both online toge
 - The free Hobby plan is only for personal or non-commercial use. Real sales need a paid plan.
 - **Sample data online:** with `SAMPLE_PASSWORD` in Vercel's settings (at least 8 characters, and not one from the sample files), `live.mjs` adds the eleven sample shops, Plants Store and the customer Sam, once, as soon as the photo storage works. All these accounts get that password. `PLANTS_STORE_EMAIL` sets the address Plants Store signs in with, otherwise it's `plants@example.com`. The admin isn't part of it. If the server stops halfway, the next start goes on where it was. In a test with Vercel's limits it took about 40 seconds, and visitors don't wait for it. To let it run again, delete the row `sample-data` from the table `live_version`.
 - Before emails work online, change the addresses `vendor@vendor.com` and `customer@customer.com`: those domains belong to others, who could then ask for a new password.
-- **Pictures** go out as they are (`images.unoptimized` in `web/next.config.ts`), because Vercel's resizer answers 404 when a project is made of services.
+- **Pictures:** Vercel's resizer answers 404 when a project is made of services, so `/media` makes product photos smaller itself, in four widths (`web/src/lib/picture.ts`). `next/image` picks the width, and Vercel keeps a copy of each.
 
 ## 4. Design system
 
@@ -296,7 +305,8 @@ Version 1 was for a single store and was dropped when Mohammed set the marketpla
   - Sign-in page: the same two halves as registration. Point at or press a side to open it. Once someone types, the halves stop moving.
   - Admin sign-in: the closed market at night. Pointing at a stall lights it.
   - Dark theme: the market in the evening. The site follows the system's theme, and a switch in the navigation bar overrides it. Deep petrol #12282D, raised surfaces #1F3B41, text #EEF4F3. Shops keep their own colours.
-- **Not shown yet:** add a product form, messages, favourites, the declined and paused states, email designs and the 404 page. Shown before they are coded.
+- **Approved on 2026-12-25:** the arriving parcel, sending something back, returns for the shop, messages for both sides, and adding a 3D file to a product. The 404 page was asked for directly and its picture sent.
+- **Not shown yet:** favourites. Shown before they are coded.
 
 ## 5. The five libraries
 
@@ -436,6 +446,10 @@ An admin who goes into a shop from `/office` uses the vendor's own pages (`/vend
 
 With many vendors the street shows a chosen set (followed, near, new), and "All shops" lists the rest. It never loads every stall at once.
 
+### An address without a page
+
+A stall that is closed, on the market's own street (`web/src/components/lost.tsx`). Drag its shutter up, or press the button, and one of the market's real shops opens behind it with its goods. Motion moves the shutter, the same one as in the office. It answers with 404, also for a shop or product that is gone.
+
 ### Customer: browse, shop and product
 
 | Section | Mouse interaction | Library | Without a mouse |
@@ -560,9 +574,9 @@ Each step ends with something to look at in the browser, an update to this file 
 | 6 | Home and the market street | `feat: add home and market street` | Done: the 3D street, search, true-size shelf, bag with parcels, your own stall, footer |
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, a 3D section to turn, move and come closer, how many, buying right away, finishes, shops compared, spare parts |
 | 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders and ways to pay done: columns to drag between, addresses, the email when a parcel leaves, switches for the ways to pay. Shop settings done: the sign, the awning and closing for a while |
-| 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | Done with test payments: bag by shop, saved for later, address, one payment, an order per shop, commission, emails, parcels page. A real card company waits for the country |
+| 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | Done with test payments: bag by shop, saved for later, address, one payment, an order per shop, commission, emails, parcels page. A real card company waits for the bank's answers (open question 1) |
 | 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
-| 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | |
+| 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | Design approved, being built |
 | 12 | Admin dashboard: shops, products, customers, commission, categories, log | `feat: add admin dashboard` | Done, with orders, refunds, ways to pay, working inside a shop and other admins. Problems and returns join it in step 11, payouts in the step that connects a payment company |
 | 13 | Speed, accessibility, security (including a limit on sign-in attempts) and browser testing, production image | `chore: harden and optimise for launch` | |
 
@@ -575,7 +589,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | Drag conflicts with scrolling on phones | Drag starts from a handle or a sideways move only. Buttons always work |
 | Glass makes text hard to read | Contrast checked over light, dark and photo backgrounds |
 | Mercur is young and mostly kept up by one agency | Exact versions pinned, proven in step 2 before anything depends on it |
-| A payment provider is not available in the market's country, or refuses the market | Country settled before step 9. PayPal application sent early |
+| A payment provider is not available in the market's country, or refuses the market | Stripe and PayPal don't list Palestine. Lahza is asked about marketplaces before anything is signed |
 | One vendor sees another's orders or customers | Role and store checked on the server for every request, with tests that try to break it |
 | Money errors: part refunds, part payments, rounding | Whole cents only, a ledger entry for every movement, tests for each case |
 | Vendors list illegal or fake goods | Admin approval, a list of banned goods, a report button, admin can remove a product |
@@ -636,7 +650,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | Asked for by Mohammed: products come in a random order, new with every visit, on the home page and on `/browse`. Filters narrow that order down, and "Sort by" replaces it. Asking for more goes on in the same order, so nothing comes twice |
 | 2026-12-25 | Requested by Mohammed: buy one product without the bag, choose how many on the product page, a 3D view to turn and move the product, and a bag for each user |
 | 2026-12-25 | A new name on the sign doesn't change the shop's address, so links to it keep working |
-| 2026-12-25 | Proposed, not decided: vendors can add a 3D file (.glb) to a product, so real products get the 3D view too |
+| 2026-12-25 | Decided by Mohammed: vendors can add a 3D file (.glb) to a product, so real products get the 3D view too. Its screen is approved, up to 4 MB, built in the next part |
 | 2026-12-24 | Asked for by Mohammed a second time: the admin controls everything in the market. Orders, refunds, ways to pay, customers' accounts and other admins are in the dashboard |
 | 2026-12-24 | An admin works in a shop through the vendor's own pages, so whatever a vendor can do, an admin can do too, also in a paused shop. All of it goes into the log |
 | 2026-12-24 | An order can be cancelled until the courier has it. The money goes back and the goods are for sale again. After that only money can go back |
@@ -645,6 +659,10 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | A new admin gets a link and chooses a password. The office shows the link too, because the live site can't send email yet. Someone who already shops or sells here needs another email for it |
 | 2026-12-24 | A deleted customer's orders stay, because the shops and the accounts need them |
 | 2026-12-25 | Requested by Mohammed: a caption for every product, written by the vendor. It is optional, one line of at most 90 characters, and shows on the cards and under the name on the product page. Search finds words in it too. The captions for the products that already existed are in `backend/sample/captions.json`, and `dev sample` fills them in where a product has none |
+| 2026-12-25 | Decided by Mohammed: the market is in Palestine and uses shekels. This replaces the United States and dollars, which were placeholders. How it moved over is in section 2, "Country and money" |
+| 2026-12-25 | Decided by Mohammed: an admin can't buy anything and has no bag. A customer account with an admin's email can't buy either, so the rule can't be walked around |
+| 2026-12-25 | Asked for by Mohammed: a 404 page in the market's own style |
+| 2026-12-25 | Renamed: `create-us-region.ts` is `create-the-region.ts`, and the shutter moved from the office to `web/src/components/shutter.tsx` |
 
 ## 12. Sources
 

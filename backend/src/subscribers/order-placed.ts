@@ -5,9 +5,7 @@ import type {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { finishOf } from "../lib/catalog";
 import { sendMail, siteUrl, stallPicture } from "../lib/mail";
-
-const dollars = (amount: unknown) =>
-  `$${Number(amount).toFixed(Number(amount) % 1 ? 2 : 0)}`;
+import { countryName, money } from "../lib/money";
 
 const joined = (parts: (string | null | undefined)[], by: string) =>
   parts.filter(Boolean).join(by);
@@ -56,7 +54,7 @@ export default async function orderPlaced({
       joined([at?.first_name, at?.last_name], " "),
       at?.address_1,
       joined([at?.postal_code, at?.city], " "),
-      at?.country_code?.toUpperCase(),
+      countryName(at?.country_code),
     ],
     "\n",
   );
@@ -70,9 +68,9 @@ export default async function orderPlaced({
         [
           ...parcels.map(
             ({ order, goods }) =>
-              `${order.seller?.name}, ${dollars(order.total)} with ${dollars(order.shipping_total)} delivery\n${goods}`,
+              `${order.seller?.name}, ${money(order.total)} with ${money(order.shipping_total)} delivery\n${goods}`,
           ),
-          `Total: ${dollars(total)}`,
+          `Total: ${money(total)}`,
           `It goes to:\n${address}`,
         ],
         "\n\n",
@@ -89,7 +87,7 @@ export default async function orderPlaced({
         to: order.seller!.email,
         replyTo: first.email ?? undefined,
         subject: `New order for ${order.seller!.name}`,
-        text: `Order ${order.display_id}, ${dollars(order.total)} with delivery\n${goods}\n\nSend it to:\n${address}`,
+        text: `Order ${order.display_id}, ${money(order.total)} with delivery\n${goods}\n\nSend it to:\n${address}`,
         button: { label: "See your orders", url: `${siteUrl}/vendor/orders` },
         footer: "Reply to this email to write to the customer.",
         picture: {

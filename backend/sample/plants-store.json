@@ -7,13 +7,13 @@
   ],
   "packs": 1,
   "arrives": 1,
-  "delivery": 5,
+  "delivery": 17,
   "returns": null,
   "products": [
     {
       "title": "Silver-green aglaonema",
       "description": "Broad leaves marked in silver, for a room without much sun. Keep the soil slightly damp. Not for pets that chew leaves.",
-      "price": 39,
+      "price": 130,
       "stock": 7,
       "photo": "aglaonema.jpg",
       "category": "Plants"
@@ -21,7 +21,7 @@
     {
       "title": "Lace aloe in a concrete pot",
       "description": "Small, pointed leaves with white dots. It likes a bright window and dry soil. Safe around cats and dogs.",
-      "price": 21,
+      "price": 70,
       "stock": 14,
       "photo": "lace-aloe.jpg",
       "category": "Plants"
@@ -29,7 +29,7 @@
     {
       "title": "Prickly pear cactus",
       "description": "Flat green pads with white bristles, in a two-colour pot. Handle it with gloves, give it full sun and water it once a month.",
-      "price": 26,
+      "price": 85,
       "stock": 9,
       "photo": "prickly-pear.jpg",
       "category": "Plants"
@@ -37,7 +37,7 @@
     {
       "title": "Round terracotta pot with saucer",
       "description": "Unglazed clay lets the soil dry evenly, which is what cacti and succulents want. The saucer catches the extra water.",
-      "price": 22,
+      "price": 75,
       "stock": 20,
       "photo": "terracotta-pot.jpg",
       "category": "Plants"
@@ -45,7 +45,7 @@
     {
       "title": "Yellow metal watering can",
       "description": "For the balcony or the garden. The long spout reaches the soil under the leaves, and the rose on the end turns the stream into a soft shower.",
-      "price": 35,
+      "price": 115,
       "stock": 8,
       "photo": "watering-can.jpg",
       "category": "Plants"
@@ -53,7 +53,7 @@
     {
       "title": "Blue cactus in terracotta",
       "description": "A blue-green column cactus in a clay pot. Put it in your sunniest window and let the soil dry out completely before you water it.",
-      "price": 18,
+      "price": 60,
       "stock": 14,
       "photo": "blue-cactus.jpg",
       "category": "Plants"
@@ -61,7 +61,7 @@
     {
       "title": "Zebra haworthia in a mint pot",
       "description": "A small succulent with white stripes that fits on a windowsill or a desk. A little water every two weeks is enough. Safe around cats and dogs.",
-      "price": 16,
+      "price": 55,
       "stock": 18,
       "photo": "zebra-haworthia.jpg",
       "category": "Plants"
@@ -69,7 +69,7 @@
     {
       "title": "Fiddle-leaf fig",
       "description": "A young fig with large, violin-shaped leaves. Give it a bright spot and leave it there, because it drops leaves when it is moved around. Not for pets that chew leaves.",
-      "price": 43,
+      "price": 140,
       "stock": 5,
       "photo": "fiddle-leaf-fig.jpg",
       "category": "Plants"
@@ -77,7 +77,7 @@
     {
       "title": "Snake plant",
       "description": "Upright, dark green and hard to kill. Copes with a dim corner and wants water only every two to three weeks. Not for pets that chew leaves.",
-      "price": 43,
+      "price": 140,
       "stock": 9,
       "photo": "snake-plant.jpg",
       "category": "Plants"
@@ -85,7 +85,7 @@
     {
       "title": "Monstera in a white pot",
       "description": "Big split leaves on a plant that is already full. Likes bright light away from direct sun, and water when the top of the soil is dry. Keep it away from cats and dogs, they get sick if they chew it.",
-      "price": 49,
+      "price": 160,
       "stock": 6,
       "photo": "monstera.jpg",
       "category": "Plants"

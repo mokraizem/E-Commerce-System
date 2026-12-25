@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { arrival, dollars, plural, type SentParcel } from "@/lib/market";
+import { arrival, money, plural, type SentParcel } from "@/lib/market";
 import { paintOf } from "@/lib/stalls";
 import { animate, stagger } from "@/motion/anime";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
@@ -55,7 +55,8 @@ export function Parcels({ parcels, isNew }: Props) {
         ))}
       </ul>
       <p className="mt-6 text-[19px] font-semibold">
-        {dollars(total)} for {plural(parcels.length, "parcel")}, with delivery
+        {money(total, parcels[0]?.currency)} for{" "}
+        {plural(parcels.length, "parcel")}, with delivery
       </p>
     </>
   );
@@ -79,6 +80,7 @@ type ParcelProps = {
 
 function Parcel({ parcel, isOpen, onPress }: ParcelProps) {
   const { shop, items, delivery, total, cancelled, refunded, stage } = parcel;
+  const { currency } = parcel;
   return (
     <li
       style={paintOf(shop)}
@@ -137,14 +139,14 @@ function Parcel({ parcel, isOpen, onPress }: ParcelProps) {
                     {finish ? `${name}, ${finish.toLowerCase()}` : name}
                   </strong>
                   {count > 1 && `${count} times `}
-                  {dollars(price)}
+                  {money(price, currency)}
                 </span>
               </li>
             ))}
           </ul>
           <p className="mt-5">
-            Order {parcel.number}, {dollars(total)}
-            {delivery > 0 && ` with ${dollars(delivery)} delivery`}.{" "}
+            Order {parcel.number}, {money(total, currency)}
+            {delivery > 0 && ` with ${money(delivery, currency)} delivery`}.{" "}
             <Link
               href={`/shops/${shop.handle}`}
               className="inline-flex min-h-11 items-center underline underline-offset-3"

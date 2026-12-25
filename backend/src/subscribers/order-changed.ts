@@ -4,6 +4,7 @@ import type {
 } from "@medusajs/framework/subscribers";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { sendMail, siteUrl, stallPicture } from "../lib/mail";
+import { money } from "../lib/money";
 
 export const ORDER_REFUNDED = "order.refunded-by-admin";
 export const ORDER_CALLED_OFF = "order.called-off-by-admin";
@@ -21,6 +22,7 @@ export default async function orderChanged({
       entity: "order",
       fields: [
         "display_id",
+        "currency_code",
         "email",
         "seller.name",
         "seller.email",
@@ -48,7 +50,7 @@ export default async function orderChanged({
       replyTo: seller.email,
       subject: cancelled
         ? `Your order from ${seller.name} is cancelled`
-        : `You get $${data.amount?.toFixed(2)} back`,
+        : `You get ${money(data.amount, order.currency_code)} back`,
       text: cancelled
         ? `An admin of the market cancelled it. They wrote: ${data.reason}\n\nWhat you paid for it goes back to you.`
         : `It is for your order from ${seller.name}. An admin of the market wrote: ${data.reason}`,

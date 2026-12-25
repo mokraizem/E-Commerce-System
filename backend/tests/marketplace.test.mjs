@@ -6,8 +6,8 @@ import { before, test } from "node:test";
 const API = process.env.API_URL ?? "http://localhost:9000";
 const run = Date.now().toString(36);
 const password = "test-only-password";
-const country = "us";
-const currency_code = "usd";
+const country = "ps";
+const currency_code = "ils";
 
 async function call(method, path, headers = {}, body) {
   const res = await fetch(API + path, {

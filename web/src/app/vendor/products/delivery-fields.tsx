@@ -1,5 +1,6 @@
 import { TextField } from "@/components/text-field";
 import { type Delivery, toNumber } from "@/lib/goods";
+import { SIGN } from "@/lib/market";
 
 export type DeliveryTexts = Record<keyof Delivery, string>;
 
@@ -21,7 +22,7 @@ export const toDelivery = ({
 });
 
 const labels = [
-  ["fee", "Costs, in $"],
+  ["fee", `Costs, in ${SIGN}`],
   ["packs", "Days to pack"],
   ["arrives", "Days to arrive"],
 ] as const;

@@ -318,7 +318,7 @@ test("a file that isn't a photo never opens on the site", async ({
       name: `Files ${id}`,
       email,
       member_email: email,
-      currency_code: "usd",
+      currency_code: "ils",
     },
   });
   const shop = (await created.json()).seller.id;

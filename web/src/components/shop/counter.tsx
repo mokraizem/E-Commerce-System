@@ -7,8 +7,9 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { footprint, TrueSize } from "@/components/true-size";
 import { countOf, useBag } from "@/lib/bag";
+import { useCanShop } from "@/lib/can-shop";
 import {
-  dollars,
+  money,
   type Product,
   productPath,
   type Shop,
@@ -106,6 +107,7 @@ function Item(props: ItemProps) {
   const { product, canDrag, active, inBag, onAdd, onMove } = props;
   const { name, price, condition } = product;
   const refused = whyNot(product);
+  const canShop = useCanShop();
   const item = useRef<HTMLLIElement>(null);
   const dragged = useRef(false);
 
@@ -161,17 +163,19 @@ function Item(props: ItemProps) {
           {name}
         </Link>
         <span>
-          {dollars(price)}
+          {money(price)}
           {condition && `, ${condition.toLowerCase()}`}
         </span>
-        <Button
-          disabled={!!refused}
-          onClick={onAdd}
-          aria-label={refused ? undefined : `Add ${name} to bag`}
-          className="mt-auto mb-5 min-h-11! bg-[#15181a]! text-white! hover:bg-[#15181a]/85!"
-        >
-          {refused ?? (inBag ? `In bag, ${inBag}` : "Add to bag")}
-        </Button>
+        {canShop && (
+          <Button
+            disabled={!!refused}
+            onClick={onAdd}
+            aria-label={refused ? undefined : `Add ${name} to bag`}
+            className="mt-auto mb-5 min-h-11! bg-[#15181a]! text-white! hover:bg-[#15181a]/85!"
+          >
+            {refused ?? (inBag ? `In bag, ${inBag}` : "Add to bag")}
+          </Button>
+        )}
       </div>
     </m.li>
   );

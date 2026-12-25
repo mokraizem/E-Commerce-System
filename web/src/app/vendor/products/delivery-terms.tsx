@@ -3,14 +3,14 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/button";
 import type { Delivery } from "@/lib/goods";
-import { dollars, plural } from "@/lib/market";
+import { money, plural } from "@/lib/market";
 import { saveDelivery } from "./actions";
 import { DeliveryFields, toDelivery, toTexts } from "./delivery-fields";
 
 const AWAY = "We can't reach the market right now. Try again soon.";
 
 const say = ({ fee, packs, arrives }: Delivery) =>
-  `${fee ? `Delivery costs ${dollars(fee)}` : "Delivery is free"}. You pack in ${plural(packs, "day")}, and it arrives in ${plural(arrives, "day")}.`;
+  `${fee ? `Delivery costs ${money(fee)}` : "Delivery is free"}. You pack in ${plural(packs, "day")}, and it arrives in ${plural(arrives, "day")}.`;
 
 /** What a customer pays for a parcel from this shop. */
 export function DeliveryTerms({ delivery }: { delivery: Delivery | null }) {

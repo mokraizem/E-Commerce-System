@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useBag } from "@/lib/bag";
+import { useCanShop } from "@/lib/can-shop";
 import {
   arrival,
-  dollars,
+  money,
   type Product,
   productPath,
   whyNot,
@@ -20,19 +21,20 @@ type Props = { product: Product; inBag: number; onAdd: () => void };
 export function ProductCard({ product, inBag, onAdd }: Props) {
   const { name, caption, price, image, shop, condition } = product;
   const refused = whyNot(product);
+  const canShop = useCanShop();
   const card = useInMiddle<HTMLLIElement>();
   return (
     // Dragging is an extra. The button does the same job for keyboard and touch.
     <li
       ref={card}
-      draggable={!refused}
+      draggable={canShop && !refused}
       onDragStart={(event) => {
         event.dataTransfer.setData(PRODUCT_DRAG_TYPE, name);
         useBag.setState({ dragged: product });
         event.dataTransfer.effectAllowed = "copy";
       }}
       style={paintOf(shop)}
-      className="group flex cursor-grab flex-col active:cursor-grabbing"
+      className={`group flex flex-col ${canShop ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
       <Link
         href={productPath(product)}
@@ -67,7 +69,7 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
       </Link>
       <div className="mt-3 flex justify-between gap-3 font-semibold">
         <h2>{name}</h2>
-        <span>{dollars(price)}</span>
+        <span>{money(price)}</span>
       </div>
       {caption && <p className="mt-0.5 text-muted text-pretty">{caption}</p>}
       <Link
@@ -86,14 +88,16 @@ export function ProductCard({ product, inBag, onAdd }: Props) {
         <span className="text-muted">
           {shop.arrives !== undefined && arrival(shop.arrives)}
         </span>
-        <Button
-          look="quiet"
-          disabled={!!refused}
-          onClick={onAdd}
-          aria-label={refused ? undefined : `Add ${name} to bag`}
-        >
-          {refused ?? (inBag ? `In bag, ${inBag}` : "Add to bag")}
-        </Button>
+        {canShop && (
+          <Button
+            look="quiet"
+            disabled={!!refused}
+            onClick={onAdd}
+            aria-label={refused ? undefined : `Add ${name} to bag`}
+          >
+            {refused ?? (inBag ? `In bag, ${inBag}` : "Add to bag")}
+          </Button>
+        )}
       </div>
     </li>
   );

@@ -43,7 +43,7 @@ async function buy(request: APIRequestContext, mugs: number, bowls = 0) {
         street: "1 Test Street",
         city: "Springfield",
         postcode: "10001",
-        country: "us",
+        country: "ps",
       },
     },
   });

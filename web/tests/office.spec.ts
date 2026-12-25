@@ -104,11 +104,11 @@ test("a shop's details and products can be changed", async ({ page }) => {
   await expect(plant.getByText("Write a price like")).toBeVisible();
   await price.fill("41,50");
   await plant.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(plant.getByText("$41.50")).toBeVisible();
+  await expect(plant.getByText("₪41.50")).toBeVisible();
   await price.fill(old);
   await plant.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    plant.getByText(`$${Number(old)}`, { exact: true }),
+    plant.getByText(`₪${Number(old)}`, { exact: true }),
   ).toBeVisible();
 });
 
@@ -197,7 +197,7 @@ test("commission and categories", async ({ page }) => {
   });
   const old = await usual.inputValue();
   await usual.fill("12");
-  await expect(commission).toContainText("the market keeps $6 ");
+  await expect(commission).toContainText("the market keeps ₪24 ");
   await expect(commission).toContainText("pays the usual 12%");
   await usual.fill(old);
   await expect(commission).toContainText(`pays the usual ${old}%`);
@@ -281,4 +281,26 @@ test("a customer sees only the sign-in form of the office", async ({
   await expect(
     page.getByRole("heading", { name: "Shops", exact: true }),
   ).toBeHidden();
+});
+
+test("an admin has no bag and can't buy", async ({ page }) => {
+  await openOffice(page);
+  for (const path of [
+    "/",
+    "/browse",
+    "/shops/clay-grain",
+    "/products/desk-lamp",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "Office" })).toBeVisible();
+    await expect(page.getByRole("status", { name: "Bag" })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /to bag|^Buy it now|^Add for/ }),
+    ).toHaveCount(0);
+  }
+  await expect(page.getByText("Admins look after the market")).toBeVisible();
+  for (const path of ["/bag", "/bag/pay"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/office$/);
+  }
 });

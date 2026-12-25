@@ -11,7 +11,7 @@ import {
 import type { Result } from "@/app/actions";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
-import { dollars } from "@/lib/market";
+import { money } from "@/lib/market";
 import { type Category, MOST } from "@/lib/office-types";
 import {
   addCategory,
@@ -21,7 +21,7 @@ import {
 } from "./actions";
 import { PANEL, Problem, Section, StateButton, useChange } from "./parts";
 
-const SALE = 50;
+const SALE = 200;
 
 type Props = { usual: number; categories: Category[] };
 
@@ -45,9 +45,9 @@ export function Commission({ usual, categories }: Props) {
           )}
         </RateSlider>
         <p>
-          On a ${SALE} sale the market keeps {dollars(cut)} and the shop gets{" "}
-          {dollars(SALE - cut)}. Orders that were already placed keep their old
-          rate.
+          On a {money(SALE)} sale the market keeps {money(cut)} and the shop
+          gets {money(SALE - cut)}. Orders that were already placed keep their
+          old rate.
         </p>
       </div>
       <Categories usual={usual} saved={categories} />

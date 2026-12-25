@@ -7,17 +7,19 @@ import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { ProductCard } from "@/components/product-card";
 import { countOf, useBag } from "@/lib/bag";
+import { useCanShop } from "@/lib/can-shop";
 import {
   type Category,
   type Filter,
   type Found,
+  money,
   plural,
   type Shop,
   sorts,
 } from "@/lib/market";
 import { useFlip } from "@/motion/use-flip";
 
-const STEP = 10; // dollars
+const STEP = 10; // shekels
 const PAUSE = 180; // ms after the slider's last move
 
 type Props = {
@@ -45,6 +47,7 @@ export function Browse({
   const [{ products, count }, setFound] = useState(found);
   const [failed, setFailed] = useState(false);
   const { items, add } = useBag();
+  const canShop = useCanShop();
   const grid = useRef<HTMLUListElement>(null);
   const flip = useFlip(grid);
   const latest = useRef(0);
@@ -135,12 +138,12 @@ export function Browse({
         <div className="flex flex-wrap items-center gap-x-7 gap-y-2 [--color-field:var(--color-fill)]">
           <label className="flex max-w-105 flex-[1_1_300px] items-center gap-3">
             <span className="min-w-24 whitespace-nowrap tabular-nums">
-              {max < limit ? `Up to $${max}` : "Any price"}
+              {max < limit ? `Up to ${money(max)}` : "Any price"}
             </span>
             <input
               type="range"
               aria-label="Highest price"
-              aria-valuetext={max < limit ? `$${max}` : "Any price"}
+              aria-valuetext={max < limit ? money(max) : "Any price"}
               min={lowest}
               max={limit}
               step={STEP}
@@ -181,9 +184,11 @@ export function Browse({
             >
               {plural(count, "product")}.
             </m.span>{" "}
-            <span className="pointer-coarse:hidden">
-              Drag one onto the bag to add it.
-            </span>
+            {canShop && (
+              <span className="pointer-coarse:hidden">
+                Drag one onto the bag to add it.
+              </span>
+            )}
           </p>
         </div>
       </div>

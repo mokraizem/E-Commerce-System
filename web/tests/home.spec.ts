@@ -159,7 +159,7 @@ test("the bag sorts products into a parcel from each shop", async ({
   await expect(parcels).toHaveCount(1);
   await product(other).dragTo(bag.getByText("Fill one bag"));
   await expect(parcels).toHaveCount(2);
-  await expect(bag.getByText(/^Bag total, \$\d+$/)).toBeAttached();
+  await expect(bag.getByText(/^Bag total, ₪\d+$/)).toBeAttached();
 
   await bag
     .getByRole("region", { name: `Parcel from ${shopOf(other)}` })

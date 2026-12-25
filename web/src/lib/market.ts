@@ -99,6 +99,7 @@ export type CheckoutOptions = {
 export type SentParcel = {
   number: number;
   shop: Shop;
+  currency: string;
   total: number;
   delivery: number;
   paid: boolean;
@@ -157,10 +158,29 @@ export type Rates = {
   categories: Record<string, number>;
 };
 
-/** "$24" or "$24.50". Sums of prices are rounded to whole cents. */
-export function dollars(amount: number) {
-  const cents = Math.round(amount * 100);
-  return `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+/** What the market sells in. */
+export const SIGN = "₪";
+export const CURRENCY = "ils";
+
+/** Orders from before the market moved to shekels stay in dollars. */
+export const signOf = (currency: string) => (currency === "usd" ? "$" : SIGN);
+
+/** "₪24" or "₪24.50". Sums of prices are rounded to whole agorot. */
+export function money(amount: number, currency = CURRENCY) {
+  const agorot = Math.round(amount * 100);
+  return `${signOf(currency)}${(agorot / 100).toFixed(agorot % 100 ? 2 : 0)}`;
+}
+
+/** Browsers call Palestine "Palestinian Territories". */
+export function countryName(code: string) {
+  if (code.toLowerCase() === "ps") return "Palestine";
+  try {
+    return new Intl.DisplayNames("en", { type: "region" }).of(
+      code.toUpperCase(),
+    );
+  } catch {
+    return code;
+  }
 }
 
 /** What one offer costs with delivery. */

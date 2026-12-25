@@ -8,9 +8,9 @@ import { TextField } from "@/components/text-field";
 import { type BagItem, type Parcel, parcelsOf, useBag } from "@/lib/bag";
 import {
   type CheckoutOptions,
-  dollars,
   type Method,
   methods,
+  money,
   plural,
   productPath,
   withFinish,
@@ -224,7 +224,7 @@ function Checkout(props: CheckoutProps) {
                 className="basis-full"
               />
               <TextField
-                label="Street and number"
+                label="Street and building"
                 name="street"
                 autoComplete="street-address"
                 maxLength={200}
@@ -240,7 +240,7 @@ function Checkout(props: CheckoutProps) {
                 className="flex-[2_1_220px]"
               />
               <TextField
-                label="Postcode"
+                label="Postcode, if any"
                 name="postcode"
                 autoComplete="postal-code"
                 maxLength={20}
@@ -307,7 +307,7 @@ function Checkout(props: CheckoutProps) {
             <div className="mt-3 border-t border-white/25 pt-3">
               <p className="flex justify-between gap-3 font-semibold">
                 <span>{paidBy[way.id]}</span>
-                <span>{dollars(sumOf(parcels))}</span>
+                <span>{money(sumOf(parcels))}</span>
               </p>
               <p>{parcels.map((p) => p.shop.name).join(", ")}</p>
             </div>
@@ -342,7 +342,7 @@ function Row({
           style={{ background: shop.dot }}
         />
         <strong>{shop.name}</strong>
-        <span>{dollars(sumOf([parcel]))}</span>
+        <span>{money(sumOf([parcel]))}</span>
       </span>
       {taken.length ? (
         <span className="font-semibold">

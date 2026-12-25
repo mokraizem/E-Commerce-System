@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Stepper } from "@/components/stepper";
 import { countOf, mostOf, newOrder, useBag } from "@/lib/bag";
-import { dollars, type Offer, whyNot } from "@/lib/market";
+import { useCanShop } from "@/lib/can-shop";
+import { money, type Offer, whyNot } from "@/lib/market";
 import { useSignInWindow } from "@/lib/sign-in-window";
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 /** How many, into the bag or straight to paying. Once it is in the bag, the number is the bag's own. */
 export function Buy({ offer, canPay }: Props) {
   const router = useRouter();
+  const canShop = useCanShop();
   const openSignIn = useSignInWindow((w) => w.open);
   const { items, add, setCount } = useBag();
   const [wanted, setWanted] = useState(1);
@@ -27,7 +29,7 @@ export function Buy({ offer, canPay }: Props) {
   const count = inBag || Math.min(wanted, most);
   const refused = whyNot(offer);
   const { delivery } = offer.shop;
-  const total = dollars(offer.price * count + (delivery ?? 0));
+  const total = money(offer.price * count + (delivery ?? 0));
 
   function pay() {
     if (canPay)
@@ -46,6 +48,13 @@ export function Buy({ offer, canPay }: Props) {
     go.current();
   }, [canPay]);
 
+  if (!canShop)
+    return (
+      <p className="font-semibold">
+        {total} {delivery === undefined ? "plus delivery" : "delivered"}. Admins
+        look after the market and can't buy in it.
+      </p>
+    );
   if (refused)
     return (
       <Button disabled className="min-h-14! text-[19px]">

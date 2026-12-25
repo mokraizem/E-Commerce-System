@@ -3,16 +3,21 @@ import type { ReactNode } from "react";
 import type { Shop } from "@/lib/market";
 import { ThemeSwitch } from "./theme-switch";
 
-type Props = { shops: Shop[]; openShop: string; signedIn: boolean };
+type Props = {
+  shops: Shop[];
+  openShop: string;
+  signedIn: boolean;
+  canShop: boolean;
+};
 
 /** Each shop's name lights up in its own colour. */
-export function Footer({ shops, openShop, signedIn }: Props) {
+export function Footer({ shops, openShop, signedIn, canShop }: Props) {
   return (
     <footer className="scheme-dark bg-[#15181a] pt-18 pb-10 text-white">
       <div className="page-width grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-8 gap-y-10">
         <Column title="Buy">
           <Item href="/browse">All products</Item>
-          <Item href="/bag">Your bag</Item>
+          {canShop && <Item href="/bag">Your bag</Item>}
         </Column>
         {shops.length > 0 && (
           <Column title="Shops">

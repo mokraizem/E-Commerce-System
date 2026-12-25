@@ -54,7 +54,7 @@ async function signUpVendor(name, isOpen = true) {
     name: `${name} goods ${run}`,
     email,
     member_email: email,
-    currency_code: "usd",
+    currency_code: "ils",
   });
   if (isOpen) await ok("POST", `/admin/sellers/${seller.id}/approve`, admin);
   return { seller, headers: { ...(await signIn("member", email)), "x-seller-id": seller.id } };
@@ -279,7 +279,7 @@ test("a shop that sells another shop's product can't rename, hide or delete it",
     inventory_items: [
       { title: "Borrowed", required_quantity: 1, stock_levels: [{ location_id: stock_locations[0].id, stocked_quantity: 1 }] },
     ],
-    prices: [{ amount: 20, currency_code: "usd" }],
+    prices: [{ amount: 20, currency_code: "ils" }],
   });
   const borrowed = (await goodsOf(audio)).goods.find((g) => g.id === offer.id);
   assert.equal(borrowed.borrowed, true);

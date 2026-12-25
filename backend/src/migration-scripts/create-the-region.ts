@@ -9,13 +9,10 @@ import {
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { linkSellerRegionsWorkflow } from "@mercurjs/core/workflows";
-
-// Placeholders until Mohammed picks the market's country and currency.
-const country = "us";
-const currency_code = "usd";
+import { COUNTRY, CURRENCY } from "../lib/money";
 
 /** Runs once, after create-storefront-key. A shop can only set prices in a currency that the market sells in. */
-export default async function createUsRegion({ container }: ExecArgs) {
+export default async function createTheRegion({ container }: ExecArgs) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
   const { data: regions } = await query.graph({
     entity: "region",
@@ -29,8 +26,8 @@ export default async function createUsRegion({ container }: ExecArgs) {
       regions: [
         {
           name: "Market",
-          currency_code,
-          countries: [country],
+          currency_code: CURRENCY,
+          countries: [COUNTRY.code],
           // The built-in provider accepts any order without money, so it must never run on the live site.
           payment_providers:
             process.env.NODE_ENV === "production" ? [] : ["pp_system_default"],
