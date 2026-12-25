@@ -1,0 +1,58 @@
+ROUTES
+
+On this PC, put http://localhost:3000 in front.
+On the live site, put https://mokraizem-marketplace.vercel.app in front.
+NAME, ID, NUMBER and FILE stand for a real one, for example /shops/plants-store.
+
+
+EVERYONE
+
+"/"                  -> "The market: the street of shops, search, products and filters. Customers land here after signing in"
+"/browse"            -> "All products, with filters for category, shop and price"
+"/shops/NAME"        -> "One shop and its products"
+"/products/NAME"     -> "One product, and the shops that sell it"
+"/bag"               -> "The shopping bag (admins have none)"
+"/sign-in"           -> "Sign in as a customer or a vendor"
+"/sign-in?as=vendor" -> "Sign in, starting on vendor"
+"/join"              -> "Register as a customer or a vendor"
+"/join?as=vendor"    -> "Register, starting on vendor"
+"/forgot-password"   -> "Ask for an email to choose a new password"
+"/new-password"      -> "Choose the new password (opens from the link in that email)"
+"any other address"  -> "The 404 page"
+
+CUSTOMERS
+
+"/account"               -> "My page: what is on the way, orders, returns, my details, followed shops"
+"/bag/pay"               -> "Pay: way to pay, address and total"
+"/orders/ID"             -> "One order: its parcels and where they are"
+"/orders/ID/back/NUMBER" -> "Send something back from one parcel"
+"/returns/ID"            -> "One return: what to write on the box, and where it is"
+"/messages"              -> "Messages with shops"
+"/messages?with=NAME"    -> "Messages with one shop"
+
+VENDORS
+
+"/vendor"                  -> "Apply to open a shop, and see if it is approved"
+"/vendor/orders"           -> "The shop's orders: pack them and hand them to the courier"
+"/vendor/returns"          -> "Boxes that come back, and the shop's rules for returns"
+"/vendor/messages"         -> "Messages with customers"
+"/vendor/messages?with=ID" -> "Messages with one customer"
+"/vendor/payments"         -> "Ways to pay, and the commission owed on cash orders"
+"/vendor/shop"             -> "My shop: its sign, its awning, and closing it for a while"
+"/vendor/products"         -> "My products: price, stock, order, hide, delete, delivery"
+"/vendor/products/new"     -> "Add a product"
+"/vendor/products/ID"      -> "Change one product"
+
+ADMINS
+
+"/office"      -> "Sign in as an admin. After that: the admin dashboard"
+"/office/join" -> "Become an admin (opens from the link another admin sends)"
+
+USED BY THE SITE ITSELF (not pages to open)
+
+"/media/FILE"             -> "Delivers photos and 3D files"
+"/live/customer"          -> "Tells a customer's open page that a message came in"
+"/live/shop"              -> "Tells a vendor's open page that a message came in"
+"/vendor/products/photos" -> "Receives product photos"
+"/vendor/products/model"  -> "Receives a product's 3D file"
+"/returns/photos"         -> "Receives photos for a return"

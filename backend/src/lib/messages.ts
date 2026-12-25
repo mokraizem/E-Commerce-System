@@ -8,6 +8,7 @@ import { z } from "@medusajs/framework/zod";
 import type { Talk } from "../modules/aftercare/models/talk";
 import { aftercareOf, shortName, tell } from "./aftercare";
 import { listCatalog } from "./catalog";
+import { announce } from "./live";
 import { siteUrl, stallPicture } from "./mail";
 import { ordersOf } from "./parcels";
 
@@ -246,6 +247,7 @@ export async function writeNote(
     },
     { timeout: 30 },
   );
+  await announce(scope, seller_id, customer_id);
 
   const [[seller], customers] = await Promise.all([
     sellersOf(scope, [seller_id]),

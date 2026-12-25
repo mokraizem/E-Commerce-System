@@ -7,7 +7,7 @@ set "ARGS="
 for /f "tokens=1,*" %%a in ("%*") do set "ARGS=%%b"
 
 if "%CMD%"=="" goto help
-for %%c in (up start stop down restart status logs open test check format build prod add admin sample shell help) do if /i "%CMD%"=="%%c" goto docker_check
+for %%c in (up start stop down restart status logs open test check format build prod add admin accounts sample shell help) do if /i "%CMD%"=="%%c" goto docker_check
 echo Unknown command: %CMD%
 echo.
 call :show_help
@@ -114,6 +114,16 @@ if errorlevel 1 exit /b 1
 docker compose exec backend npx medusa exec ./src/scripts/add-sample-shops.ts
 exit /b %errorlevel%
 
+:accounts
+call :need_backend
+if errorlevel 1 exit /b 1
+docker compose exec -T backend node accounts.mjs > "%TEMP%\market-accounts.txt"
+set "RESULT=%errorlevel%"
+if "%RESULT%"=="0" clip < "%TEMP%\market-accounts.txt"
+del "%TEMP%\market-accounts.txt"
+if "%RESULT%"=="0" echo Copied. In Vercel's settings, paste it as the value of ACCOUNTS. Treat it like a password.
+exit /b %RESULT%
+
 :need_backend
 docker compose up --build --detach --wait backend
 if not errorlevel 1 exit /b 0
@@ -148,6 +158,7 @@ echo   format    Fix code style
 echo   add NAME  Add an npm package to the site, for example: dev add zod
 echo   shell     Open a terminal inside the web container
 echo   admin     Create an admin: dev admin EMAIL PASSWORD. They sign in at /office
+echo   accounts  Copy all accounts as one line, for the live site
 echo   sample    Add eleven sample vendors with open shops and products
 echo.
 echo   build     Build the production image

@@ -9,6 +9,8 @@ type Options = {
   token?: string;
   /** The shop a vendor request is about. */
   shop?: string;
+  /** The internet address of who is asking, for signing in. */
+  visitor?: string;
 };
 export type Answer<T> =
   { ok: true; data: T } | { ok: false; status: number; message: string };
@@ -17,7 +19,7 @@ export type Answer<T> =
 async function send<T>(
   method: Method,
   path: string,
-  { body, token, shop }: Options,
+  { body, token, shop, visitor }: Options,
   extra?: Record<string, string>,
 ): Promise<Answer<T>> {
   const isFile = body instanceof FormData || body instanceof Blob;
@@ -29,6 +31,7 @@ async function send<T>(
       ...(!isFile && { "content-type": "application/json" }),
       ...(token && { authorization: `Bearer ${token}` }),
       ...(shop && { "x-seller-id": shop }),
+      ...(visitor && { "x-visitor": visitor }),
       ...extra,
     },
     body: isFile || body === undefined ? body : JSON.stringify(body),
@@ -66,6 +69,21 @@ export const backend = {
   delete: <T>(path: string, options?: Options) =>
     call<T>("DELETE", path, options),
 };
+
+/** An answer that stays open. */
+export const stream = (
+  path: string,
+  { token, shop }: Options,
+  signal: AbortSignal,
+) =>
+  fetch(new URL(path, url), {
+    cache: "no-store",
+    signal,
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(shop && { "x-seller-id": shop }),
+    },
+  });
 
 export const getPhoto = (file: string) =>
   fetch(`${url}/photos/${encodeURIComponent(file)}`, { cache: "no-store" });

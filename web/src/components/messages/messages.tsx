@@ -27,6 +27,7 @@ type Props = Omit<ConversationProps, "talk" | "person"> & {
   empty: React.ReactNode;
 };
 
+/** Only in case the line to the market is down. */
 const EVERY = 20_000;
 
 /** Everyone someone writes with, and the open conversation next to them. */
@@ -45,16 +46,35 @@ export function Messages({
   const isNew = open?.last?.is_new;
   const id = open?.id;
 
+  // New messages come in by themselves, while the page is in sight.
   useEffect(() => {
-    const look = () =>
-      document.visibilityState === "visible" && router.refresh();
+    let line: EventSource | undefined;
+    const call = () => {
+      line = new EventSource(`/live/${rest.side}`);
+      line.onmessage = () => router.refresh();
+      // After a break, something can have come in meanwhile.
+      line.onerror = () => {
+        if (line) line.onopen = () => router.refresh();
+      };
+    };
+    const look = () => {
+      if (document.visibilityState === "hidden") {
+        line?.close();
+        line = undefined;
+        return;
+      }
+      if (!line || line.readyState === EventSource.CLOSED) call();
+      router.refresh();
+    };
+    if (document.visibilityState === "visible") call();
     const timer = setInterval(look, EVERY);
     document.addEventListener("visibilitychange", look);
     return () => {
+      line?.close();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [router]);
+  }, [router, rest.side]);
   useEffect(() => {
     if (id && isNew) onSeen?.(id).catch(() => {});
   }, [id, isNew, onSeen]);

@@ -24,7 +24,7 @@ Addresses with NAME or ID are patterns, not links: put a shop's or product's own
 
 | Page | On this PC | Live | What it is for | Who can open it |
 |---|---|---|---|---|
-| `/bag/pay` | <http://localhost:3000/bag/pay> | <https://mokraizem-marketplace.vercel.app/bag/pay> | Pay: method, address and total. On this PC it is a test and no money moves. The live site has no way to pay yet | Signed-in customers |
+| `/bag/pay` | <http://localhost:3000/bag/pay> | <https://mokraizem-marketplace.vercel.app/bag/pay> | Pay: method, address and total. On this PC cards are a test and no money moves. The live site takes cash on delivery once the admin and the shop turn it on | Signed-in customers |
 | `/orders/ID` | `http://localhost:3000/orders/ID` | `https://mokraizem-marketplace.vercel.app/orders/ID` | The parcels of one order and where they are | The customer who ordered |
 | `/orders/ID/back/NUMBER` | `http://localhost:3000/orders/ID/back/NUMBER` | `https://mokraizem-marketplace.vercel.app/orders/ID/back/NUMBER` | Choose what goes back from one parcel, and why | The customer who ordered |
 | `/returns/ID` | `http://localhost:3000/returns/ID` | `https://mokraizem-marketplace.vercel.app/returns/ID` | A box that goes back: what to write on it and where it is | The customer who sends it |

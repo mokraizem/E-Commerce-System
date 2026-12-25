@@ -336,6 +336,38 @@ test("customers and shops write to each other without seeing an address", async 
   assert.deepEqual((await log(shop.id))[0].slice(0, 2), ["shops.messages", shop.name]);
 });
 
+test("both sides hear about a new message at once, and nobody else does", async () => {
+  const talk = `/storefront/messages/${shop.handle}`;
+  const listen = async (path, headers) => {
+    const closer = new AbortController();
+    const res = await fetch(API + path, { headers, signal: closer.signal });
+    let heard = "";
+    (async () => {
+      for await (const part of res.body) heard += Buffer.from(part).toString();
+    })().catch(() => {});
+    return { status: res.status, news: () => heard.split("data: new").length - 1, close: () => closer.abort() };
+  };
+  const lines = await Promise.all([
+    listen("/storefront/live-messages", stranger),
+    listen("/vendor/live-messages", vendor),
+    listen(`/admin/shops/${shop.id}/live-messages`, admin),
+    listen("/storefront/live-messages", buyer),
+  ]);
+  assert.deepEqual(lines.map((l) => l.status), [200, 200, 200, 200]);
+  await ok("POST", talk, stranger, { text: "Are you there?" });
+  await new Promise((done) => setTimeout(done, 300));
+  assert.deepEqual(lines.map((l) => l.news()), [1, 1, 1, 0]);
+  for (const line of lines) line.close();
+  assert.equal((await call("GET", "/storefront/live-messages")).status, 401);
+  assert.equal((await call("GET", "/vendor/live-messages")).status, 401);
+  // It works again after everyone left.
+  const again = await listen("/vendor/live-messages", vendor);
+  await ok("POST", talk, stranger, { text: "Hello?" });
+  await new Promise((done) => setTimeout(done, 300));
+  assert.equal(again.news(), 1);
+  again.close();
+});
+
 test("two boxes from one parcel never promise more than was paid", async () => {
   const order = await delivered(2);
   const broken = { reason: "broken", note: "A chip" };

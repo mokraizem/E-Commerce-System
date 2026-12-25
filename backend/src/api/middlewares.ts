@@ -12,6 +12,7 @@ import {
 import { logAdminAction } from "../lib/action-log";
 import { findHold } from "../lib/holds";
 import { filterByShop } from "../lib/shop-filter";
+import { limitTries } from "../lib/tries";
 
 /** A shop can only be worked on once the admin has approved it. Its own application stays open. */
 async function requireApprovedShop(
@@ -109,6 +110,21 @@ async function enterShop(
 export default defineMiddlewares({
   routes: [
     {
+      matcher: /^\/auth\/[^/]+\/emailpass\/?$/,
+      methods: ["POST"],
+      middlewares: [limitTries("signIn")],
+    },
+    {
+      matcher: /^\/auth\/[^/]+\/emailpass\/register\/?$/,
+      methods: ["POST"],
+      middlewares: [limitTries("register")],
+    },
+    {
+      matcher: /^\/auth\/[^/]+\/emailpass\/reset-password\/?$/,
+      methods: ["POST"],
+      middlewares: [limitTries("reset")],
+    },
+    {
       matcher: "/admin/*",
       middlewares: [
         authenticate("user", ["session", "bearer"], {
@@ -146,7 +162,7 @@ export default defineMiddlewares({
       middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
     },
     { matcher: "/storefront/returns/photos", methods: ["POST"], bodyParser: false },
-    ...["parcels", "returns", "messages"].map((part) => ({
+    ...["parcels", "returns", "messages", "live-messages"].map((part) => ({
       matcher: `/storefront/${part}*`,
       middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
     })),

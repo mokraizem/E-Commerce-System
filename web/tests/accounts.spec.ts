@@ -345,3 +345,19 @@ test("a file that isn't a photo never opens on the site", async ({
   expect(photo.status()).toBe(200);
   expect(photo.headers()["content-security-policy"]).toContain("sandbox");
 });
+
+test("someone who keeps guessing a password has to wait", async ({ page }) => {
+  await page.goto("/sign-in");
+  const button = page.getByRole("button", { name: "Sign in to buy" });
+  for (let i = 0; i < 11; i++) {
+    await fill(page, {
+      Email: `guess-${id}@example.com`,
+      Password: `wrong-${i}`,
+    });
+    const answer = page.waitForResponse((r) => r.request().method() === "POST");
+    await button.click();
+    await answer;
+    await expect(button).toBeEnabled();
+  }
+  await expect(page.getByText(/Wait 15 minutes, then try/)).toBeVisible();
+});

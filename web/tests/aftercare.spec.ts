@@ -309,8 +309,13 @@ test("a customer and a shop write to each other", async ({ page, browser }) => {
     "Up to 200 degrees.",
   );
 
-  await page.reload();
-  await expect(talk).toContainText("Up to 200 degrees.");
+  // Nobody has to load the page again. Without the open line it would take up to 20 seconds.
+  const soon = { timeout: 4000 };
+  await expect(talk).toContainText("Up to 200 degrees.", soon);
+  await talk.getByLabel("Your message").fill("And in the freezer?");
+  await page.keyboard.press("Enter");
+  await expect(answer).toContainText("And in the freezer?", soon);
+  await expect(heading(vendor)).toHaveText("One to answer", soon);
 });
 
 test("the account shows what comes, what was bought, and who is followed", async ({

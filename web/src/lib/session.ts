@@ -1,7 +1,7 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
-import { backend } from "./backend";
+import { type Answer, backend } from "./backend";
 import type { AwningId } from "./stalls";
 
 export type Role = "customer" | "vendor" | "admin";
@@ -95,16 +95,29 @@ export async function visitShop(id: string) {
   });
 }
 
+/** Someone tried too often. The message is for them. */
+export class TooManyTries extends Error {}
+
+/** Everything that the backend counts, so nobody can keep guessing passwords. */
+async function tryAuth<T>(path: string, body: unknown): Promise<Answer<T>> {
+  // Vercel writes this header itself, so a visitor can't choose it.
+  const visitor = (await headers()).get("x-real-ip") ?? undefined;
+  const answer = await backend.post<T>(`/auth/${path}`, { body, visitor });
+  if (!answer.ok && answer.status === 429)
+    throw new TooManyTries(answer.message);
+  return answer;
+}
+
 /** Returns a token, or nothing when these details don't open an account of this role. */
 export async function authenticate(
   role: Role,
   email: string,
   password: string,
 ): Promise<{ token: string; claims: Claims } | undefined> {
-  const answer = await backend.post<{ token: string }>(
-    `/auth/${actors[role]}/emailpass`,
-    { body: { email, password } },
-  );
+  const answer = await tryAuth<{ token: string }>(`${actors[role]}/emailpass`, {
+    email,
+    password,
+  });
   if (!answer.ok) return;
   const { token } = answer.data;
   const claims = claimsOf(token);
@@ -115,17 +128,17 @@ export async function authenticate(
 
 /** Returns a token for a new account, or nothing when the email is taken. */
 export async function register(role: Role, email: string, password: string) {
-  const answer = await backend.post<{ token: string }>(
-    `/auth/${actors[role]}/emailpass/register`,
-    { body: { email, password } },
+  const answer = await tryAuth<{ token: string }>(
+    `${actors[role]}/emailpass/register`,
+    { email, password },
   );
   return answer.ok ? answer.data.token : undefined;
 }
 
 /** Emails a link to choose a new password, if there is such an account. */
 export async function requestReset(role: "customer" | "vendor", email: string) {
-  await backend.post(`/auth/${actors[role]}/emailpass/reset-password`, {
-    body: { identifier: email },
+  await tryAuth(`${actors[role]}/emailpass/reset-password`, {
+    identifier: email,
   });
 }
 

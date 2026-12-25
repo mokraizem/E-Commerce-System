@@ -41,6 +41,7 @@ Set by Mohammed on 2026-12-24.
 - One person can have a customer and a vendor account with the same email and password. The site signs them in as one of the two at a time.
 - The session is one cookie that scripts in the page can't read. It lasts a day. The browser never talks to the backend itself, only the site's server does.
 - A forgotten password is replaced with a link by email. It works once, for 15 minutes. Admins can't use it.
+- After 10 wrong passwords in 15 minutes an account is closed for that visitor until the 15 minutes are over, and after 50 for everyone. One internet address gets 100 wrong passwords and 30 new accounts, and one email address gets 5 emails for a new password. The counts are in the database, scrambled (`backend/src/lib/tries.ts`).
 - A wrong email and a wrong password give the same message, so nobody can find out who has an account that way.
 - The backend checks the role on every request. Hiding a page or an address is never the only protection.
 
@@ -129,7 +130,7 @@ How it works now (step 9):
 5. **The courier:** the shop adds what delivery cost when something was broken, wrong or different from the photos. It does so once per parcel. Whoever changed their mind pays the courier themself.
 6. All returns of a parcel together never give back more than was paid.
 
-**Messages** (step 11). A customer and a shop have one conversation, on `/messages` and `/vendor/messages`. It replaces the questions by email. Neither sees the other's email address. A vendor can keep ready answers. The vendor's bar counts new messages, because the live site can't send email yet.
+**Messages** (step 11). A customer and a shop have one conversation, on `/messages` and `/vendor/messages`. It replaces the questions by email. Neither sees the other's email address. A vendor can keep ready answers. The vendor's bar counts new messages, because the live site can't send email yet. New messages appear by themselves while the page is open: Postgres tells every server (`LISTEN`), the server tells the open pages (`backend/src/lib/live.ts`). If that line is down, the page still looks every 20 seconds.
 
 **Buying one thing right away:** "Buy it now" on a product page opens the payment page for that product alone, with the number that was chosen. The bag stays as it is. The address of that page carries a name for the order, so reloading it can't buy twice.
 
@@ -145,7 +146,7 @@ How it works now (step 9):
 
 | # | Question | Assumption until answered |
 |---|---|---|
-| 1 | **Which payment company?** The market is in Palestine (Mohammed, 2026-12-25), and neither Stripe nor PayPal lists it. Proposed: cards through Lahza, applied for at Bank of Palestine, plus cash on delivery. Mohammed asks the bank about many shops, splitting a payment, fees and papers | Lahza in test mode first |
+| 1 | **Which payment company?** The market is in Palestine (Mohammed, 2026-12-25), and neither Stripe nor PayPal lists it. Proposed: cards through Lahza, applied for at Bank of Palestine, plus cash on delivery. **Lahza is off since 2026-12-25:** Mohammed couldn't open an account because of its terms. Another company is being looked for | Cash on delivery stays the working way to pay |
 | 2 | What commission rate? | 10% in the design, adjustable per category |
 | 3 | Which bank account do shops send their commission on cash to, and is ₪500 the right limit? Cash on delivery itself was approved on 2026-12-25 | An admin fills in both on `/office` |
 | 4 | Who delivers, the vendor or a market courier? | Each vendor sends their own parcels and sets the cost |
@@ -242,6 +243,7 @@ These used Mercur's built-in test payment and test payout. No real Stripe or Pay
 | `dev add NAME` | Adds an npm package |
 | `dev shell` | Terminal inside the web container |
 | `dev sample` | Adds eleven sample vendors with open shops and 85 products: 62 with new real photos, the 8 older photos of "Clay & Grain", and our own 3D pictures with true sizes, most of which can be turned in 3D. It refuses to run anywhere but on your own computer. Sign-in details are in `backend/sample/shops.json` and `more-shops.json`. The browser tests add only the seven shops of `shops.json`. Running it again is safe: it only ever replaces the sample shops' own products. It also gives a caption to products that have none, those of Plants Store included |
+| `dev accounts` | Copies all accounts as one line, for the live site |
 | `dev admin EMAIL PASSWORD` | Creates an admin, who signs in at http://localhost:3000/office |
 | `dev build`, `dev prod` | Production image, and running it on http://localhost:3001 |
 
@@ -256,9 +258,10 @@ Vercel builds `web/` and `backend/` from `vercel.json` and puts both online toge
 - **Settings in Vercel:** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` come from the Neon database. `JWT_SECRET`, `COOKIE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are added by hand. The last two create the first admin, once.
 - **Uploaded photos** go to Neon's object storage, which comes with the database: 5 GB free, in a private place named `photos` that `live.mjs` creates. Neon fills in its `AWS_` settings. If the key doesn't reach the backend, the market still opens and only uploads fail. The key can then be added as `PHOTOS_KEY_ID` and `PHOTOS_KEY_SECRET`. The site hands photos out on `/media`, the same as on your computer, and Vercel keeps a copy of each one. That matters because the free plan allows 5 GB of traffic a month for photos and database together, and stops the database when it runs out.
 - Vercel refuses requests over 4.5 MB, so photos are made smaller in the browser and sent one at a time.
-- **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. Redis (`REDIS_URL`), which the live backend works without for now. A limit on sign-in attempts (step 13).
+- **Not there yet:** emails (`SMTP_URL`, `MAIL_FROM`), so a forgotten password can't be replaced online. Redis (`REDIS_URL`), which the live backend works without for now.
 - The free Hobby plan is only for personal or non-commercial use. Real sales need a paid plan.
 - **Sample data online:** with `SAMPLE_PASSWORD` in Vercel's settings (at least 8 characters, and not one from the sample files), `live.mjs` adds the eleven sample shops, Plants Store and the customer Sam, once, as soon as the photo storage works. All these accounts get that password. `PLANTS_STORE_EMAIL` sets the address Plants Store signs in with, otherwise it's `plants@example.com`. The admin isn't part of it. If the server stops halfway, the next start goes on where it was. In a test with Vercel's limits it took about 40 seconds, and visitors don't wait for it. To let it run again, delete the row `sample-data` from the table `live_version`.
+- **Your own accounts online:** `dev accounts` copies every account of your own computer as one long line: emails, names, the shop each vendor owns, and the passwords in the scrambled form the database keeps. Paste it in Vercel's settings as `ACCOUNTS`, before a push. After the next deployment `live.mjs` adds them once, all or none. A shop is found by its name and then belongs to that account. Someone who is already online gets the password of your own computer. The admin comes along too (Mohammed's choice on 2026-12-25). Orders, bags and shops that aren't online don't move. The log says how many were added and never shows an email. Delete `ACCOUNTS` from the settings afterwards.
 - Before emails work online, change the addresses `vendor@vendor.com` and `customer@customer.com`: those domains belong to others, who could then ask for a new password.
 - **Pictures:** Vercel's resizer answers 404 when a project is made of services, so `/media` makes product photos smaller itself, in four widths (`web/src/lib/picture.ts`). `next/image` picks the width, and Vercel keeps a copy of each.
 
@@ -453,7 +456,9 @@ Whoever is signed in has a menu at the top left with every page they can open, a
 
 An admin who goes into a shop from `/office` uses the vendor's own pages (`/vendor/...`) with a yellow strip that says whose shop it is.
 
-`/media/FILE` delivers photos and 3D files. `/vendor/products/photos`, `/vendor/products/model` and `/returns/photos` only receive them.
+`Routes.txt` in the project folder is the short list of all addresses. Keep it and `links.md` up to date when a page is added.
+
+`/live/customer` and `/live/shop` stay open while a messages page is in sight, and say when a message comes in. `/media/FILE` delivers photos and 3D files. `/vendor/products/photos`, `/vendor/products/model` and `/returns/photos` only receive them.
 
 ### Every page
 
@@ -626,7 +631,7 @@ Each step ends with something to look at in the browser, an update to this file 
 | Drag conflicts with scrolling on phones | Drag starts from a handle or a sideways move only. Buttons always work |
 | Glass makes text hard to read | Contrast checked over light, dark and photo backgrounds |
 | Mercur is young and mostly kept up by one agency | Exact versions pinned, proven in step 2 before anything depends on it |
-| A payment provider is not available in the market's country, or refuses the market | Stripe and PayPal don't list Palestine. Lahza is asked about marketplaces before anything is signed |
+| A payment provider is not available in the market's country, or refuses the market | Stripe and PayPal don't list Palestine. Lahza's terms ruled it out. Cash on delivery works without any company |
 | One vendor sees another's orders or customers | Role and store checked on the server for every request, with tests that try to break it |
 | Money errors: part refunds, part payments, rounding | Whole cents only, a ledger entry for every movement, tests for each case |
 | Vendors list illegal or fake goods | Admin approval, a list of banned goods, a report button, admin can remove a product |

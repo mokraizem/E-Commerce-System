@@ -34,7 +34,7 @@ ENV NODE_ENV=production PORT=80
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.medusa/server ./
 COPY --from=build --chown=node:node /app/emails ./emails
-COPY --from=build --chown=node:node /app/live.mjs ./
+COPY --from=build --chown=node:node /app/live.mjs /app/accounts.mjs ./
 COPY --from=build --chown=node:node /app/sample ./sample
 RUN mkdir -p static
 EXPOSE 80

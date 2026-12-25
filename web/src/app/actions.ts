@@ -14,6 +14,7 @@ import {
   requestReset,
   resetPassword,
   saveSession,
+  TooManyTries,
   tokenFor,
   whyBlocked,
 } from "@/lib/session";
@@ -56,7 +57,26 @@ function firstError(error: z.ZodError): { error: string } {
   return { error: error.issues[0]?.message ?? "Check the form." };
 }
 
-async function signIn(role: "customer" | "vendor" | "admin", form: FormData) {
+/** Says so when someone tried too often. */
+async function orTooMany(work: () => Promise<Result>): Promise<Result> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof TooManyTries) return { error: error.message };
+    throw error;
+  }
+}
+
+const signIn = (role: "customer" | "vendor" | "admin", form: FormData) =>
+  orTooMany(() => trySignIn(role, form));
+
+const signUp = (role: "customer" | "vendor", form: FormData) =>
+  orTooMany(() => trySignUp(role, form));
+
+async function trySignIn(
+  role: "customer" | "vendor" | "admin",
+  form: FormData,
+): Promise<Result> {
   const input = signInForm.safeParse(Object.fromEntries(form));
   if (!input.success) return firstError(input.error);
   const { email, password } = input.data;
@@ -68,7 +88,10 @@ async function signIn(role: "customer" | "vendor" | "admin", form: FormData) {
   await saveSession({ token: found.token, email, name: "" });
 }
 
-async function signUp(role: "customer" | "vendor", form: FormData) {
+async function trySignUp(
+  role: "customer" | "vendor",
+  form: FormData,
+): Promise<Result> {
   const input = signUpForm.safeParse(Object.fromEntries(form));
   if (!input.success) return firstError(input.error);
   const { name, email, password } = input.data;
@@ -126,6 +149,10 @@ export async function joinOffice(
   invite: string,
   form: FormData,
 ): Promise<Result> {
+  return orTooMany(() => tryJoinOffice(invite, form));
+}
+
+async function tryJoinOffice(invite: string, form: FormData): Promise<Result> {
   const input = z
     .object({ email, password: newPassword })
     .safeParse(Object.fromEntries(form));
@@ -159,7 +186,11 @@ export async function sendResetLink(
 ): Promise<Result> {
   const input = z.object({ email }).safeParse(Object.fromEntries(form));
   if (!input.success) return firstError(input.error);
-  await requestReset(as === "vendor" ? "vendor" : "customer", input.data.email);
+  const role = as === "vendor" ? "vendor" : "customer";
+  return orTooMany(async () => {
+    await requestReset(role, input.data.email);
+    return undefined;
+  });
 }
 
 /** Saves a new password with the token from the email, and signs in. */
@@ -167,6 +198,10 @@ export async function savePassword(
   token: string,
   form: FormData,
 ): Promise<Result> {
+  return orTooMany(() => trySavePassword(token, form));
+}
+
+async function trySavePassword(token: string, form: FormData): Promise<Result> {
   const input = z
     .object({ password: newPassword })
     .safeParse(Object.fromEntries(form));

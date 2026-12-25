@@ -1,10 +1,12 @@
 // Starts the live backend on Vercel. After a new version it first updates the database, once.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { connect, createServer } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
 import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import pg from "pg";
+import { addAccounts } from "./accounts.mjs";
 
 const { env } = process;
 for (const name of ["DATABASE_URL", "JWT_SECRET", "COOKIE_SECRET"]) {
@@ -112,6 +114,33 @@ async function addSampleData() {
   }
 }
 
+/** Brings the accounts from ACCOUNTS online, once for each new line. See accounts.mjs. */
+async function addOwnAccounts() {
+  const line = (env.ACCOUNTS ?? "").trim();
+  if (!line) return;
+  const mark = `accounts-${createHash("sha256").update(line).digest("hex")}`;
+  const db = new pg.Client({ connectionString: env.DATABASE_URL });
+  db.on("error", (error) => console.error(`Accounts: ${error.message}`));
+  try {
+    await db.connect();
+    await db.query("select pg_advisory_lock(3)");
+    const { rowCount: done } = await db.query(
+      "select 1 from live_version where id = $1",
+      [mark],
+    );
+    if (done) return;
+    const { added, notes } = await addAccounts(db, line);
+    await db.query("insert into live_version values ($1)", [mark]);
+    for (const note of notes) console.log(`Accounts: ${note}`);
+    console.log(`Accounts: ${added} are online. ACCOUNTS can be deleted from the settings.`);
+  } catch (error) {
+    // Only the kind of error, because the rest can hold an email.
+    console.error(`Accounts were not added: ${error.code ?? error.name}`);
+  } finally {
+    await db.end().catch(() => {});
+  }
+}
+
 const db = new pg.Client({ connectionString: env.DATABASE_URL });
 await db.connect();
 // Two servers can start at the same moment. The second waits here until the first is done.
@@ -157,3 +186,5 @@ while (!(await answers())) await wait(100);
 opened();
 // Visitors don't wait for this.
 await addSampleData();
+// The shops have to be there first.
+await addOwnAccounts();

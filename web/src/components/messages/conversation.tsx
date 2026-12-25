@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   type SubmitEvent,
   useEffect,
+  useOptimistic,
   useRef,
   useState,
   useTransition,
@@ -11,6 +12,7 @@ import {
 import {
   MESSAGE_LENGTH,
   MOST_ANSWERS,
+  type Note,
   type Talk,
   type Thing,
 } from "@/lib/messages";
@@ -18,6 +20,7 @@ import { useMoment } from "@/lib/use-here";
 import { Button } from "../button";
 import type { Person } from "./messages";
 
+const SENDING = "sending";
 const DRAG_TYPE = "application/x-market-thing";
 const AWAY = "We can't reach the market right now. Try again soon.";
 
@@ -45,7 +48,12 @@ export function Conversation({
   onAnswers,
 }: ConversationProps) {
   const isShop = side === "shop";
-  const { shop, name, order, things, notes, is_open } = talk;
+  const { shop, name, order, things, is_open } = talk;
+  // What you send is there at once, before the market has it.
+  const [notes, addNote] = useOptimistic(talk.notes, (all, note: Note) => [
+    ...all,
+    note,
+  ]);
   const other = isShop ? name : shop.name;
   const [text, setText] = useState("");
   const [thing, setThing] = useState<Thing>();
@@ -66,15 +74,25 @@ export function Conversation({
   function send(event: SubmitEvent) {
     event.preventDefault();
     if (!text.trim() && !thing) return setError("Write your message first.");
+    const message = { text: text.trim(), thing: thing?.id };
+    setText("");
+    setThing(undefined);
     start(async () => {
-      const message = { text: text.trim(), thing: thing?.id };
+      addNote({
+        id: SENDING,
+        mine: true,
+        text: message.text,
+        thing: thing ?? null,
+        at: new Date().toISOString(),
+      });
       const { error } = await onSend(person.id, message).catch(() => ({
         error: AWAY,
       }));
       setError(error ?? "");
-      if (error) return;
-      setText("");
-      setThing(undefined);
+      if (!error) return;
+      // Nothing is lost when it didn't arrive.
+      setText((typed) => typed || text);
+      setThing((shown) => shown ?? thing);
     });
   }
   const saveAnswers = (next: string[]) =>
@@ -160,7 +178,10 @@ export function Conversation({
         {notes.map((note) => (
           <m.li
             key={note.id}
-            initial={{ opacity: 0, y: 24 }}
+            // The saved one takes the place of the one on its way, without moving again.
+            initial={
+              note.mine && note.id !== SENDING ? false : { opacity: 0, y: 24 }
+            }
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", bounce: 0.25, duration: 0.45 }}
             className={`max-w-[min(520px,88%)] ${note.mine ? "self-end" : "self-start"}`}
