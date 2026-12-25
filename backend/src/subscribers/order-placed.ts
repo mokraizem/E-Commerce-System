@@ -85,11 +85,10 @@ export default async function orderPlaced({
     ...parcels.map(({ order, goods }) =>
       sendMail({
         to: order.seller!.email,
-        replyTo: first.email ?? undefined,
         subject: `New order for ${order.seller!.name}`,
         text: `Order ${order.display_id}, ${money(order.total)} with delivery\n${goods}\n\nSend it to:\n${address}`,
         button: { label: "See your orders", url: `${siteUrl}/vendor/orders` },
-        footer: "Reply to this email to write to the customer.",
+        footer: "You can write to the customer in your messages on the market.",
         picture: {
           file: stallPicture(order.seller!.metadata?.awning, "open"),
           background: "#bfe2f0",

@@ -1,3 +1,4 @@
+import type { ReturnState } from "./returns";
 import type { AwningId, Look } from "./stalls";
 
 export type Shop = Look & {
@@ -95,8 +96,11 @@ export type CheckoutOptions = {
   address?: Address;
 };
 
+export type StartedReturn = { id: string; number: string; state: ReturnState };
+
 /** What one shop sends for an order. */
 export type SentParcel = {
+  id: string;
   number: number;
   shop: Shop;
   currency: string;
@@ -107,6 +111,11 @@ export type SentParcel = {
   cancelled: boolean;
   /** 0 ordered, 1 packed, 2 on its way, 3 at the door. */
   stage: number;
+  /** When the customer said that it came. */
+  arrived: string | null;
+  /** The last moment to send something back. */
+  back_until: string | null;
+  returns: (StartedReturn & { post: number })[];
   items: {
     id: string;
     name: string;
@@ -114,6 +123,8 @@ export type SentParcel = {
     image: string;
     count: number;
     price: number;
+    /** How many can still go back. */
+    left: number;
   }[];
 };
 
@@ -199,3 +210,19 @@ export type Stocked = { shop: Shop; products: Product[] };
 
 export const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
+
+const words = [
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+];
+/** "Two", for the start of a sentence. Large numbers stay numbers. */
+export const inWords = (count: number) => words[count] ?? String(count);

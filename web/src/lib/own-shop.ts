@@ -4,7 +4,9 @@ import { cache } from "react";
 import { backend } from "./backend";
 import { type Delivery, type Goods, photoPath } from "./goods";
 import type { Method } from "./market";
+import type { CustomerLine } from "./messages";
 import type { ShopOrder } from "./orders";
+import type { ReturnedThing, ShopReturn, ShopReturns } from "./returns";
 import {
   getViewer,
   readSession,
@@ -12,6 +14,7 @@ import {
   type SellerAnswer,
   toShop,
 } from "./session";
+import { type TalkAnswer, toTalk } from "./shops";
 
 /** The open shop of the vendor who is looking, or the one an admin works in, with what a request about it needs. */
 export const findOwnShop = cache(async () => {
@@ -77,6 +80,55 @@ export async function getShopOrders(): Promise<ShopOrder[]> {
       image: photoPath(thumbnail ?? ""),
     })),
   }));
+}
+
+type ReturnAnswer = Omit<ShopReturn, "items"> & {
+  items: (Omit<ReturnedThing, "image" | "photo"> & {
+    thumbnail: string | null;
+    photo: string | null;
+  })[];
+};
+
+/** What customers send back to the shop, the newest first. */
+export async function getShopReturns(): Promise<ShopReturns> {
+  const { as, at } = await getOwnShop();
+  const answer = await backend.get<
+    Omit<ShopReturns, "returns"> & { returns: ReturnAnswer[] }
+  >(`${at}/boxes`, as);
+  if (!answer.ok)
+    throw new Error(`The returns did not load: ${answer.message}`);
+  return {
+    ...answer.data,
+    returns: answer.data.returns.map((box) => ({
+      ...box,
+      items: box.items.map(({ thumbnail, photo, ...item }) => ({
+        ...item,
+        image: photoPath(thumbnail ?? ""),
+        photo: photoPath(photo ?? ""),
+      })),
+    })),
+  };
+}
+
+/** Everyone who wrote to the shop, and the answers it keeps to use again. */
+export const getShopTalks = cache(async () => {
+  const { as, at } = await getOwnShop();
+  const answer = await backend.get<{
+    talks: CustomerLine[];
+    answers: string[];
+  }>(`${at}/messages`, as);
+  if (!answer.ok)
+    throw new Error(`The messages did not load: ${answer.message}`);
+  return answer.data;
+});
+
+export async function getShopTalk(customer: string) {
+  const { as, at } = await getOwnShop();
+  const answer = await backend.get<{ talk: TalkAnswer }>(
+    `${at}/messages/${encodeURIComponent(customer)}`,
+    as,
+  );
+  return answer.ok ? toTalk(answer.data.talk) : undefined;
 }
 
 export type ShopMethod = {

@@ -50,6 +50,8 @@ export const goodsInput = z
     category: z.string().max(100),
     /** What POST /vendor/uploads answered, the first one first. */
     photos: z.array(z.string().max(500)).min(1).max(8),
+    /** What POST /vendor/models answered. Nothing takes the 3D file away. */
+    model: z.string().max(500).nullable().optional(),
     width: size,
     height: size,
     /** The first photo has no background, so it can stand on the shelf at its true size. */
@@ -85,6 +87,7 @@ type OfferRow = {
     handle: string;
     description: string | null;
     status: string;
+    metadata: Metadata | null;
     thumbnail: string | null;
     images: { url: string; rank: number }[];
     categories: { id: string }[];
@@ -128,6 +131,7 @@ const OFFER = [
   "product.handle",
   "product.description",
   "product.status",
+  "product.metadata",
   "product.thumbnail",
   "product.images.url",
   "product.images.rank",
@@ -184,6 +188,7 @@ const show = (offer: OfferRow, own: Set<string>) => {
     photos: [...product.images]
       .sort((a, b) => a.rank - b.rank)
       .map(({ url }) => url),
+    model: product.metadata?.model ? String(product.metadata.model) : null,
     thumbnail: variant.thumbnail ?? product.thumbnail,
     width: metadata?.width ?? null,
     height: metadata?.height ?? null,
@@ -246,13 +251,18 @@ const setMetadata = (
   by: string,
 ) => updateOffersWorkflow(scope).run({ input: { offers, updated_by: by } });
 
-/** Only photos that this market stores itself. Anything else would load from someone else's server. */
-function checkPhotos(photos: string[]) {
-  const own = `${process.env.SITE_URL}/media/`;
-  if (!photos.every((url) => url.startsWith(own))) {
+/** Only files that this market stores itself. Anything else would load from someone else's server. */
+function checkFiles({ photos = [], model }: Partial<GoodsInput>) {
+  const isOwn = (url: string) =>
+    url.startsWith(`${process.env.SITE_URL}/media/`);
+  const isModel = (url: string) => url.endsWith(".glb");
+  if (
+    !photos.every((url) => isOwn(url) && !isModel(url)) ||
+    (model && !(isOwn(model) && isModel(model)))
+  ) {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "Upload the photos first.",
+      "Upload the photos and the 3D file first.",
     );
   }
 }
@@ -289,7 +299,7 @@ export async function addGoods(
   by: string,
   input: GoodsInput,
 ) {
-  checkPhotos(input.photos);
+  checkFiles(input);
   await checkCategory(scope, input.category);
   const place = await findDelivery(scope, shop);
   if (!place.isReady) {
@@ -318,6 +328,7 @@ export async function addGoods(
         thumbnail: input.photos[0],
         images: input.photos.map((url) => ({ url })),
         categories: [{ id: input.category }],
+        ...(input.model && { metadata: { model: input.model } }),
       },
     },
   });
@@ -340,7 +351,7 @@ export async function changeGoods(
   const { offer, isOwn, isShared } = await getOwn(scope, shop, id);
   if (isTrashed(offer)) throw notFound();
   const { price, stock, width, height, cutout, hidden, ...words } = input;
-  const { name, caption, about, category, photos } = words;
+  const { name, caption, about, category, photos, model } = words;
   if (!isOwn && Object.values(words).some((v) => v !== undefined)) {
     throw refuse("Another shop wrote this. You can change its price and stock.");
   }
@@ -349,7 +360,7 @@ export async function changeGoods(
       "Other shops sell this too, so it can't be hidden. Set the stock to 0 instead.",
     );
   }
-  if (photos) checkPhotos(photos);
+  checkFiles(words);
   if (category) await checkCategory(scope, category);
 
   if (price !== undefined || width !== undefined || height !== undefined || cutout !== undefined) {
@@ -397,8 +408,7 @@ export async function changeGoods(
       },
     });
   }
-  const isChanged = name ?? caption ?? about ?? category ?? photos ?? hidden;
-  if (isChanged !== undefined) {
+  if (hidden !== undefined || Object.values(words).some((v) => v !== undefined)) {
     await updateProductsWorkflow(scope).run({
       input: {
         selector: { id: offer.product_id },
@@ -411,6 +421,8 @@ export async function changeGoods(
             thumbnail: photos[0],
             images: photos.map((url) => ({ url })),
           }),
+          // Medusa adds this to what is there, and an empty text takes it away.
+          ...(model !== undefined && { metadata: { model: model ?? "" } }),
           ...(hidden !== undefined && {
             status: hidden ? ProductStatus.DRAFT : ProductStatus.PUBLISHED,
           }),

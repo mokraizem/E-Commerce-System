@@ -150,7 +150,7 @@ test("a blocked customer can't sign in and reads why", async ({
   await guest.getByLabel("Email", { exact: true }).fill(email);
   await guest.getByLabel("Password", { exact: true }).fill(password);
   await guest.getByRole("button", { name: "Create customer account" }).click();
-  await guest.waitForURL("**/account");
+  await guest.waitForURL("/");
 
   await openOffice(page);
   await page.getByLabel("Find a customer").fill(email);
@@ -179,7 +179,7 @@ test("a blocked customer can't sign in and reads why", async ({
   await customer.getByRole("button", { name: /is blocked/ }).click();
   await expect(customer.getByText("Can shop")).toBeVisible();
   await signIn();
-  await guest.waitForURL("**/account");
+  await guest.waitForURL("/");
 
   const log = page.getByRole("list", { name: "Log" });
   await log.getByRole("button", { name: email }).first().click();
@@ -273,7 +273,7 @@ test("a customer sees only the sign-in form of the office", async ({
     .fill(`curious-${Date.now().toString(36)}@example.com`);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create customer account" }).click();
-  await page.waitForURL("**/account");
+  await page.waitForURL("/");
   await page.goto("/office");
   await expect(
     page.getByRole("button", { name: "Sign in", exact: true }),

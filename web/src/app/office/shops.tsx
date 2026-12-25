@@ -334,6 +334,8 @@ const inside = [
     about: "Add them, photos, stock, delivery",
   },
   { page: "orders", name: "Orders", about: "Pack them and send them" },
+  { page: "returns", name: "Returns", about: "What comes back, and the rules" },
+  { page: "messages", name: "Messages", about: "Answer its customers" },
   { page: "payments", name: "Payments", about: "How people can pay here" },
 ] as const;
 

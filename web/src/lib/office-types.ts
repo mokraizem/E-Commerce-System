@@ -1,4 +1,5 @@
 import type { Address, Method } from "./market";
+import type { Return } from "./returns";
 import type { VendorShop } from "./session";
 
 /** How many rows a list shows at first, and adds each time. */
@@ -76,6 +77,18 @@ export type OrderQuery = {
   words: string;
   state?: OrderState;
   customer?: Subject;
+};
+
+/** A return that a shop and a customer don't agree about. */
+export type Dispute = Return & {
+  shop: Subject;
+  customer: { name: string; email: string };
+  /** The number of the order. */
+  order: number;
+  claim: string | null;
+  claimed_by: "customer" | "shop" | null;
+  /** What an admin asked the shop, until it answers. */
+  question: string | null;
 };
 
 export type MarketMethod = {

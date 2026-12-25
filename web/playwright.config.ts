@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const lateTests = [
+  "aftercare.spec.ts",
   "goods.spec.ts",
   "office.spec.ts",
   "orders.spec.ts",

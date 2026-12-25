@@ -2,9 +2,10 @@
 
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { askShop } from "@/app/actions";
-import { Button } from "@/components/button";
+import { Button, buttonLook } from "@/components/button";
+import { writeToShop } from "@/components/messages/actions";
 import { TextArea } from "@/components/text-field";
 import type { Shop } from "@/lib/market";
 import { useSignInWindow } from "@/lib/sign-in-window";
@@ -31,9 +32,11 @@ export function Ask({ shop, signedIn }: Props) {
     // What they wrote stays here while they sign in.
     if (!signedIn) return openSignIn();
     start(async () => {
-      const result = await askShop(shop.id, text);
-      setError(result?.error ?? "");
-      setSent(!result);
+      const { error } = await writeToShop(shop.handle, { text }).catch(() => ({
+        error: "Your question could not be sent. Try again later.",
+      }));
+      setError(error ?? "");
+      setSent(!error);
     });
   }
 
@@ -54,15 +57,27 @@ export function Ask({ shop, signedIn }: Props) {
             <p role="status" className="text-2xl font-bold">
               Question sent
             </p>
-            <p className="mt-2 mb-5">{shop.name} will answer by email.</p>
-            <Button
-              onClick={() => {
-                setSent(false);
-                setText("");
-              }}
-            >
-              Ask another
-            </Button>
+            <p className="mt-2 mb-5">
+              You find the answer in your messages, and you get an email.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/messages?with=${shop.handle}`}
+                className={buttonLook("solid")}
+              >
+                See your messages
+              </Link>
+              <Button
+                look="quiet"
+                className="min-h-12"
+                onClick={() => {
+                  setSent(false);
+                  setText("");
+                }}
+              >
+                Ask another
+              </Button>
+            </div>
           </m.div>
         ) : (
           // The question leaves to the side, like a letter.
@@ -106,8 +121,8 @@ export function Ask({ shop, signedIn }: Props) {
               </p>
             )}
             <p className="mt-3 text-small">
-              {shop.name} answers by email, so it gets to see your email
-              address.
+              You get an email when {shop.name} answers. It never sees your
+              email address.
             </p>
             <Button onClick={send} disabled={busy} className="mt-4">
               {busy ? "Sending" : "Send question"}

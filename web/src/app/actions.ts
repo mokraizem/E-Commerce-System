@@ -102,7 +102,7 @@ export async function signUpHere(form: FormData): Promise<Result> {
 }
 
 export async function signInCustomer(form: FormData): Promise<Result> {
-  return (await signIn("customer", form)) ?? redirect("/account");
+  return (await signIn("customer", form)) ?? redirect("/");
 }
 
 export async function signInVendor(form: FormData): Promise<Result> {
@@ -110,7 +110,7 @@ export async function signInVendor(form: FormData): Promise<Result> {
 }
 
 export async function signUpCustomer(form: FormData): Promise<Result> {
-  return (await signUp("customer", form)) ?? redirect("/account");
+  return (await signUp("customer", form)) ?? redirect("/");
 }
 
 export async function signUpVendor(form: FormData): Promise<Result> {
@@ -177,7 +177,7 @@ export async function savePassword(
   const found = await authenticate(owner.role, owner.email, password);
   if (!found) return OLD_LINK;
   await saveSession({ token: found.token, email: owner.email, name: "" });
-  redirect(owner.role === "vendor" ? "/vendor" : "/account");
+  redirect(owner.role === "vendor" ? "/vendor" : "/");
 }
 
 export async function signOut() {
@@ -331,25 +331,4 @@ export async function followShop(id: string, follow: boolean): Promise<Result> {
   });
   if (!answer.ok) return LATER;
   refresh();
-}
-
-/** Sends a question to a shop's email, with the customer's address to answer to. */
-export async function askShop(id: string, text: string): Promise<Result> {
-  const token = await tokenFor("customer");
-  if (!token) return SIGN_IN_AGAIN;
-  const input = z
-    .string()
-    .trim()
-    .min(1, "Write your question first.")
-    .max(1000, "Keep it under 1,000 characters.")
-    .safeParse(text);
-  if (!input.success) return firstError(input.error);
-  const answer = await backend.post("/storefront/questions", {
-    token,
-    body: { shop: z.string().parse(id), text: input.data },
-  });
-  if (answer.ok) return;
-  return answer.status === 429
-    ? { error: "You asked a lot in a short time. Try again in an hour." }
-    : { error: "Your question could not be sent. Try again later." };
 }

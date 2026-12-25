@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   type APIRequestContext,
   devices,
@@ -7,15 +6,13 @@ import {
   test,
 } from "@playwright/test";
 import {
-  api,
   bearer,
   enter,
   type OwnShop,
+  openAccount,
   openShop,
-  password,
-  post,
+  order,
   sell,
-  storeKey,
 } from "./own-shop";
 
 // What a vendor does with the orders of their shop, and how they get paid.
@@ -26,47 +23,19 @@ let customer: Record<string, string>;
 let errors: string[];
 
 /** Orders this many mugs, and a bowl if asked. */
-async function buy(request: APIRequestContext, mugs: number, bowls = 0) {
-  const items = [
+const buy = (request: APIRequestContext, mugs: number, bowls = 0) =>
+  order(request, customer, [
     { offer: mug, count: mugs },
     { offer: bowl, count: bowls },
-  ].filter((item) => item.count);
-  return request.post(`${api}/storefront/checkout`, {
-    headers: customer,
-    data: {
-      key: randomUUID(),
-      items,
-      total: (mugs + bowls) * 20 + 5,
-      method: "card",
-      address: {
-        name: "Sam de Vries",
-        street: "1 Test Street",
-        city: "Springfield",
-        postcode: "10001",
-        country: "ps",
-      },
-    },
-  });
-}
+  ]);
 
 test.beforeEach(async ({ page, request, baseURL }) => {
   const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
   shop = await openShop(request, `orders-${id}@example.com`, `Shop ${id}`);
   [mug = "", bowl = ""] = await sell(request, shop, ["Mug", "Bowl"]);
-  const account = { email: `buys-${id}@example.com`, password };
-  const fresh = await post(
-    request,
-    "/auth/customer/emailpass/register",
-    account,
+  customer = bearer(
+    await openAccount(request, `buys-${id}@example.com`, "Sam"),
   );
-  await post(
-    request,
-    "/store/customers",
-    { email: account.email, first_name: "Sam" },
-    { ...(await storeKey(request)), ...bearer(fresh.token) },
-  );
-  const { token } = await post(request, "/auth/customer/emailpass", account);
-  customer = bearer(token);
   await enter(page, shop, baseURL);
   errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -188,7 +157,7 @@ test.describe("on a phone", () => {
   }) => {
     await buy(request, 1);
     await page.goto("/vendor/orders");
-    const order = page.getByRole("listitem");
+    const order = page.getByRole("main").getByRole("listitem");
     await expect(order).toHaveCSS("touch-action", "auto");
     await order.getByRole("button", { name: "Mark as packed" }).tap();
     await expect(column(page, "Packed").getByRole("listitem")).toBeVisible();

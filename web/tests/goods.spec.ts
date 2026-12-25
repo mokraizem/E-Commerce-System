@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { box } from "./box";
 import { api, enter, type OwnShop, openShop, sell } from "./own-shop";
 
 // What a vendor does with their own products, and what customers then see.
@@ -41,7 +42,8 @@ async function photo(page: Page, colour: string, cutout = false) {
   };
 }
 
-const choose = (page: Page) => page.locator("input[type=file]");
+const choose = (page: Page) => page.locator("input[type=file]").first();
+const choose3D = (page: Page) => page.locator("input[accept*='.glb']");
 const label = (page: Page, name: string) =>
   page.getByLabel(name, { exact: true });
 const heading = (page: Page, name: string) =>
@@ -60,6 +62,17 @@ async function stock(page: Page, names: string[]) {
     names.map((name) => `${name} ${id}`),
   );
   await page.goto("/vendor/products");
+}
+
+/** The address of the shop's only product. */
+async function handleOf(page: Page) {
+  const answer = await page.request.get(`${api}/vendor/goods`, {
+    headers: {
+      authorization: `Bearer ${shop.token}`,
+      "x-seller-id": shop.id,
+    },
+  });
+  return (await answer.json()).goods[0].handle as string;
 }
 
 const namesOf = async (list: Locator) =>
@@ -190,6 +203,80 @@ test("the first photo can be changed, and one without a background keeps its tru
   expect(size).toBeCloseTo(0.5, 1);
 });
 
+test("a vendor adds a 3D file, and customers can turn the product", async ({
+  page,
+}) => {
+  await stock(page, ["Crate"]);
+  await page.getByRole("link", { name: "Crate" }).click();
+  const photos = page.getByRole("region", { name: "Photos and 3D file" });
+  const alert = photos.getByRole("alert");
+  const thumb = photos.getByRole("button", { name: "3D file", exact: true });
+
+  // What can't be used says why, and nothing is added.
+  await choose3D(page).setInputFiles({ ...box(), name: "crate.obj" });
+  await expect(alert).toHaveText("Use a 3D file that ends in .glb.");
+  await choose3D(page).setInputFiles(box({ image: "wood.png" }));
+  await expect(alert).toHaveText(/^This file needs pictures/);
+  await expect(thumb).toHaveCount(0);
+
+  await choose3D(page).setInputFiles(box());
+  await expect(thumb).toHaveAttribute("aria-pressed", "true");
+  await expect(alert).toHaveCount(0);
+  await expect(
+    photos.getByText("Drag to turn it, as customers will"),
+  ).toBeVisible();
+  await photos.getByRole("button", { name: /^Photo 1/ }).click();
+  await expect(thumb).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(heading(page, "1 thing on sale")).toBeVisible();
+
+  const look = page.getByRole("region", { name: "3D view" });
+  const product = `/products/${await handleOf(page)}`;
+  await page.goto(product);
+  await expect(look).toBeAttached();
+  await look.scrollIntoViewIfNeeded();
+  await expect(look.getByRole("img", { name: /in 3D$/ })).toBeVisible();
+
+  await page.goto("/vendor/products");
+  await page.getByRole("link", { name: "Crate" }).click();
+  await thumb.click();
+  await photos.getByRole("button", { name: "Remove the 3D file" }).click();
+  await expect(thumb).toHaveCount(0);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(heading(page, "1 thing on sale")).toBeVisible();
+  await page.goto(product);
+  await expect(heading(page, "Crate")).toBeVisible();
+  await expect(look).toHaveCount(0);
+});
+
+test("a 3D file is not blamed for what the browser can't do", async ({
+  page,
+}) => {
+  // The browser loses its own copy, so the uploaded one is shown.
+  await page.addInitScript(() => {
+    URL.createObjectURL = () => `blob:${location.origin}/gone`;
+  });
+  await page.goto("/vendor/products/new");
+  const photos = page.getByRole("region", { name: "Photos and 3D file" });
+  const thumb = photos.getByRole("button", { name: "3D file", exact: true });
+  await choose(page).setInputFiles(box());
+  await expect(
+    photos.getByText("Drag to turn it, as customers will"),
+  ).toBeVisible();
+
+  // Without 3D on this device, the file still stays.
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.reload();
+  await choose(page).setInputFiles(box());
+  await expect(
+    photos.getByText("This device can’t show 3D.", { exact: false }),
+  ).toBeVisible();
+  await expect(thumb).toBeVisible();
+  await expect(photos.getByRole("alert")).toHaveCount(0);
+});
+
 test("price, stock and hiding change in the list and stay", async ({
   page,
 }) => {
@@ -292,6 +379,10 @@ test("only the vendor of an open shop gets in", async ({ page }) => {
     data: Buffer.from("x"),
   });
   expect(photo.status()).toBe(401);
+  const model = await page.request.post("/vendor/products/model", {
+    data: box().buffer,
+  });
+  expect(model.status()).toBe(401);
 });
 
 test("everything fits on a phone", async ({ page }) => {

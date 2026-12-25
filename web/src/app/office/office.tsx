@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import type {
   Admins as AdminsData,
   Customer,
+  Dispute,
   LogLine,
   MarketMethod,
   Order,
@@ -21,6 +22,7 @@ import { Log } from "./log";
 import { OfficeBar } from "./office-bar";
 import { allOrders, Orders } from "./orders";
 import { Payments } from "./payments";
+import { Problems } from "./problems";
 import { allProducts, Products } from "./products";
 import { Shops } from "./shops";
 import { useList } from "./use-list";
@@ -29,6 +31,7 @@ type Props = {
   viewer: Viewer;
   waiting: VendorShop[];
   orders: Page<Order>;
+  problems: Dispute[];
   shops: Page<Shop>;
   products: Page<Product>;
   customers: Page<Customer>;
@@ -48,6 +51,7 @@ export function Office(props: Props) {
         <Applications shops={props.waiting} />
         <div className="page-width pb-28">
           <Orders list={orders} />
+          <Problems problems={props.problems} />
           <Shops
             first={props.shops}
             onProducts={({ id, name }) => {

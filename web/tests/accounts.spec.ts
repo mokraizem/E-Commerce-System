@@ -39,7 +39,7 @@ async function join(page: Page, role: "buy" | "sell", email: string) {
         role === "sell" ? "Create vendor account" : "Create customer account",
     })
     .click();
-  await page.waitForURL(role === "sell" ? "**/vendor" : "**/account");
+  await page.waitForURL(role === "sell" ? "**/vendor" : "/");
 }
 
 async function sendShop(page: Page, name: string) {
@@ -105,6 +105,7 @@ test("the window closes by dragging it down", async ({ page }) => {
 test("a customer signs out and in again", async ({ page }) => {
   const email = `customer-${id}@example.com`;
   await join(page, "buy", email);
+  await page.goto("/account");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Hello, Sam",
   );
@@ -120,7 +121,7 @@ test("a customer signs out and in again", async ({ page }) => {
   await expect(page.getByText("The email or password is wrong.")).toBeVisible();
   await fill(page, { Password: password });
   await page.getByRole("button", { name: "Sign in to buy" }).click();
-  await page.waitForURL("**/account");
+  await page.waitForURL("/");
 });
 
 /** Signs an admin in and goes past older applications until this shop is on screen. */
@@ -227,7 +228,7 @@ test("a forgotten password is replaced through the email", async ({
     await page.getByRole("button", { name: "Save and sign in" }).click();
   };
   await change("a-new-password");
-  await page.waitForURL("**/account");
+  await page.waitForURL("/");
 
   // The link works once.
   await change("another-password");
@@ -295,7 +296,6 @@ test("the top bar leads to signing in, registering and your own page", async ({
   await bar.getByRole("link", { name: "Register" }).click();
   await page.waitForURL("**/join");
   await join(page, "buy", `bar-${id}@example.com`);
-  await page.goto("/");
   await expect(bar.getByRole("link", { name: "Register" })).toHaveCount(0);
   await bar.getByRole("link", { name: "My account" }).click();
   await page.waitForURL("**/account");

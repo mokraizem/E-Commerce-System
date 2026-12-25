@@ -28,6 +28,9 @@ export const REST = { turn: -0.5, tilt: 0.14 };
 const FINISH = "finish";
 const APART = "apart";
 
+/** The 3D file itself can't be read. Any other failure is the device's. */
+export class UnreadableFile extends Error {}
+
 /** Shows one product on a clear canvas. It only draws when something changed and someone can see it. */
 export async function createProductView(
   canvas: HTMLCanvasElement,
@@ -39,7 +42,9 @@ export async function createProductView(
   loader.manager.setURLModifier((url) =>
     url === address || /^(blob|data):/.test(url) ? url : "data:,",
   );
-  const file = await loader.loadAsync(address);
+  const file = await loader.loadAsync(address).catch((cause) => {
+    throw new UnreadableFile("The 3D file can't be read", { cause });
+  });
   const model = file.scene;
 
   const finish: MeshStandardMaterial[] = [];
@@ -141,9 +146,7 @@ export async function createProductView(
   });
   watcher.observe(canvas);
 
-  function draw() {
-    if (!dirty || !seen) return;
-    dirty = false;
+  function render() {
     setPose(pose.apart);
     spin.rotation.set(pose.tilt, pose.turn, 0, "XYZ");
     const radius = 1 + (furthest - 1) * pose.apart;
@@ -153,6 +156,11 @@ export async function createProductView(
     camera.position.set(-pose.x, -pose.y, radius / Math.sin(side) / pose.zoom);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+  }
+  function draw() {
+    if (!dirty || !seen) return;
+    dirty = false;
+    render();
   }
   gsap.ticker.add(draw);
 
@@ -165,6 +173,16 @@ export async function createProductView(
       (canvas.clientHeight || 1),
     draw: () => {
       dirty = true;
+    },
+    /** A still picture of its best side. */
+    picture() {
+      const now = { ...pose };
+      Object.assign(pose, REST, { x: 0, y: 0, zoom: 1, apart: 0 });
+      render();
+      const picture = canvas.toDataURL("image/webp", 0.8);
+      Object.assign(pose, now);
+      dirty = true;
+      return picture;
     },
     setColor(color: Color) {
       for (const material of finish) material.color.copy(color);

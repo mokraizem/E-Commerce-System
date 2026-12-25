@@ -9,11 +9,13 @@ export const PHOTO_TYPES = [
   "image/avif",
 ];
 export const MOST_PHOTOS = 8;
+/** For photos and 3D files. Vercel refuses requests over 4.5 MB. */
+export const LARGEST_FILE = 4 * 1024 * 1024;
 export const NAME_LENGTH = 60;
 export const CAPTION_LENGTH = 90;
 
 export type Delivery = {
-  /** Dollars for one parcel. */
+  /** Shekels for one parcel. */
   fee: number;
   /** Days. */
   packs: number;
@@ -32,6 +34,8 @@ export type GoodsInput = {
   category: string;
   /** Full addresses, as the upload gave them. The first one is shown first. */
   photos: string[];
+  /** The address of a 3D file, for things that have one. */
+  model: string | null;
   /** Centimetres. */
   width: number | null;
   height: number | null;

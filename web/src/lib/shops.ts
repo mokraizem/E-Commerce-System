@@ -12,9 +12,12 @@ import type {
   Rates,
   SentParcel,
   Shop,
+  StartedReturn,
   Stocked,
 } from "./market";
 import { methods } from "./market";
+import type { ShopLine, Talk, Thing } from "./messages";
+import type { OwnReturn } from "./returns";
 import { awningIds, lookOf } from "./stalls";
 
 // A vendor writes the metadata, so nothing in it can be trusted to be there or to have the right type.
@@ -105,6 +108,27 @@ export async function getStreet() {
   };
 }
 
+/** The shops that someone follows and that are still open, in the order they were picked. */
+export async function getFollowed(ids: string[]): Promise<Stocked[]> {
+  const some = ids.slice(0, NEWEST);
+  if (!some.length) return [];
+  const query = new URLSearchParams(some.map((id) => ["id[]", id]));
+  query.set("limit", String(NEWEST));
+  const [found, { products }] = await Promise.all([
+    backend
+      .get<{ sellers: SellerAnswer[] }>(`/store/sellers?${query}`)
+      .catch(() => undefined),
+    findInCatalog({ shop: some }),
+  ]);
+  if (!found?.ok) return [];
+  const shops = found.data.sellers.map(toShop);
+  return some.flatMap((id) => {
+    const shop = shops.find((s) => s.id === id);
+    if (!shop) return [];
+    return { shop, products: products.filter((p) => p.shop.id === id) };
+  });
+}
+
 const lateness = ({ shop, products }: Stocked) =>
   products.length ? Number(shop.closed) : 2;
 
@@ -193,7 +217,7 @@ export async function getProduct(
     caption: product.subtitle ?? "",
     about: product.description ?? "",
     images: product.images.map((i) => filePath(i.url)),
-    model: typeof model === "string" ? filePath(model) : undefined,
+    model: typeof model === "string" && model ? filePath(model) : undefined,
     variants: product.variants
       .filter((v) => offers.some((o) => o.variant === v.id))
       .sort((a, b) => (a.variant_rank ?? 0) - (b.variant_rank ?? 0))
@@ -233,60 +257,131 @@ export async function getCheckout(token: string) {
   return answer?.ok ? answer.data : undefined;
 }
 
-type ParcelAnswer = Omit<SentParcel, "shop" | "items"> & {
-  seller: SellerAnswer;
-  items: (Omit<SentParcel["items"][number], "image"> & {
-    thumbnail: string | null;
-  })[];
-};
-
 /** What each shop sends for one order, or nothing if it isn't this customer's. */
 export async function getOrder(id: string, token: string) {
-  const answer = await backend.get<{ parcels: ParcelAnswer[] }>(
+  const answer = await backend.get<{ parcels: Raw<SentParcel>[] }>(
     `/storefront/orders/${encodeURIComponent(id)}`,
     { token },
   );
   if (!answer.ok) return;
-  return answer.data.parcels.map<SentParcel>(
-    ({ seller, items, ...parcel }) => ({
-      ...parcel,
-      shop: toShop(seller),
-      items: items.map(({ thumbnail, ...item }) => ({
-        ...item,
-        image: filePath(thumbnail),
-      })),
-    }),
-  );
+  return answer.data.parcels.map((parcel) => fromRaw<SentParcel>(parcel));
 }
 
 export type PastOrder = {
   id: string;
   /** When it was placed. */
   placed: string;
+  parcels: PastParcel[];
+};
+
+export type PastParcel = {
+  number: number;
+  state: "waiting" | "packed" | "sent" | "delivered" | "cancelled";
+  shop: Shop;
   currency: string;
   /** With delivery. */
   total: number;
-  shops: string[];
-  items: { id: string; name: string; image: string }[];
+  refunded: number;
+  arrived: string | null;
+  /** Until then something of it can go back. */
+  back_until: string | null;
+  returns: StartedReturn[];
+  items: {
+    id: string;
+    offer: string | null;
+    name: string;
+    finish: string | null;
+    image: string;
+    count: number;
+  }[];
 };
+
+/** Our backend's answer about a customer, with a shop and pictures the way the site uses them. */
+type Raw<T> = Omit<T, "shop" | "items"> & {
+  seller: SellerAnswer;
+  items: Record<string, unknown>[];
+};
+const fromRaw = <T>({ seller, items, ...rest }: Raw<T>) =>
+  ({
+    ...rest,
+    shop: toShop(seller),
+    items: items.map(({ thumbnail, photo, ...item }) => ({
+      ...item,
+      image: filePath(thumbnail as string | null),
+      photo: filePath(photo as string | null),
+    })),
+  }) as T;
 
 /** The customer's own orders, newest first. Nothing when the market can't be asked. */
 export async function getOrders(token: string) {
   const answer = await backend
     .get<{
-      orders: (Omit<PastOrder, "items"> & {
-        items: { id: string; name: string; thumbnail: string | null }[];
-      })[];
+      orders: (Omit<PastOrder, "parcels"> & { parcels: Raw<PastParcel>[] })[];
     }>("/storefront/orders", { token })
     .catch(() => undefined);
   if (!answer?.ok) return;
   return answer.data.orders.map<PastOrder>((order) => ({
     ...order,
-    items: order.items.map(({ thumbnail, ...item }) => ({
-      ...item,
-      image: filePath(thumbnail),
-    })),
+    parcels: order.parcels.map((parcel) => fromRaw<PastParcel>(parcel)),
   }));
+}
+
+/** Something this customer sends back, or nothing if it isn't theirs. */
+export async function getReturn(id: string, token: string) {
+  const answer = await backend.get<{ return: Raw<OwnReturn> }>(
+    `/storefront/returns/${encodeURIComponent(id)}`,
+    { token },
+  );
+  return answer.ok ? fromRaw<OwnReturn>(answer.data.return) : undefined;
+}
+
+/** Everyone this customer wrote with, the newest first. */
+export async function getTalks(token: string): Promise<ShopLine[]> {
+  const answer = await backend.get<{
+    talks: { seller: SellerAnswer; last: ShopLine["last"] }[];
+  }>("/storefront/messages", { token });
+  if (!answer.ok) throw new Error(`Messages: ${answer.message}`);
+  return answer.data.talks.map(({ seller, last }) => ({
+    shop: toShop(seller),
+    last,
+  }));
+}
+
+type ThingAnswer = Omit<Thing, "image"> & { thumbnail: string | null };
+export type TalkAnswer = Omit<Talk, "shop" | "things" | "notes"> & {
+  seller: SellerAnswer;
+  things: ThingAnswer[];
+  notes: (Omit<Talk["notes"][number], "thing"> & {
+    thing: ThingAnswer | null;
+  })[];
+};
+const toThing = ({ id, name, thumbnail }: ThingAnswer): Thing => ({
+  id,
+  name,
+  image: filePath(thumbnail),
+});
+export const toTalk = ({
+  seller,
+  things,
+  notes,
+  ...talk
+}: TalkAnswer): Talk => ({
+  ...talk,
+  shop: toShop(seller),
+  things: things.map(toThing),
+  notes: notes.map((note) => ({
+    ...note,
+    thing: note.thing && toThing(note.thing),
+  })),
+});
+
+/** What this customer and a shop wrote to each other. Nothing if there is no such shop. */
+export async function getTalk(handle: string, token: string) {
+  const answer = await backend.get<{ talk: TalkAnswer }>(
+    `/storefront/messages/${encodeURIComponent(handle)}`,
+    { token },
+  );
+  return answer.ok ? toTalk(answer.data.talk) : undefined;
 }
 
 type Query = {
@@ -354,7 +449,8 @@ function toShop({ id, handle, name, metadata }: SellerAnswer): Shop {
     packs: amount(packs),
     arrives: amount(arrives),
     delivery: amount(delivery),
-    returns: amount(returns),
+    // A shop that never chose gives 30 days, like in the backend.
+    returns: amount(returns) ?? 30,
     // A shop that never chose takes cards, like in the backend.
     pays: Array.isArray(payments)
       ? methodIds.filter((m) => payments.includes(m))

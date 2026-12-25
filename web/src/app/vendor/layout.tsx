@@ -2,20 +2,25 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountMenu } from "@/components/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
-import { getOwnShop } from "@/lib/own-shop";
+import { getOwnShop, getShopTalks } from "@/lib/own-shop";
 import { getViewer } from "@/lib/session";
 import { AdminStrip } from "./admin-strip";
 import { MyShop, Pages } from "./pages";
 
 const link =
-  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap max-sm:px-[1.5vw] hover:bg-ink/9";
+  "inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap max-sm:px-3 hover:bg-ink/9";
 
 export default async function VendorLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [{ shop, at }, viewer] = await Promise.all([getOwnShop(), getViewer()]);
+  const [{ shop, at }, viewer, { talks }] = await Promise.all([
+    getOwnShop(),
+    getViewer(),
+    getShopTalks(),
+  ]);
+  const waiting = talks.filter((t) => t.last.is_new).length;
   return (
     <>
       <header className="sticky top-3 z-20 h-0 px-3">
@@ -30,16 +35,14 @@ export default async function VendorLayout({
           >
             <span className="truncate">{shop.name}</span>
           </MyShop>
-          <Pages className={link} />
+          <Pages className={link} waiting={waiting} />
           <Link
             href={`/shops/${shop.handle}`}
-            className={`${link} ml-auto max-sm:hidden`}
+            className={`${link} max-lg:hidden`}
           >
             See my shop
           </Link>
-          <span className="max-sm:ml-auto">
-            <ThemeSwitch />
-          </span>
+          <ThemeSwitch />
         </nav>
       </header>
       {at === "/vendor" ? (

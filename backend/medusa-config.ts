@@ -51,6 +51,7 @@ module.exports = withMercur({
   },
   modules: [
     { resolve: "./src/modules/office" },
+    { resolve: "./src/modules/aftercare" },
     // Events go through Redis, so one-off scripts reach the server and nothing is lost on a restart.
     // Without a Redis address, as on the live site for now, they stay inside the server.
     ...(process.env.REDIS_URL

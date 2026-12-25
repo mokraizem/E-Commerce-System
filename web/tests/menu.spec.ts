@@ -52,7 +52,8 @@ test("a customer's menu opens with keys and leads to their pages", async ({
     .fill(`menu-${Date.now()}@example.com`);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create customer account" }).click();
-  await page.waitForURL("**/account");
+  await page.waitForURL("/");
+  await page.goto("/account");
   await expect(page.getByText("Nothing ordered yet.")).toBeVisible();
 
   await menu(page).focus();

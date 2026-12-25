@@ -23,12 +23,14 @@ const subjects: Record<
   shops: { entity: "seller", name: "name" },
   goods: { entity: "offer", name: "product.title" },
   parcels: { entity: "order", name: "display_id", before: "Order " },
+  boxes: { entity: "parcel_return", name: "number", before: "Return " },
+  problems: { entity: "parcel_return", name: "number", before: "Return " },
   users: { entity: "user", name: "email" },
   invites: { entity: "invite", name: "email" },
 };
 
-/** Photos are part of the product that is saved right after them. Accepting an invite is no admin's doing. */
-const quiet = ["uploads", "invites/accept"];
+/** Photos and 3D files are part of the product that is saved right after them. Accepting an invite is no admin's doing, and reading changes nothing. */
+const quiet = /^(uploads|invites\/accept|shops\/[^/]+\/(models|messages\/[^/]+\/seen))/;
 
 const verbs: Record<string, string> = { POST: "update", DELETE: "delete" };
 
@@ -39,8 +41,10 @@ type AdminRequest = MedusaRequest & { auth_context?: { actor_id?: string } };
 function read(method: string, url: string) {
   const [, , kind, id, ...rest] = url.split("?")[0].split("/");
   const [part, thing] = rest;
-  const own = ["goods", "parcels"].includes(part ?? "") && kind === "shops";
-  if (own && thing !== "order" && thing !== "delivery")
+  const own = ["goods", "parcels", "boxes"].includes(part ?? "") && kind === "shops";
+  // The last part would be the customer's id.
+  if (kind === "shops" && part === "messages") return { kind, id, verb: part };
+  if (own && !["order", "delivery", "rules"].includes(thing ?? ""))
     return {
       kind: part,
       id: thing,
@@ -60,7 +64,7 @@ export async function logAdminAction(
   next: MedusaNextFunction,
 ) {
   const path = req.originalUrl.replace("/admin/", "");
-  if (req.method === "GET" || quiet.some((start) => path.startsWith(start)))
+  if (req.method === "GET" || quiet.test(path))
     return next();
   const { kind, id, verb } = read(req.method, req.originalUrl);
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
@@ -121,6 +125,7 @@ export async function logAdminAction(
 
 /** The reason or the new amount. For anything else only which fields changed, never their content. */
 function describe(body: Data, currency?: string) {
+  if (Array.isArray(body.answers)) return "";
   if (typeof body.reason === "string") {
     const reason = body.reason.trim().slice(0, 500);
     return typeof body.amount === "number"

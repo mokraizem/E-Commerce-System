@@ -22,6 +22,7 @@ import { handover } from "./handover";
 import { PhotoSide } from "./photo-side";
 import { Saved } from "./saved";
 import { SizeNextToMug } from "./size-next-to-mug";
+import { isModel, useModel } from "./use-model";
 import { usePhotos } from "./use-photos";
 
 const AWAY = "We can't reach the market right now. Try again soon.";
@@ -91,10 +92,15 @@ function Fields({
   const [busy, start] = useTransition();
   const errorId = useId();
   const photos = usePhotos(goods, setError);
+  const model = useModel(goods);
 
-  // Photos that were dropped onto the empty stall, one page ago.
-  const { add } = photos;
-  const first = useRef(add);
+  // What was dropped onto the empty stall, one page ago.
+  const first = useRef((files: File[]) => {
+    const pictures = files.filter((file) => !isModel(file));
+    const last = files.findLast(isModel);
+    if (last) model.add(last);
+    if (pictures.length) photos.add(pictures);
+  });
   useEffect(() => {
     const dropped = handover.photos;
     handover.photos = [];
@@ -123,8 +129,11 @@ function Fields({
     setError(mistake);
     if (mistake) return;
     start(async () => {
-      const addresses = await photos.addresses();
-      if (!addresses) return;
+      const [addresses, modelAddress] = await Promise.all([
+        photos.addresses(),
+        model.address(),
+      ]);
+      if (!addresses || modelAddress === undefined) return;
       const input: GoodsInput = {
         name,
         caption,
@@ -133,6 +142,7 @@ function Fields({
         stock,
         category,
         photos: addresses,
+        model: modelAddress,
         width: toNumber(width) ?? null,
         height: toNumber(height) ?? null,
         cutout: !!photos.photos[0]?.isCutout,
@@ -173,6 +183,7 @@ function Fields({
       >
         <PhotoSide
           {...photos}
+          model={model}
           price={money(amount)}
           name={name || "Your product"}
         />

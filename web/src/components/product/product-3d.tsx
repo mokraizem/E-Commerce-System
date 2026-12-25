@@ -14,7 +14,12 @@ import { Color } from "three";
 import { animate } from "@/motion/anime";
 import { prefersReducedMotion } from "@/motion/reduced-motion";
 import { canUse3D } from "@/three/can-use-3d";
-import { createProductView, type ProductView, REST } from "@/three/product";
+import {
+  createProductView,
+  type ProductView,
+  REST,
+  UnreadableFile,
+} from "@/three/product";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -30,6 +35,8 @@ export type Turn = {
   /** Makes it this many times larger. */
   zoom: (times: number) => void;
   reset: () => void;
+  /** The address of a still picture, once it is there. */
+  picture: () => string | undefined;
 };
 
 type Props = {
@@ -41,6 +48,8 @@ type Props = {
   apart?: number;
   live: boolean;
   onLive: (live: boolean) => void;
+  /** It can't be drawn. `isFile` says that the file is to blame, not the device. */
+  onBroken?: (isFile: boolean) => void;
   turn?: Ref<Turn>;
   /** It can also be moved, seen from above and below, and looked at from close by. This says what dragging does. */
   free?: "turn" | "move";
@@ -70,11 +79,11 @@ export default function Product3D(props: Props) {
   const { model, label, color, apart = 0, live, onLive, turn, free } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<ProductView>(undefined);
-  const first = useRef({ color, apart });
+  const first = useRef({ color, apart, onBroken: props.onBroken });
   const paint = useRef<Color>(undefined);
   const grab = useRef<{ speed: number }>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
-  first.current = { color, apart };
+  first.current = { color, apart, onBroken: props.onBroken };
 
   useEffect(() => {
     const surface = canvas.current;
@@ -143,7 +152,11 @@ export default function Product3D(props: Props) {
       });
     }
     // Without its 3D file the product keeps its picture.
-    start(surface, parent).catch(() => onLive(false));
+    start(surface, parent).catch((error) => {
+      onLive(false);
+      if (!leaving.signal.aborted)
+        first.current.onBroken?.(error instanceof UnreadableFile);
+    });
 
     return () => {
       leaving.abort();
@@ -206,7 +219,12 @@ export default function Product3D(props: Props) {
     const now = view.current?.pose.zoom ?? 1;
     goTo({ zoom: gsap.utils.clamp(ZOOM.least, ZOOM.most, now * times) }, 0.4);
   };
-  useImperativeHandle(turn, () => ({ by, zoom, reset }));
+  useImperativeHandle(turn, () => ({
+    by,
+    zoom,
+    reset,
+    picture: () => view.current?.picture(),
+  }));
 
   const isFree = !!free;
   // The wheel scrolls the page. With Ctrl, or two fingers on a trackpad, it comes closer.

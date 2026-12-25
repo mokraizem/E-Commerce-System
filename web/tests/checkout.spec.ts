@@ -122,7 +122,7 @@ test("a visitor signs in, pays once and follows the parcels", async ({
   ).toBeVisible();
   await pay(page);
 
-  await expect(heading(page)).toHaveText("2 shops are packing your order");
+  await expect(heading(page)).toHaveText("Two shops are packing your order");
   await expect(bag(page)).toHaveText("Bag, 0");
   const parcels = page
     .getByRole("main")
@@ -139,7 +139,7 @@ test("a visitor signs in, pays once and follows the parcels", async ({
   const order = page.url();
   await page.goto("/account");
   await page.getByRole("link", { name: /2 parcels from .*₪760/ }).click();
-  await expect(heading(page)).toHaveText("2 shops are packing your order");
+  await expect(heading(page)).toHaveText("Two shops are packing your order");
   expect(new URL(page.url()).pathname).toBe(new URL(order).pathname);
 
   // The next order remembers the address.
@@ -190,14 +190,16 @@ test.describe("on a phone", () => {
   });
 });
 
-test("with reduced motion the parcel's line simply stands there", async ({
+test("with reduced motion the parcel simply stands at its stop", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await fillBag(page);
   await signUpToPay(page);
   await pay(page);
-  const line = page.locator("[data-line]").first();
-  await expect(line).toBeVisible();
-  expect(await line.getAttribute("style")).toBeNull();
+  const box = page.locator("[data-box]").first();
+  await expect(box).toBeVisible();
+  const stands = await box.boundingBox();
+  await page.waitForTimeout(400);
+  expect(await box.boundingBox()).toEqual(stands);
 });

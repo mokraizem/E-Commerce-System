@@ -149,6 +149,68 @@ test("the first product also sets up delivery, and can be bought", async () => {
   assert.equal((await change(clay, goods.id, { stock: 10 })).stock, 10);
 });
 
+/** The start of a 3D file, as much as the backend reads. */
+function glb(description, version = 2) {
+  const text = JSON.stringify(description);
+  const json = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4));
+  const head = Buffer.alloc(20);
+  head.write("glTF", 0, "latin1");
+  head.writeUInt32LE(version, 4);
+  head.writeUInt32LE(20 + json.length, 8);
+  head.writeUInt32LE(json.length, 12);
+  head.write("JSON", 16, "latin1");
+  return Buffer.concat([head, json]);
+}
+async function sendModel(headers, body, path = "/vendor/models") {
+  const res = await fetch(API + path, {
+    method: "POST",
+    headers: { ...headers, "content-type": "model/gltf-binary" },
+    body,
+  });
+  return { status: res.status, ...(await res.json().catch(() => ({}))) };
+}
+
+test("a product can have a 3D file, but only one that every browser can show", async () => {
+  const whole = { meshes: [{}], buffers: [{ byteLength: 4 }] };
+  for (const [file, why] of [
+    [Buffer.from("not a 3D file, but long enough to look at"), /ends in \.glb/],
+    [glb(whole, 1), /ends in \.glb/],
+    [glb({ meshes: [] }), /nothing to see/],
+    [glb({ ...whole, images: [{ uri: "wood.png" }] }), /pictures that are not in it/],
+    [glb({ ...whole, buffers: [{ uri: "https://example.com/a.bin" }] }), /not in it/],
+    [glb({ ...whole, extensionsUsed: ["KHR_draco_mesh_compression"] }), /compressed/],
+    [Buffer.alloc(4 * 1024 * 1024 + 1), /larger than 4 MB/],
+  ]) {
+    const answer = await sendModel(clay.headers, file);
+    assert.equal(answer.status, 400);
+    assert.match(answer.message, why);
+  }
+  assert.equal((await sendModel({}, glb(whole))).status, 401);
+  assert.equal((await sendModel(waiting.headers, glb(whole))).status, 403);
+
+  const { url } = await sendModel(clay.headers, glb(whole));
+  assert.match(url, /\/media\/.+\.glb$/);
+  const goods = await add(clay, { name: `Turning ${run}`, model: url });
+  assert.equal(goods.model, url);
+  const find = async () =>
+    (await ok("GET", `/storefront/products/${goods.handle}`, store)).product.metadata;
+  assert.equal((await find()).model, url);
+
+  // Other changes leave it alone, and an address elsewhere is refused.
+  assert.equal((await change(clay, goods.id, { about: "New words." })).model, url);
+  for (const model of ["https://example.com/a.glb", photo]) {
+    await refused(400, "POST", `/vendor/goods/${goods.id}`, clay.headers, { model });
+  }
+  await refused(400, "POST", `/vendor/goods/${goods.id}`, clay.headers, { photos: [url] });
+  assert.equal((await change(clay, goods.id, { model: null })).model, null);
+  assert.equal((await find())?.model, undefined);
+  await ok("DELETE", `/vendor/goods/${goods.id}`, clay.headers);
+
+  // An admin does the same inside the shop.
+  const inside = await sendModel(admin, glb(whole), `/admin/shops/${clay.seller.id}/models`);
+  assert.equal(inside.status, 201);
+});
+
 test("delivery can be changed, and is not set up twice", async () => {
   await add(clay, { name: `Bowl ${run}`, delivery: { fee: 8, packs: 1, arrives: 3 } });
   assert.deepEqual((await goodsOf(clay)).delivery, { fee: 8, packs: 1, arrives: 3 });

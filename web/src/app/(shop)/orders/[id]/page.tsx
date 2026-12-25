@@ -22,7 +22,7 @@ export default async function Page({
   return (
     <>
       <main className="page-width min-h-190 pt-26 pb-24">
-        <Parcels parcels={parcels} isNew={query.new !== undefined} />
+        <Parcels order={id} parcels={parcels} isNew={query.new !== undefined} />
       </main>
       <SiteFooter />
     </>

@@ -8,6 +8,7 @@ import {
   getCommission,
   getLog,
   getMarketMethods,
+  getProblems,
   getWaiting,
 } from "@/lib/office";
 import { PAGE } from "@/lib/office-types";
@@ -28,6 +29,7 @@ export default async function Page() {
   const [
     waiting,
     orders,
+    problems,
     shops,
     products,
     customers,
@@ -38,6 +40,7 @@ export default async function Page() {
   ] = await Promise.all([
     getWaiting(),
     findOrders({ words: "" }, PAGE),
+    getProblems(),
     findShops({ words: "", sort: "new" }, PAGE),
     findProducts({ words: "", hidden: false }, PAGE),
     findCustomers({ words: "", blocked: false }, PAGE),
@@ -51,6 +54,7 @@ export default async function Page() {
       viewer={viewer}
       waiting={waiting}
       orders={orders}
+      problems={problems}
       shops={shops}
       products={products}
       customers={customers}

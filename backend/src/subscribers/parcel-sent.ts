@@ -50,14 +50,13 @@ export default async function parcelSent({
   });
   await sendMail({
     to: order.email,
-    replyTo: seller.email,
     subject: `Your parcel from ${seller.name} is on its way`,
     text: `The shop gave it to the courier. In it:\n${goods.join("\n")}`,
     button: {
       label: "See your parcels",
       url: `${siteUrl}/orders/${groups[0]?.order_group_id}`,
     },
-    footer: `This is about order ${order.display_id}. Reply to this email to write to the shop.`,
+    footer: `This is about order ${order.display_id}. You can write to the shop in your messages on the market.`,
     picture: {
       file: stallPicture(seller.metadata?.awning, "open"),
       background: "#dbecdf",

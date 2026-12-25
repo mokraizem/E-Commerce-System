@@ -233,7 +233,9 @@ test("an order is only for the person who made it", async () => {
 
   const list = async (headers) => (await ok("GET", "/storefront/orders", headers)).orders;
   const listed = (await list(buyer)).find((o) => o.id === mine.id);
-  assert.ok(listed.items.length && listed.shops.length && listed.total > 0, JSON.stringify(listed));
+  assert.ok(listed.parcels.length, JSON.stringify(listed));
+  for (const parcel of listed.parcels)
+    assert.ok(parcel.items.length && parcel.seller.name && parcel.total > 0, JSON.stringify(parcel));
   assert.ok((await list(other)).every((o) => o.id !== mine.id));
   assert.equal((await call("GET", "/storefront/orders", {})).status, 401);
 });

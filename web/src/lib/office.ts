@@ -6,6 +6,7 @@ import type {
   Category,
   Customer,
   CustomerQuery,
+  Dispute,
   LogLine,
   LogQuery,
   MarketMethod,
@@ -209,6 +210,28 @@ export async function findOrders(
       })),
     })),
   };
+}
+
+type DisputeAnswer = Omit<Dispute, "items"> & {
+  items: (Omit<Dispute["items"][number], "image" | "photo"> & {
+    thumbnail: string | null;
+    photo: string | null;
+  })[];
+};
+
+/** Where a shop and a customer don't agree, the oldest first. */
+export async function getProblems(): Promise<Dispute[]> {
+  const { problems } = await read<{ problems: DisputeAnswer[] }>(
+    "/admin/problems",
+  );
+  return problems.map((problem) => ({
+    ...problem,
+    items: problem.items.map(({ thumbnail, photo, ...item }) => ({
+      ...item,
+      image: photoPath(thumbnail ?? ""),
+      photo: photoPath(photo ?? ""),
+    })),
+  }));
 }
 
 export const getMarketMethods = async () =>

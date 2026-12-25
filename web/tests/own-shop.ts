@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
 // Opens a shop and fills it without the pages, for tests about what comes after.
@@ -53,15 +54,11 @@ export async function openShop(
     },
     bearer(fresh.token),
   );
-  const office = await post(request, "/auth/user/emailpass", {
-    email: admin,
-    password,
-  });
   await post(
     request,
     `/admin/sellers/${seller.id}/approve`,
     {},
-    bearer(office.token),
+    bearer(await signInOffice(request)),
   );
   const { token } = await post(request, "/auth/member/emailpass", {
     email,
@@ -70,8 +67,60 @@ export async function openShop(
   return { id: seller.id, handle: seller.handle, token, email };
 }
 
-/** Signs the vendor in on the site. */
-export const enter = (page: Page, shop: OwnShop, url = "") =>
+/** Makes a customer and returns their token. */
+export async function openAccount(
+  request: APIRequestContext,
+  email: string,
+  name: string,
+): Promise<string> {
+  const account = { email, password };
+  const fresh = await post(
+    request,
+    "/auth/customer/emailpass/register",
+    account,
+  );
+  await post(
+    request,
+    "/store/customers",
+    { email, first_name: name },
+    { ...(await storeKey(request)), ...bearer(fresh.token) },
+  );
+  return (await post(request, "/auth/customer/emailpass", account)).token;
+}
+
+export const signInOffice = async (request: APIRequestContext) =>
+  (await post(request, "/auth/user/emailpass", { email: admin, password }))
+    .token as string;
+
+/** Buys things that `sell` made. */
+export const order = (
+  request: APIRequestContext,
+  customer: Record<string, string>,
+  items: { offer: string; count: number }[],
+) =>
+  request.post(`${api}/storefront/checkout`, {
+    headers: customer,
+    data: {
+      key: randomUUID(),
+      items: items.filter((i) => i.count),
+      total: items.reduce((sum, i) => sum + i.count, 0) * 20 + 5,
+      method: "card",
+      address: {
+        name: "Sam de Vries",
+        street: "1 Test Street",
+        city: "Springfield",
+        postcode: "10001",
+        country: "ps",
+      },
+    },
+  });
+
+/** Signs someone in on the site. */
+export const enter = (
+  page: Page,
+  shop: { token: string; email: string },
+  url = "",
+) =>
   page.context().addCookies([
     {
       name: "session",

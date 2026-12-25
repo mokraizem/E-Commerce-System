@@ -48,6 +48,7 @@ const goodsForm = z.object({
     .array(z.string())
     .min(1, "Add at least one photo.")
     .max(MOST_PHOTOS, `Use at most ${MOST_PHOTOS} photos.`),
+  model: z.string().nullable(),
   name: z.string().trim().min(1, "Say what it is.").max(NAME_LENGTH),
   caption: z
     .string()

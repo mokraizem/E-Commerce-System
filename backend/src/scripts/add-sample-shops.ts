@@ -606,7 +606,7 @@ async function uploadPicture(send: Send, file: string, isPhoto: boolean) {
   return files[0].url as string;
 }
 
-/** Vendors can only upload pictures so far, so this goes around the API. */
+/** Goes around the API, because there is no signed-in vendor here. */
 async function uploadModel(container: Container, file: string) {
   const data = await sample("models", file);
   const { result } = await uploadFilesWorkflow(container).run({

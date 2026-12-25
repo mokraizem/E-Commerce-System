@@ -4,7 +4,7 @@ const url = process.env.BACKEND_URL ?? "http://backend:9000";
 
 type Method = "GET" | "POST" | "DELETE";
 type Options = {
-  /** Sent as JSON, unless it is a form with files. */
+  /** Sent as JSON, unless it is a file or a form with files. */
   body?: unknown;
   token?: string;
   /** The shop a vendor request is about. */
@@ -20,18 +20,18 @@ async function send<T>(
   { body, token, shop }: Options,
   extra?: Record<string, string>,
 ): Promise<Answer<T>> {
-  const isForm = body instanceof FormData;
+  const isFile = body instanceof FormData || body instanceof Blob;
   const response = await fetch(new URL(path, url), {
     method,
     cache: "no-store",
     headers: {
-      // For a form, fetch writes its own, with the boundary between the files.
-      ...(!isForm && { "content-type": "application/json" }),
+      // For files, fetch writes its own.
+      ...(!isFile && { "content-type": "application/json" }),
       ...(token && { authorization: `Bearer ${token}` }),
       ...(shop && { "x-seller-id": shop }),
       ...extra,
     },
-    body: isForm || body === undefined ? body : JSON.stringify(body),
+    body: isFile || body === undefined ? body : JSON.stringify(body),
   });
   const text = await response.text();
   const data = text.startsWith("{") ? JSON.parse(text) : undefined;

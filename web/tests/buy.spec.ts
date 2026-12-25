@@ -115,7 +115,7 @@ test("everyone has their own bag", async ({ page }) => {
   await page.getByLabel("Email").first().fill(first);
   await page.getByLabel("Password", { exact: true }).first().fill(password);
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/account");
+  await page.waitForURL("/");
   await page.goto("/bag");
   await expect(inside).toContainText("Small cactus");
   await expect(inside).not.toContainText("speaker");

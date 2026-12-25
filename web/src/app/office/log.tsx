@@ -36,6 +36,14 @@ const did: Record<string, string> = {
   "shops.order": "put the products in another order in",
   "shops.delivery": "changed the delivery of",
   "shops.payments": "set the ways to pay at",
+  "shops.rules": "changed how things go back to",
+  "shops.messages": "answered a customer for",
+  "shops.answers": "changed the ready answers of",
+  "boxes.here": "took in",
+  "boxes.settle": "gave the money back for",
+  "boxes.dispute": "answered for the shop about",
+  "problems.decide": "decided about",
+  "problems.ask": "asked the shop about",
   "payment-methods.create": "turned off for the whole market",
   "invites.create": "invited as an admin",
   "invites.delete": "took back the invite of",
@@ -78,7 +86,10 @@ const stages: Record<string, string> = {
 function detailOf({ action, detail }: LogLine) {
   if (stages[detail]) return stages[detail];
   if (action === "customers.update" || action === "orders.update") return "";
-  if (["shops.order", "shops.delivery"].includes(action)) return "";
+  if (["shops.order", "shops.delivery", "shops.rules"].includes(action))
+    return "";
+  if (["shops.messages", "boxes.here", "boxes.settle"].includes(action))
+    return "";
   if (action === "payment-methods.create")
     return detail === "none" ? "nothing, everything is on" : detail;
   if (action.endsWith(".create") && !detail.endsWith("%")) return "";

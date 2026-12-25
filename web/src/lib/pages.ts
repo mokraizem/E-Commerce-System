@@ -7,6 +7,8 @@ type Group = { title: string; pages: PageLink[] };
 export const shopPages: PageLink[] = [
   { path: "/vendor/orders", name: "Orders" },
   { path: "/vendor/products", name: "Products" },
+  { path: "/vendor/returns", name: "Returns" },
+  { path: "/vendor/messages", name: "Messages" },
   { path: "/vendor/payments", name: "Payments" },
 ];
 
@@ -14,6 +16,7 @@ export const shopPages: PageLink[] = [
 export const officeParts = [
   { id: "applications", name: "Applications" },
   { id: "orders", name: "Orders" },
+  { id: "problems", name: "Problems" },
   { id: "shops", name: "Shops" },
   { id: "products", name: "Products" },
   { id: "customers", name: "Customers" },
@@ -40,6 +43,7 @@ export function pagesOf(viewer: Viewer): Group[] {
         pages: [
           { path: "/account", name: "My account" },
           { path: "/account#orders", name: "My orders" },
+          { path: "/messages", name: "My messages" },
           { path: "/bag", name: "My bag" },
         ],
       },
@@ -79,12 +83,17 @@ export function pagesOf(viewer: Viewer): Group[] {
   ];
 }
 
+const IN_THE_BAR = ["Orders", "Products", "Messages"];
+
 /** The ones used most, for the bar itself. */
 export function mainPagesOf(viewer: Viewer): PageLink[] {
   if (viewer.role === "customer")
-    return [{ path: "/account", name: "My account" }];
+    return [
+      { path: "/account", name: "My account" },
+      { path: "/messages", name: "Messages" },
+    ];
   if (viewer.role === "admin") return [{ path: "/office", name: "Office" }];
   return viewer.shop?.status === "open"
-    ? shopPages
+    ? shopPages.filter(({ name }) => IN_THE_BAR.includes(name))
     : [{ path: "/vendor", name: "My shop" }];
 }

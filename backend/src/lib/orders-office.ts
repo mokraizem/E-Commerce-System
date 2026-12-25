@@ -8,7 +8,8 @@ import {
   cancelOrderWorkflow,
   refundPaymentWorkflow,
 } from "@medusajs/medusa/core-flows";
-import { markOrderFulfillmentAsDeliveredWorkflow } from "@mercurjs/core/workflows";
+import { arrivalsOf } from "./aftercare";
+import { arrive } from "./arrivals";
 import { finishOf } from "./catalog";
 import { takeMoney } from "./checkout";
 import { moveParcel, type Stage } from "./parcels";
@@ -44,7 +45,7 @@ type Knex = {
 const STATE = `case
   when o.status = 'canceled' then 'cancelled'
   when f.id is null then 'waiting'
-  when f.delivered_at is not null then 'delivered'
+  when f.delivered_at is not null or arr.id is not null then 'delivered'
   when f.shipped_at is not null then 'sent'
   else 'packed'
 end`;
@@ -60,6 +61,7 @@ async function findIds(scope: MedusaContainer, search: Search) {
     join order_order_seller_seller os on os.order_id = o.id and os.deleted_at is null
     join seller s on s.id = os.seller_id
     left join order_address a on a.id = o.shipping_address_id
+    left join arrival arr on arr.order_id = o.id and arr.deleted_at is null
     left join lateral (
       select f.* from order_fulfillment l
       join fulfillment f on f.id = l.fulfillment_id
@@ -89,7 +91,7 @@ async function findIds(scope: MedusaContainer, search: Search) {
   return { ids: rows.map((row) => row.id), count: Number(rows[0]?.count ?? 0) };
 }
 
-type Money = { amount: number }[] | null;
+type Money = { amount: number; note?: string | null }[] | null;
 type Payment = {
   id: string;
   canceled_at: Date | null;
@@ -97,8 +99,10 @@ type Payment = {
   refunds: Money;
 };
 type Collections = { id: string; payments: Payment[] | null }[] | null;
-type Row = {
+export type Row = {
   id: string;
+  /** When someone said that it is at the door, and how long things can go back from then. */
+  arrival?: { at: Date; days: number };
   display_id: number;
   status: string;
   created_at: Date;
@@ -107,7 +111,13 @@ type Row = {
   currency_code: string;
   total: number;
   shipping_total: number;
-  seller: { id: string; name: string; email: string } | null;
+  seller: {
+    id: string;
+    name: string;
+    handle: string;
+    email: string;
+    metadata: Record<string, unknown> | null;
+  } | null;
   payment_collections: Collections;
   cart: { payment_collection: NonNullable<Collections>[number] | null } | null;
   fulfillments:
@@ -126,6 +136,7 @@ type Row = {
     thumbnail: string | null;
     quantity: number;
     unit_price: number;
+    metadata: { offer_id?: string } | null;
   }[];
 };
 
@@ -135,9 +146,10 @@ const PAYMENTS = [
   "payments.canceled_at",
   "payments.captures.amount",
   "payments.refunds.amount",
+  "payments.refunds.note",
 ];
 
-async function load(scope: MedusaContainer, id: string[]) {
+export async function loadOrders(scope: MedusaContainer, id: string[]) {
   if (!id.length) return [];
   const { data } = await scope
     .resolve(ContainerRegistrationKeys.QUERY)
@@ -155,7 +167,9 @@ async function load(scope: MedusaContainer, id: string[]) {
         "shipping_total",
         "seller.id",
         "seller.name",
+        "seller.handle",
         "seller.email",
+        "seller.metadata",
         "fulfillments.id",
         "fulfillments.shipped_at",
         "fulfillments.delivered_at",
@@ -167,19 +181,24 @@ async function load(scope: MedusaContainer, id: string[]) {
         "items.thumbnail",
         "items.quantity",
         "items.unit_price",
+        "items.metadata",
         ...PAYMENTS.map((field) => `payment_collections.${field}`),
         ...PAYMENTS.map((field) => `cart.payment_collection.${field}`),
       ],
       filters: { id },
     });
-  return data as unknown as Row[];
+  const arrivals = await arrivalsOf(scope, id);
+  return (data as unknown as Row[]).map((row) => ({
+    ...row,
+    arrival: arrivals.get(row.id),
+  }));
 }
 
 const sum = (all: Money) =>
   (all ?? []).reduce((total, { amount }) => total + Number(amount), 0);
 
 /** Until the money is taken, all shops of an order share one payment. Then each has its own. */
-function moneyOf({ payment_collections, cart }: Row) {
+export function moneyOf({ payment_collections, cart }: Row) {
   const payment = payment_collections
     ?.flatMap((c) => c.payments ?? [])
     .find((p) => !p.canceled_at);
@@ -198,18 +217,18 @@ function moneyOf({ payment_collections, cart }: Row) {
 const packingOf = ({ fulfillments }: Row) =>
   fulfillments?.find((f) => !f.canceled_at);
 
-function stateOf(row: Row): State {
+export function stateOf(row: Row): State {
   const packing = packingOf(row);
   if (row.status === "canceled") return "cancelled";
   if (!packing) return "waiting";
-  if (packing.delivered_at) return "delivered";
+  if (packing.delivered_at || row.arrival) return "delivered";
   return packing.shipped_at ? "sent" : "packed";
 }
 
 /** Every shop's orders, as the office shows them. */
 export async function listOrders(scope: MedusaContainer, search: Search) {
   const { ids, count } = await findIds(scope, search);
-  const rows = await load(scope, ids);
+  const rows = await loadOrders(scope, ids);
   return {
     count,
     orders: ids.flatMap((id) => {
@@ -252,8 +271,8 @@ export async function listOrders(scope: MedusaContainer, search: Search) {
   };
 }
 
-async function find(scope: MedusaContainer, id: string) {
-  const [row] = await load(scope, [id]);
+export async function findOrder(scope: MedusaContainer, id: string) {
+  const [row] = await loadOrders(scope, [id]);
   if (!row?.seller)
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "Unknown order.");
   return { ...row, seller: row.seller };
@@ -273,7 +292,7 @@ export const moveOrder = (
   to: Stage | "delivered",
 ) =>
   alone(scope, id, async () => {
-    const row = await find(scope, id);
+    const row = await findOrder(scope, id);
     if (to !== "delivered") {
       await moveParcel(scope, row.seller.id, by, id, to);
       return;
@@ -282,9 +301,7 @@ export const moveOrder = (
     if (state === "delivered") return;
     if (state !== "sent")
       throw refuse("Only a parcel that is with the courier can arrive.");
-    await markOrderFulfillmentAsDeliveredWorkflow(scope).run({
-      input: { orderId: id, fulfillmentId: packingOf(row)!.id },
-    });
+    await arrive(scope, row);
   });
 
 const cents = (amount: number) => Math.round(amount * 100);
@@ -301,7 +318,7 @@ export const refundOrder = (
   },
 ) =>
   alone(scope, id, async () => {
-    const { payment, paid, refunded } = moneyOf(await find(scope, id));
+    const { payment, paid, refunded } = moneyOf(await findOrder(scope, id));
     if (!payment || !paid)
       throw refuse("Nothing was paid for this order, so nothing can go back.");
     if (cents(refunded) !== cents(input.refunded))
@@ -321,7 +338,7 @@ export const refundOrder = (
 /** Stops an order that hasn't left yet. What was paid goes back by itself, and the goods are for sale again. */
 export const cancelOrder = (scope: MedusaContainer, by: string, id: string) =>
   alone(scope, id, async () => {
-    const row = await find(scope, id);
+    const row = await findOrder(scope, id);
     const state = stateOf(row);
     if (state === "cancelled") return;
     if (state === "sent" || state === "delivered")
@@ -338,9 +355,9 @@ export const cancelOrder = (scope: MedusaContainer, by: string, id: string) =>
 /** Takes a payment that was allowed at checkout but not taken. */
 export const chargeOrder = (scope: MedusaContainer, id: string) =>
   alone(scope, id, async () => {
-    const { owed } = moneyOf(await find(scope, id));
+    const { owed } = moneyOf(await findOrder(scope, id));
     if (!owed) throw refuse("This order is already paid.");
     await takeMoney(scope, owed);
-    if (moneyOf(await find(scope, id)).owed)
+    if (moneyOf(await findOrder(scope, id)).owed)
       throw refuse("The payment company refused it. Try again later.");
   });

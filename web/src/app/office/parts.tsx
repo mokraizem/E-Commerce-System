@@ -167,6 +167,9 @@ type ReasonProps = {
   onSent?: () => void;
 };
 
+const sentenceOf = (reason: string) =>
+  reason.endsWith("?") ? reason : `${reason}.`;
+
 /** The admin picks what is wrong, or writes it. The other side reads this text. */
 export function Reason({
   title,
@@ -182,7 +185,7 @@ export function Reason({
   const [text, setText] = useState("");
   const { error, busy, run } = useChange();
   const toggle = (reason: string) => {
-    const sentence = `${reason}.`;
+    const sentence = sentenceOf(reason);
     setText((old) =>
       (old.includes(sentence)
         ? old.replace(sentence, "").replace(/ {2,}/g, " ")
@@ -194,11 +197,11 @@ export function Reason({
     <div className={className}>
       <strong className="text-lead">{title}</strong>
       {children}
-      <div className="my-3 flex flex-wrap gap-1.5">
+      <div className="my-3 flex flex-wrap gap-1.5 [&>button]:max-w-full [&>button]:py-2 [&>button]:text-left [&>button]:whitespace-normal">
         {reasons.map((reason) => (
           <Chip
             key={reason}
-            pressed={text.includes(`${reason}.`)}
+            pressed={text.includes(sentenceOf(reason))}
             onPress={() => toggle(reason)}
           >
             {reason}

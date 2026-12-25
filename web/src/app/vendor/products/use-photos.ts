@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type Goods, MOST_PHOTOS, PHOTO_TYPES, photoPath } from "@/lib/goods";
-import { prepare, upload } from "./photo-tools";
+import { prepare, upload } from "@/lib/photo-tools";
 
 export type Photo = {
   key: string;

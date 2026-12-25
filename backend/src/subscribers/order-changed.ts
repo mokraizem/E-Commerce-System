@@ -47,7 +47,6 @@ export default async function orderChanged({
   const letters = [
     sendMail({
       to: order.email,
-      replyTo: seller.email,
       subject: cancelled
         ? `Your order from ${seller.name} is cancelled`
         : `You get ${money(data.amount, order.currency_code)} back`,

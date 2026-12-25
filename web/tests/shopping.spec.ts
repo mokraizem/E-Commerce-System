@@ -27,7 +27,7 @@ async function signUp(page: Page) {
   await page.getByLabel("Email", { exact: true }).fill(`fan-${id}@example.com`);
   await page.getByLabel("Password", { exact: true }).fill("test-only-password");
   await page.getByRole("button", { name: "Create customer account" }).click();
-  await page.waitForURL("**/account");
+  await page.waitForURL("/");
 }
 
 /** What a canvas shows, to see that it changes. */

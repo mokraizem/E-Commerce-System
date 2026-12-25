@@ -340,12 +340,6 @@ test("two vendors, one order, commission and a partial refund", async (t) => {
     await ok("POST", `/admin/sellers/${kiln.seller.id}/suspend`, admin, { reason: "Test" });
     assert.equal((await list(`q=${title}`))[0].price, 249);
   });
-
-  await t.test("only a customer can ask a shop something", async () => {
-    const body = { shop: audio.seller.id, text: "Can I pick it up?" };
-    assert.equal((await call("POST", "/storefront/questions", {}, body)).status, 401);
-    assert.equal((await call("POST", "/storefront/questions", audio.headers, body)).status, 401);
-  });
 });
 
 test("a vendor's photo comes back as it was uploaded", async () => {

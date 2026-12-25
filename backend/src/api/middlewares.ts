@@ -133,6 +133,9 @@ export default defineMiddlewares({
         refuseBlockedCustomer,
       ],
     },
+    // Files come as they are, so nothing may try to read them as a form.
+    { matcher: "/vendor/models", methods: ["POST"], bodyParser: false },
+    { matcher: "/admin/shops/:shop/models", methods: ["POST"], bodyParser: false },
     { matcher: "/vendor/*", middlewares: [requireApprovedShop] },
     {
       matcher: "/storefront/checkout",
@@ -142,9 +145,10 @@ export default defineMiddlewares({
       matcher: "/storefront/orders*",
       middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
     },
-    {
-      matcher: "/storefront/questions",
+    { matcher: "/storefront/returns/photos", methods: ["POST"], bodyParser: false },
+    ...["parcels", "returns", "messages"].map((part) => ({
+      matcher: `/storefront/${part}*`,
       middlewares: [authenticate("customer", "bearer"), refuseBlockedCustomer],
-    },
+    })),
   ],
 });

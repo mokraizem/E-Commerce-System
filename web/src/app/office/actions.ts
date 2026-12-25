@@ -348,6 +348,33 @@ export async function saveAddress(id: string, form: FormData) {
   });
 }
 
+// Problems with returns. Both sides read what the admin writes.
+
+async function settle(id: string, action: string, reason: string, more = {}) {
+  const input = reasonText.safeParse(reason);
+  if (!input.success) return firstError(input.error);
+  return change(
+    (send) =>
+      send("post", at("problems", id, action), { ...more, reason: input.data }),
+    "",
+    true,
+  );
+}
+
+export async function decideProblem(
+  id: string,
+  side: "customer" | "shop",
+  reason: string,
+) {
+  return settle(id, "/decide", reason, {
+    side: z.enum(["customer", "shop"]).parse(side),
+  });
+}
+
+export async function askAboutProblem(id: string, question: string) {
+  return settle(id, "/ask", question);
+}
+
 // Ways to pay, for the whole market.
 
 export async function stopMethods(off: Method[]) {
@@ -406,9 +433,10 @@ export async function removeAdmin(id: string) {
 /** Opens the shop's own pages, as its vendor sees them. */
 export async function workInShop(
   id: string,
-  page: "products" | "orders" | "payments",
+  page: "products" | "orders" | "payments" | "returns" | "messages",
 ) {
   if (!(await tokenFor("admin"))) return SIGN_IN_AGAIN;
   await visitShop(z.string().max(100).parse(id));
-  redirect(`/vendor/${z.enum(["products", "orders", "payments"]).parse(page)}`);
+  const pages = ["products", "orders", "payments", "returns", "messages"];
+  redirect(`/vendor/${z.enum(pages).parse(page)}`);
 }

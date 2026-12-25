@@ -7,7 +7,11 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 import { getOrderGroupDetailWorkflow } from "@mercurjs/core/workflows";
+import { arrivalsOf } from "../../../../lib/aftercare";
 import { finishOf } from "../../../../lib/catalog";
+import { leftOf, returnsOf } from "../../../../lib/returns";
+
+const DAY = 24 * 60 * 60 * 1000;
 
 /** How far a parcel is: 0 ordered, 1 packed, 2 on its way, 3 at the door. */
 const stages: Record<string, number> = {
@@ -55,8 +59,18 @@ export async function GET(
   const orders = ((group as any).orders as any[]).sort(
     (a, b) => a.display_id - b.display_id,
   );
+  const ids = orders.map((order) => order.id);
+  const [arrivals, returns] = await Promise.all([
+    arrivalsOf(req.scope, ids),
+    returnsOf(req.scope, ids),
+  ]);
   res.json({
-    parcels: orders.map((order) => ({
+    parcels: orders.map((order) => {
+      const arrival = arrivals.get(order.id);
+      const boxes = returns.filter((r) => r.order_id === order.id);
+      const left = leftOf(order, boxes);
+      return {
+      id: order.id,
       number: order.display_id,
       seller: order.seller,
       currency: order.currency_code,
@@ -65,7 +79,17 @@ export async function GET(
       paid: order.payment_status === "captured",
       refunded: order.payment_status === "refunded",
       cancelled: order.status === "canceled",
-      stage: stages[order.fulfillment_status] ?? 0,
+      stage: arrival ? 3 : (stages[order.fulfillment_status] ?? 0),
+      arrived: arrival?.at ?? null,
+      back_until: arrival
+        ? new Date(arrival.at.getTime() + arrival.days * DAY)
+        : null,
+      returns: boxes.map(({ id, number, state, post }) => ({
+        id,
+        number,
+        state,
+        post: Number(post),
+      })),
       items: order.items.map(
         // biome-ignore lint/suspicious/noExplicitAny: as above
         (item: any) => ({
@@ -75,8 +99,11 @@ export async function GET(
           thumbnail: item.thumbnail,
           count: item.quantity,
           price: item.unit_price,
+          /** How many can still go back. */
+          left: left.get(item.id) ?? 0,
         }),
       ),
-    })),
+      };
+    }),
   });
 }

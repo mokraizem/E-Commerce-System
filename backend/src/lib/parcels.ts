@@ -9,6 +9,7 @@ import {
   createOrderFulfillmentWorkflow,
   createOrderShipmentWorkflow,
 } from "@mercurjs/core/workflows";
+import { arrivalsOf } from "./aftercare";
 import { finishOf } from "./catalog";
 
 /** How far a shop is with a parcel. */
@@ -62,7 +63,7 @@ async function findOrders<T extends OrderState>(
   return data as unknown as T[];
 }
 
-async function ordersOf(scope: MedusaContainer, seller_id: string, id?: string) {
+export async function ordersOf(scope: MedusaContainer, seller_id: string, id?: string) {
   const { data } = await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "order_seller",
     fields: ["order_id"],
@@ -105,10 +106,14 @@ export async function listParcels(scope: MedusaContainer, shop: string) {
     }),
   ]);
   const { packs, arrives } = sellers[0]?.metadata ?? {};
-  const all = await findOrders(scope, ids, []);
+  const [all, arrivals] = await Promise.all([
+    findOrders(scope, ids, []),
+    arrivalsOf(scope, ids),
+  ]);
   const open = all.filter((order) => {
     const packing = packingOf(order);
-    if (order.status === "canceled" || packing?.delivered_at) return false;
+    const isThere = packing?.delivered_at || arrivals.has(order.id);
+    if (order.status === "canceled" || isThere) return false;
     return (
       !packing?.shipped_at || new Date(packing.shipped_at).getTime() > recently
     );

@@ -5,20 +5,32 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { arrival, money, plural, type SentParcel } from "@/lib/market";
+import { Way } from "@/components/way";
+import { arrival, inWords, money, plural, type SentParcel } from "@/lib/market";
+import { nameOf, whereIs } from "@/lib/returns";
 import { paintOf } from "@/lib/stalls";
-import { animate, stagger } from "@/motion/anime";
-import { prefersReducedMotion } from "@/motion/reduced-motion";
+import { useDay } from "@/lib/use-here";
 import { Steps } from "../../bag/steps";
+import { setArrived } from "../actions";
 
+const SENT = 2;
 const DOOR = 3;
+const AWAY = "We can't reach the market right now. Try again soon.";
 
-type Props = { parcels: SentParcel[]; isNew: boolean };
+type Props = { order: string; parcels: SentParcel[]; isNew: boolean };
 
 /** Every shop sends its own parcel, and each one can be followed. */
-export function Parcels({ parcels, isNew }: Props) {
+export function Parcels({ order, parcels, isNew }: Props) {
   const router = useRouter();
-  const [open, setOpen] = useState(0);
+  const day = useDay();
+  // The one that can arrive now matters most.
+  const [open, setOpen] = useState(() =>
+    Math.max(
+      0,
+      parcels.findIndex((p) => p.stage === SENT && !p.cancelled),
+    ),
+  );
+  const [error, setError] = useState("");
   const tries = useRef(0);
   const waiting = parcels.some((p) => !p.paid && !p.refunded && !p.cancelled);
 
@@ -33,6 +45,15 @@ export function Parcels({ parcels, isNew }: Props) {
     return () => clearTimeout(timer);
   }, [parcels]);
 
+  async function say(parcel: SentParcel, arrived: boolean) {
+    const answer = await setArrived(parcel.id, arrived).catch(() => ({
+      error: AWAY,
+    }));
+    setError(answer.error ?? "");
+    return !answer.error;
+  }
+
+  const shown = parcels[open];
   const total = parcels.reduce((sum, p) => sum + p.total, 0);
   return (
     <>
@@ -40,17 +61,26 @@ export function Parcels({ parcels, isNew }: Props) {
       <h1 className="mt-4 mb-2 text-display text-balance">
         {headline(parcels)}
       </h1>
-      <p className="text-[19px]">
+      <p role="status" className="min-h-14 max-w-[56ch] text-[19px] sm:min-h-7">
         {isNew && "Your receipt is in your email. "}
-        Press a parcel to see where it is.
+        {shown && !shown.cancelled && shown.stage === SENT
+          ? "Drag the parcel to your door when it comes, or press the button."
+          : shown && canGoBack(shown)
+            ? `You can send things back to ${shown.shop.name} until ${day(shown.back_until ?? "")}.`
+            : "Press a parcel to see where it is."}
       </p>
-      <ul className="mt-8 flex flex-col gap-3">
+      <p role="alert" className="font-semibold text-alert not-empty:mt-2">
+        {error}
+      </p>
+      <ul className="mt-6 flex flex-col gap-3">
         {parcels.map((parcel, i) => (
           <Parcel
             key={parcel.number}
+            order={order}
             parcel={parcel}
             isOpen={i === open}
             onPress={() => setOpen(i === open ? -1 : i)}
+            onSay={(arrived) => say(parcel, arrived)}
           />
         ))}
       </ul>
@@ -62,25 +92,52 @@ export function Parcels({ parcels, isNew }: Props) {
   );
 }
 
+const canGoBack = ({ back_until, items }: SentParcel) =>
+  !!back_until &&
+  new Date(back_until) > new Date() &&
+  items.some((i) => i.left > 0);
+
+const count = (number: number, word: string) =>
+  `${inWords(number)} ${word}${number === 1 ? " is" : "s are"}`;
+
 function headline(parcels: SentParcel[]) {
   const coming = parcels.filter((p) => !p.cancelled);
   if (!coming.length) return "This order was cancelled";
-  if (coming.every((p) => p.stage === DOOR)) return "Everything has arrived";
+  const here = coming.filter((p) => p.stage === DOOR).length;
+  if (here === coming.length)
+    return here === 1 ? "Your parcel is here" : "Everything has arrived";
   const packing = coming.filter((p) => p.stage === 0).length;
-  if (!packing)
-    return `${plural(coming.length, "parcel")} on the way to your door`;
-  return `${packing === 1 ? "One shop is" : `${packing} shops are`} packing your order`;
+  if (packing) return `${count(packing, "shop")} packing your order`;
+  const away = coming.length - here;
+  return here
+    ? `${count(here, "parcel")} here, ${inWords(away).toLowerCase()} ${away === 1 ? "is" : "are"} on the way`
+    : `${count(away, "parcel")} on the way to your door`;
 }
 
+const large =
+  "inline-flex min-h-14 items-center justify-center rounded-full px-6 text-[19px] font-semibold transition active:scale-97";
+const solid = `${large} bg-white text-[#15181a] hover:bg-white/85`;
+const quiet = `${large} bg-current/16 hover:bg-current/26`;
+
 type ParcelProps = {
+  order: string;
   parcel: SentParcel;
   isOpen: boolean;
   onPress: () => void;
+  onSay: (arrived: boolean) => Promise<boolean>;
 };
 
-function Parcel({ parcel, isOpen, onPress }: ParcelProps) {
+function Parcel({ order, parcel, isOpen, onPress, onSay }: ParcelProps) {
   const { shop, items, delivery, total, cancelled, refunded, stage } = parcel;
-  const { currency } = parcel;
+  const { currency, number, paid, arrived, returns } = parcel;
+  const day = useDay();
+  const [busy, setBusy] = useState(false);
+  const press = async (isHere: boolean) => {
+    setBusy(true);
+    await onSay(isHere);
+    setBusy(false);
+  };
+  const talk = `/messages?with=${shop.handle}`;
   return (
     <li
       style={paintOf(shop)}
@@ -91,14 +148,16 @@ function Parcel({ parcel, isOpen, onPress }: ParcelProps) {
         type="button"
         aria-expanded={isOpen}
         onClick={onPress}
-        className="flex min-h-17 w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-5 text-left text-lead font-bold hover:bg-current/8"
+        className="flex min-h-17 w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-7 py-5 text-left text-lead font-bold hover:bg-current/8 max-sm:px-5"
       >
         <span>{shop.name}</span>
         <span>
           {cancelled
             ? "Cancelled"
             : stage === DOOR
-              ? "Arrived"
+              ? arrived
+                ? `Arrived on ${day(arrived)}`
+                : "Arrived"
               : shop.arrives !== undefined && arrival(shop.arrives)}
         </span>
       </button>
@@ -111,41 +170,95 @@ function Parcel({ parcel, isOpen, onPress }: ParcelProps) {
         }}
         transition={{ duration: 0.35, ease: [0.3, 0.9, 0.4, 1] }}
       >
-        <div className="px-6 pb-6">
+        <div className="px-7 pb-7 max-sm:px-5">
           {cancelled ? (
             <p>
               This parcel won't be sent.
               {refunded && " You got your money back."}
             </p>
           ) : (
-            <Way parcel={parcel} isOpen={isOpen} />
+            <>
+              <Way
+                stops={[
+                  paid || refunded ? "Paid" : "Ordered",
+                  "Packed",
+                  "On its way",
+                  "At your door",
+                ]}
+                now={stage}
+                tape={shop.dot}
+                isHidden={!isOpen}
+                onPull={stage === SENT ? () => onSay(true) : undefined}
+                hint={stage === SENT ? "Drag it to your door" : undefined}
+              />
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                {stage === SENT && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => press(true)}
+                    className={solid}
+                  >
+                    It is here
+                  </button>
+                )}
+                {canGoBack(parcel) && (
+                  <Link
+                    href={`/orders/${order}/back/${number}`}
+                    className={solid}
+                  >
+                    Send something back
+                  </Link>
+                )}
+                <Link href={talk} className={quiet}>
+                  {stage === SENT ? "It hasn't come" : `Ask ${shop.name}`}
+                </Link>
+                {arrived && !returns.length && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => press(false)}
+                    className={quiet}
+                  >
+                    Not here yet
+                  </button>
+                )}
+              </div>
+            </>
           )}
-          <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
-            {items.map(({ id, name, finish, image, count, price }) => (
-              <li key={id} className="flex items-center gap-3">
-                {image && (
-                  <span className="grid size-16 flex-none place-items-center rounded-card-inner bg-white">
-                    <Image
-                      src={image}
-                      alt=""
-                      width={128}
-                      height={128}
-                      className="size-13 rounded-[10px] object-contain"
-                    />
-                  </span>
+          {returns.map(({ id, number, state }) => (
+            <Link
+              key={id}
+              href={`/returns/${id}`}
+              className="mt-4 flex min-h-11 w-fit items-center font-semibold underline underline-offset-4"
+            >
+              Return {number}: {whereIs[state]}
+            </Link>
+          ))}
+          <ul className="mt-7 flex flex-wrap gap-x-9 gap-y-4">
+            {items.map((item) => (
+              <li key={item.id} className="flex items-center gap-3.5">
+                {item.image && (
+                  <Image
+                    src={item.image}
+                    alt=""
+                    width={128}
+                    height={128}
+                    className="size-16 flex-none rounded-card-inner bg-white object-cover"
+                  />
                 )}
                 <span>
                   <strong className="block">
-                    {finish ? `${name}, ${finish.toLowerCase()}` : name}
+                    {nameOf({ ...item, count: 1 })}
                   </strong>
-                  {count > 1 && `${count} times `}
-                  {money(price, currency)}
+                  {item.count > 1 && `${item.count} times `}
+                  {money(item.price, currency)}
                 </span>
               </li>
             ))}
           </ul>
           <p className="mt-5">
-            Order {parcel.number}, {money(total, currency)}
+            Order {number}, {money(total, currency)}
             {delivery > 0 && ` with ${money(delivery, currency)} delivery`}.{" "}
             <Link
               href={`/shops/${shop.handle}`}
@@ -157,60 +270,5 @@ function Parcel({ parcel, isOpen, onPress }: ParcelProps) {
         </div>
       </m.div>
     </li>
-  );
-}
-
-/** The four stops of a parcel. The line draws itself up to where it is now. */
-function Way({
-  parcel: { paid, stage },
-  isOpen,
-}: {
-  parcel: SentParcel;
-  isOpen: boolean;
-}) {
-  const list = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    const lines = list.current?.querySelectorAll("[data-line]");
-    if (!isOpen || !lines?.length || prefersReducedMotion()) return;
-    const drawing = animate(lines, {
-      scaleX: [0, 1],
-      duration: 420,
-      delay: stagger(220, { start: 150 }),
-      ease: "outCubic",
-    });
-    return () => {
-      drawing.revert();
-    };
-  }, [isOpen]);
-
-  const stops = [
-    paid ? "Paid" : "Ordered",
-    "Packed",
-    "On its way",
-    "At your door",
-  ];
-  return (
-    <ol ref={list} className="mt-1 flex gap-2">
-      {stops.map((stop, i) => (
-        <li
-          key={stop}
-          aria-current={i === stage ? "step" : undefined}
-          className={`relative flex-1 pt-4 max-sm:text-small ${i <= stage ? "font-semibold" : ""}`}
-        >
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1.5 rounded-full bg-current/25"
-          />
-          {i <= stage && (
-            <span
-              aria-hidden="true"
-              data-line
-              className="absolute inset-x-0 top-0 h-1.5 origin-left rounded-full bg-current"
-            />
-          )}
-          {stop}
-        </li>
-      ))}
-    </ol>
   );
 }

@@ -145,7 +145,7 @@ test("a blocked customer is shut out at once and can come back", async () => {
   const refused = await call("GET", "/store/customers/me", customer);
   assert.deepEqual([refused.status, refused.data.message], [403, "This account is blocked. Stolen card."]);
   assert.equal((await call("POST", "/store/carts", customer, {})).status, 403);
-  assert.equal((await call("POST", "/storefront/questions", customer, { shop: shop.id, text: "Hello" })).status, 403);
+  assert.equal((await call("POST", `/storefront/messages/${shop.handle}`, customer, { text: "Hello" })).status, 403);
   // Signing in again doesn't help, and looking around without an account still works.
   const again = { ...store, ...(await signIn("customer", "buyer")) };
   assert.equal((await call("GET", "/store/customers/me", again)).status, 403);

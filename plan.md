@@ -32,7 +32,7 @@ A marketplace where many vendors sell through one site. Set by Mohammed on 2026-
 
 Set by Mohammed on 2026-12-24.
 
-- **The market is the first page, open to everyone.** Visitors can see all shops, categories and items without an account.
+- **The market is the first page, open to everyone.** Visitors can see all shops, categories and items without an account. It is also where customers land after signing in or registering (Mohammed, 2026-12-25). Their own page is in the menu.
 - **Buying needs an account.** Visitors can fill a bag. The sign-in window opens when they check out, and the bag is kept. The top bar has "Sign in" and "Register", which lead to the pages with the buyer or vendor choice. Someone signed in sees a link to their own area there instead.
 - **The window opens on the same page,** over a blurred background. No other page loads. It can also create a customer account.
 - **There is also a separate sign-in page** where the person picks buyer or vendor, the same way as on the registration page.
@@ -107,6 +107,17 @@ How it works now (step 9):
 5. The customer gets a receipt and every shop gets its own part by email. `/orders/ID` shows the parcels, only to the customer who ordered.
 6. The vendor moves a parcel from To pack to Packed to With the courier on `/vendor/orders`. The customer sees each step on `/orders/ID` and gets an email when it leaves. A packed parcel can go back to be packed, one that left can't. A parcel stays in the vendor's list for 30 days after it left.
 
+**Arriving, and sending something back** (step 11). The tables are in `backend/src/modules/aftercare/`, the rules in `backend/src/lib/arrivals.ts` and `returns.ts`.
+
+1. The customer drags the parcel to the door on `/orders/ID`, or presses "It is here". An admin can mark it too. From that day they have the days that the shop allows, 30 unless the shop chose another number.
+2. They put things into a box and say why each goes back, with a photo if it helps. The box gets a number to write on it and the shop's address.
+3. The shop sees the box on `/vendor/returns`, unpacks it, and puts each thing back on the counter, which raises the stock, or aside. Then it gives the money back, or says what isn't right.
+4. When a shop doesn't agree, or does nothing for 7 days, an admin decides under Problems in the office: refund the buyer, or the shop is right. Both sides get the reason.
+5. **The courier:** the shop adds what delivery cost when something was broken, wrong or different from the photos. It does so once per parcel. Whoever changed their mind pays the courier themself.
+6. All returns of a parcel together never give back more than was paid.
+
+**Messages** (step 11). A customer and a shop have one conversation, on `/messages` and `/vendor/messages`. It replaces the questions by email. Neither sees the other's email address. A vendor can keep ready answers. The vendor's bar counts new messages, because the live site can't send email yet.
+
 **Buying one thing right away:** "Buy it now" on a product page opens the payment page for that product alone, with the number that was chosen. The bag stays as it is. The address of that page carries a name for the order, so reloading it can't buy twice.
 
 **Closing for a while:** a vendor closes the shop with `closed` in its metadata. People can still look at the shop and its products, but every buy button says "Closed for now" and the backend refuses an order with something from it. Orders from before stay open. This is separate from an admin pausing a shop, which hides it.
@@ -128,8 +139,7 @@ How it works now (step 9):
 | 5 | Name, logo and colours of the market? | Working name "Market" |
 | 6 | Languages? | English. Layout is ready for a right-to-left language. The currency is decided: shekels |
 | 7 | Real product photos? | Sample models. Vendors upload their own photos later |
-| 8 | The shop page says "30 days to send it back" for the sample shops, and that the market steps in after a problem. Is that the rule for every shop? | Each shop sets its own number of days, and the market decides when a shop and a customer don't agree |
-| 9 | May shops sell used goods? | Yes, marked "Used, checked". New ones are listed first |
+| 8 | May shops sell used goods? | Yes, marked "Used, checked". New ones are listed first |
 
 ## 3. Tech stack
 
@@ -305,7 +315,7 @@ Version 1 was for a single store and was dropped when Mohammed set the marketpla
   - Sign-in page: the same two halves as registration. Point at or press a side to open it. Once someone types, the halves stop moving.
   - Admin sign-in: the closed market at night. Pointing at a stall lights it.
   - Dark theme: the market in the evening. The site follows the system's theme, and a switch in the navigation bar overrides it. Deep petrol #12282D, raised surfaces #1F3B41, text #EEF4F3. Shops keep their own colours.
-- **Approved on 2026-12-25:** the arriving parcel, sending something back, returns for the shop, messages for both sides, and adding a 3D file to a product. The 404 page was asked for directly and its picture sent.
+- **Approved on 2026-12-25, and built:** the arriving parcel, sending something back, returns for the shop, messages for both sides, and adding a 3D file to a product. The 404 page was asked for directly and its picture sent.
 - **Not shown yet:** favourites. Shown before they are coded.
 
 ## 5. The five libraries
@@ -408,23 +418,28 @@ The home page (step 6) added these:
 | `/new-password` | Sets the new password, opened from that email | Whoever has the link |
 | `/bag` | The bag, sorted by shop, and what is saved for later | Everyone |
 | `/bag/pay` | Paying: method, address, total | Customers, others go to `/bag` |
-| `/orders/ID` | The parcels of one order and where they are | The customer who ordered |
-| `/account` | The customer's own page with all their orders, each leading to its parcels. Returns join it in step 11 | Customers, others go to `/sign-in` |
+| `/orders/ID` | The parcels of one order, where they are, and saying that one arrived | The customer who ordered |
+| `/orders/ID/back/NUMBER` | Choose what goes back from one parcel, and why | The customer who ordered |
+| `/returns/ID` | A box that goes back: what to write on it, and where it is | The customer who sends it |
+| `/messages` | The customer's conversations with shops (`?with=NAME` opens one) | Customers, others go to `/sign-in` |
+| `/account` | The customer's own page: what is on the way, buying again, orders and returns, their details, and the shops they follow | Customers, others go to `/sign-in` |
 | `/vendor` | Apply to open a shop, see whether it is approved, what the vendor keeps of a sale | Vendors, others go to `/join` |
 | `/vendor/orders` | The shop's orders: what to pack, what is packed, what is with the courier | Vendors with an open shop |
+| `/vendor/returns` | Boxes that come back, and the shop's rules for them | Vendors with an open shop |
+| `/vendor/messages` | Conversations with customers, and ready answers | Vendors with an open shop |
 | `/vendor/payments` | The ways to pay that the shop takes. What the shop earned joins it in step 10 | Vendors with an open shop |
 | `/vendor/shop` | My shop: its sign, its awning, and closing it for a while | Vendors with an open shop |
 | `/vendor/products` | The shop's products: price, stock, order, hiding, deleting, delivery | Vendors with an open shop |
-| `/vendor/products/new` | Add a product with photos, a caption and a price | Vendors with an open shop |
+| `/vendor/products/new` | Add a product with photos, a 3D file, a caption and a price | Vendors with an open shop |
 | `/vendor/products/ID` | Change one product | The vendor whose product it is |
-| `/office` | The admin dashboard: applications, orders, shops, products, customers, ways to pay, commission and categories, admins, log | Admins, others see its sign-in form. No page links to it |
+| `/office` | The admin dashboard: applications, orders, shops, products, customers, reported problems, ways to pay, commission and categories, admins, log | Admins, others see its sign-in form. No page links to it |
 | `/office/join` | Someone who was asked to be an admin chooses a password. The link carries a code and works for one day | Whoever has the link |
 
 Whoever is signed in has a menu at the top left with every page they can open, and signing out. The list is in `web/src/lib/pages.ts`, so add a new page there too. The main ones are also in the bar itself, except on a phone.
 
 An admin who goes into a shop from `/office` uses the vendor's own pages (`/vendor/...`) with a yellow strip that says whose shop it is.
 
-`/media/FILE` and `/vendor/products/photos` only deliver and receive photos.
+`/media/FILE` delivers photos and 3D files. `/vendor/products/photos`, `/vendor/products/model` and `/returns/photos` only receive them.
 
 ### Every page
 
@@ -470,11 +485,11 @@ How the data works:
 
 - **One product, several shops.** Every shop puts its own offer (price, stock, condition) on a product. Browse shows a product once, with the best offer: in stock before sold out, new before used, then the lowest price. When a shop is picked, it shows that shop's offer.
 - **Finishes** are variants of a product. Each has its own picture and colour, and the 3D model takes that colour.
-- **3D models** are optional. A product with one gets the 3D view section. A product without one shows its picture or its photos and has no 3D view, because a flat photo turned in space isn't 3D. A material named `finish` in the file takes the colour, and an animation named `apart` takes the product apart.
+- **3D models** are optional. Vendors add one as a .glb file of up to 4 MB, because Vercel refuses larger requests. The backend checks that it really is one and that it needs no other files. A product with one gets the 3D view section. A product without one shows its picture or its photos and has no 3D view, because a flat photo turned in space isn't 3D. A material named `finish` in the file takes the colour, and an animation named `apart` takes the product apart.
 - **Spare parts** are ordinary products that point to the product they belong to.
 - **Filters are in the address**, so a filtered page can be shared.
-- **Following** a shop is saved in the customer's account. **Questions** go to the shop by email, at most 10 an hour per customer, and the shop answers by email. Both need signing in.
-- On the live site, questions only work once an email service is connected.
+- **Following** a shop is saved in the customer's account. **Questions** start a conversation with the shop. Both need signing in.
+- On the live site nobody gets an email about a new message until an email service is connected. The messages themselves work.
 
 ### Customer: bag, checkout and account
 
@@ -483,7 +498,10 @@ How the data works:
 | Bag by shop | Drag a product to "Saved for later" and back. On a phone, swipe it aside. The total counts to its new amount | Motion, Anime.js | Buttons |
 | Payment | Click a method to use it wherever it is accepted, or drag it onto one shop. The payment list updates at once. Dragging comes with the second method in step 10 | Motion | Buttons per shop |
 | Address | Hover and focus feedback only. **Kept calm on purpose** | Motion | Standard form |
-| Parcels after paying | Click a parcel to see its stages | Anime.js draws the line | Text summary |
+| Parcels after paying | Click a parcel to see its stages. Drag the box to the door when it comes | Anime.js moves the box | "It is here" button |
+| Sending something back | Drag things into the box, double-click one to take it out | Motion | Press a thing |
+| The taped box | Pull the tape across to say it was sent | Anime.js | "I have sent it" button |
+| Messages | Drag something from the order into the message | Motion | Press a thing |
 | Buy it again | Drag a past product onto the bag | Motion | Button |
 | Sign-in window | Drag down or click outside to close. Hover lifts the things from the bag | Motion | Escape, buttons |
 | Past orders and details | Click to open, edit or start a return | Motion | Same |
@@ -500,6 +518,9 @@ How the data works:
 | Products and stock | Change price and stock in the row, show, hide or delete a product, bring back the last deleted one. Rows can be dragged into the order customers see | GSAP Flip, Motion | Buttons, arrow keys on the handle of a row |
 | Add or change a product | Write the name, caption and price. Drop photos on the left half and drag them into order. The price tag swings when the price changes. The size stands next to a mug | Anime.js, GSAP Flip | Choose photos, "Put it first" |
 | Empty counter, product saved | Turn the stall. Drop a photo onto the empty one to start | Three.js | Buttons |
+| Returns | Press a box on the shelf to open it. Drag what came back onto the counter or aside | Motion | "Put it here" buttons |
+| Messages | Press a ready answer to use it, drag a thing from the order into the message | Motion | Buttons |
+| 3D file of a product | Drop the file next to the photos, then drag to turn it | Three.js | Choose a file, arrow buttons |
 | Next payment | Hover a line to see where it comes from | Motion | Click |
 | How customers pay you | Click a method on or off | Motion | Switch |
 | My shop | Turn the stall. Pointing at an awning colour tries it on, pressing it or dragging it onto the stall keeps it. Closing the shop rolls down its shutter | Anime.js on Three.js | Form and buttons |
@@ -516,7 +537,7 @@ How the data works:
 | Customers | Search, rename, see their orders, send a password link, block with a reason, unblock, delete | Motion | Buttons |
 | Commission and categories | Slide the usual rate and each category's own. Add, rename or hide a category, drag to reorder | Motion | Arrow keys, up and down buttons |
 | Log | Click a name to see everything that happened to it | None | Tab |
-| Problems | Refund or ask the shop, with undo until it is sent | Motion | Buttons |
+| Problems | Refund the buyer, say that the shop is right, or ask one of them. Click a photo to see it large | Motion | Buttons |
 | Ways to pay | Press a switch, it counts for every shop at once | Motion | Space |
 | Inside a shop | The vendor's pages, with every interaction they have | As there | As there |
 | Admins | Ask someone by email, copy their link, take it back, remove an admin | Motion | Tab |
@@ -548,7 +569,7 @@ E-Commerce/
   backend/
     Dockerfile          for your computer (dev) and for Vercel (live)
     live.mjs            starts the live backend
-    src/modules/        vendor approval, commission, payment methods
+    src/modules/        returns and messages, vendor approval, commission, payment methods
     src/providers/      Stripe, PayPal, cash on delivery
     src/workflows/      split orders, payouts, refunds
     src/subscribers/    emails
@@ -575,9 +596,9 @@ Each step ends with something to look at in the browser, an update to this file 
 | 7 | Browse, shop and product pages | `feat: add browse, shop and product pages` | Done: filters and price limit, true-size counter, following and asking a shop, turning 3D view, a 3D section to turn, move and come closer, how many, buying right away, finishes, shops compared, spare parts |
 | 8 | Vendor dashboard: products, stock, orders, shop | `feat: let vendors add and manage products` | Products and stock done: adding with photos, changing, hiding, deleting, order in the shop, delivery cost. Orders and ways to pay done: columns to drag between, addresses, the email when a parcel leaves, switches for the ways to pay. Shop settings done: the sign, the awning and closing for a while |
 | 9 | Bag split by shop, checkout, card payments in test mode, commission | `feat: add checkout and card payments` | Done with test payments: bag by shop, saved for later, address, one payment, an order per shop, commission, emails, parcels page. A real card company waits for the bank's answers (open question 1) |
-| 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | |
-| 11 | Customer dashboard, returns, messages | `feat: add customer dashboard` | Design approved, being built |
-| 12 | Admin dashboard: shops, products, customers, commission, categories, log | `feat: add admin dashboard` | Done, with orders, refunds, ways to pay, working inside a shop and other admins. Problems and returns join it in step 11, payouts in the step that connects a payment company |
+| 10 | PayPal and cash on delivery, payouts, refunds | `feat: add paypal and cash on delivery` | Waits for the payment company. Payouts must take off what went back to customers and give the shop its commission on it back |
+| 11 | Customer dashboard, returns, messages | `feat: add returns, messages and customer dashboard` | Done: arriving parcels, sending things back, the shop's returns, messages for both sides, the customer's page, problems for the admin |
+| 12 | Admin dashboard: shops, products, customers, commission, categories, log | `feat: add admin dashboard` | Done, with orders, refunds, ways to pay, working inside a shop and other admins. Problems joined it in step 11, payouts come in the step that connects a payment company |
 | 13 | Speed, accessibility, security (including a limit on sign-in attempts) and browser testing, production image | `chore: harden and optimise for launch` | |
 
 ## 10. Risks
@@ -645,16 +666,16 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-24 | The total a customer sees is the only amount that can be charged. If a price changed in between, the order is refused with the reason |
 | 2026-12-24 | The email field from the design is left out at checkout, because whoever pays is signed in. The page says where the receipt goes |
 | 2026-12-24 | The vendor's page from the design is split into Orders, Products and Payments, because one page with everything gets long on a phone. The look stays as approved |
-| 2026-12-24 | A vendor sends an order whole, in one parcel. Nobody marks a parcel as arrived yet, that comes with the customer's dashboard in step 11 |
+| 2026-12-24 | A vendor sends an order whole, in one parcel. The customer marks it as arrived (step 11) |
 | 2026-12-24 | Requested by Mohammed: more shops and more products with real, sharp photos. Four new sample shops (Slow Kettle for coffee, Saddle Stitch for bags, Cast On for knitwear, Half Frame for film cameras). Every photo is at least 1100 pixels on its shorter side and was looked at in full size |
 | 2026-12-24 | Asked for by Mohammed: products come in a random order, new with every visit, on the home page and on `/browse`. Filters narrow that order down, and "Sort by" replaces it. Asking for more goes on in the same order, so nothing comes twice |
 | 2026-12-25 | Requested by Mohammed: buy one product without the bag, choose how many on the product page, a 3D view to turn and move the product, and a bag for each user |
 | 2026-12-25 | A new name on the sign doesn't change the shop's address, so links to it keep working |
-| 2026-12-25 | Decided by Mohammed: vendors can add a 3D file (.glb) to a product, so real products get the 3D view too. Its screen is approved, up to 4 MB, built in the next part |
+| 2026-12-25 | Decided by Mohammed: vendors can add a 3D file (.glb) to a product, so real products get the 3D view too. Its screen is approved, up to 4 MB |
 | 2026-12-24 | Asked for by Mohammed a second time: the admin controls everything in the market. Orders, refunds, ways to pay, customers' accounts and other admins are in the dashboard |
 | 2026-12-24 | An admin works in a shop through the vendor's own pages, so whatever a vendor can do, an admin can do too, also in a paused shop. All of it goes into the log |
 | 2026-12-24 | An order can be cancelled until the courier has it. The money goes back and the goods are for sale again. After that only money can go back |
-| 2026-12-24 | Only an admin marks a parcel as arrived, until customers can do it themselves in step 11 |
+| 2026-12-24 | An admin can mark a parcel as arrived too, for a customer who forgot |
 | 2026-12-24 | A refund says how much was given back before, so a double click never pays twice |
 | 2026-12-24 | A new admin gets a link and chooses a password. The office shows the link too, because the live site can't send email yet. Someone who already shops or sells here needs another email for it |
 | 2026-12-24 | A deleted customer's orders stay, because the shops and the accounts need them |
@@ -663,6 +684,8 @@ Each step ends with something to look at in the browser, an update to this file 
 | 2026-12-25 | Decided by Mohammed: an admin can't buy anything and has no bag. A customer account with an admin's email can't buy either, so the rule can't be walked around |
 | 2026-12-25 | Asked for by Mohammed: a 404 page in the market's own style |
 | 2026-12-25 | Renamed: `create-us-region.ts` is `create-the-region.ts`, and the shutter moved from the office to `web/src/components/shutter.tsx` |
+| 2026-12-25 | Our choice, open to change: an admin can also say that the shop is right, a customer can ask the market after 7 days without an answer, and the shop pays the courier for its own mistakes once per parcel, at the delivery cost |
+| 2026-12-25 | Conversations replace the questions by email. The live site can't send email yet, and a shop shouldn't see a customer's address |
 
 ## 12. Sources
 
