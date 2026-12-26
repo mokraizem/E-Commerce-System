@@ -212,7 +212,8 @@ const answers = () =>
 while (!(await answers())) await wait(100);
 opened();
 // Visitors don't wait for this.
-await checkMail();
+// Once for each version. Many servers can start at once, and Google closes an account that gets many wrong sign-ins.
+if (!ready) await checkMail();
 await addSampleData();
 // The shops have to be there first.
 await addOwnAccounts();

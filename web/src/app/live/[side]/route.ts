@@ -2,7 +2,7 @@ import { stream } from "@/lib/backend";
 import { findOwnShop } from "@/lib/own-shop";
 import { tokenFor } from "@/lib/session";
 
-/** Vercel ends it after this many seconds. The page calls again by itself. */
+/** The backend ends it a little before this many seconds. The page calls again by itself. */
 export const maxDuration = 300;
 
 /** Says when a message comes in, for as long as the page is open. `side` is "customer" or "shop". */

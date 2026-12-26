@@ -6,6 +6,8 @@ import pg from "pg";
 const CHANNEL = "talk";
 /** Keeps the line open. Servers in between close one that stays silent. */
 const BEAT = 25_000;
+/** Vercel cuts an answer off after 300 seconds and writes that down as an error. So it ends a little earlier, and the page calls again by itself. */
+const LONGEST = 285_000;
 
 /** Who waits for messages: the open pages of each shop and customer. */
 const waiting = new Map<string, Set<MedusaResponse>>();
@@ -51,8 +53,10 @@ export async function stayInTouch(req: MedusaRequest, res: MedusaResponse, id: s
   const pages = waiting.get(id) ?? new Set();
   waiting.set(id, pages.add(res));
   const beat = setInterval(() => res.write(": here\n\n"), BEAT);
+  const end = setTimeout(() => res.end(), LONGEST);
   res.on("close", () => {
     clearInterval(beat);
+    clearTimeout(end);
     pages.delete(res);
     if (!pages.size && waiting.get(id) === pages) waiting.delete(id);
     // Without anyone waiting, the database can go to sleep.
